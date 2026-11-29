@@ -69,3 +69,6 @@ addopts = "-q --import-mode=importlib"
 testpaths = ["skills"]
 # Per-skill src directories are added to sys.path by the root conftest.py,
 # which auto-discovers every skills/<category>/<skill>/src folder.
+
+[tool.setuptools.package-data]
+dielectric_component_audit = ["pilot.json"]

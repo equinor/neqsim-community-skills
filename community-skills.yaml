@@ -537,6 +537,15 @@ skills:
     tags: [process, vibration, piping, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-thermowell-wake-frequency
+    version: "1.0.0"
+    description: "Screening wake-frequency check of thermowells (fs/fn at most 0.4, ASME PTC 19.3 TW-2016 style) and how pressure or flow changes move it. USE WHEN: a pressure reduction, rate increase or bypass change raises gas velocity at a thermowell, operations trend a frequency ratio, or a thermowell vibration or fatigue question needs a velocity, margin or lowest-pressure estimate."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-thermowell-wake-frequency/SKILL.md"
+    tags: [process, vibration, piping, thermowell, screening]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-pipe-wall-thickness-screening
     version: "1.0.0"
     description: "Educational process-pipe wall-thickness screening using the public ASME B31.3 hoop-stress (Barlow style) equation. USE WHEN: a task needs a public, screening-level minimum wall-thickness estimate and a check against a nominal schedule wall before detailed piping or pipeline mechanical design."

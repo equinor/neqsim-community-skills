@@ -1,5 +1,10 @@
 """NeqSim asset scene: one 3D scene contract for process, SURF and well illustrations."""
 
+from . import (
+    realistic,
+    register,
+    subsea,
+)
 from .adapters import (
     attach_values,
     equipment_records_from_neqsim,
@@ -60,12 +65,8 @@ from .schema import (
 )
 from .stress import analyse_pipe_stress, neqsim_pipe_stress_class, stress_fragment
 from .style import ColorBy
-from . import realistic, register, subsea  # noqa: E402  realistic 3D primitives (vessels, pipes, jackets, seabed, wells)
 
 __all__ = [
-    "realistic",
-    "register",
-    "subsea",
     "KINDS",
     "QUALITIES",
     "SCHEMA",
@@ -100,6 +101,8 @@ __all__ = [
     "point",
     "polyline",
     "read_glb_json",
+    "realistic",
+    "register",
     "render_all",
     "render_png",
     "results_fragment",
@@ -113,6 +116,7 @@ __all__ = [
     "sphere",
     "stale_live_values",
     "stress_fragment",
+    "subsea",
     "worst_quality",
     "write_glb",
     "write_html",

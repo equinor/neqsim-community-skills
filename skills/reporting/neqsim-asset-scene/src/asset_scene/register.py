@@ -28,10 +28,23 @@ SOURCE_KEYS = ("type", "file")
 LEGEND_TEXT_NO = "antatt/skjematisk"
 
 
-def element(name: str, kind: str, status: str, figures: Sequence[str] = (), source: dict | None = None, reason: str | None = None,
-            neqsim_binding: dict | None = None, **extra: Any) -> dict[str, Any]:
+def element(
+    name: str,
+    kind: str,
+    status: str,
+    figures: Sequence[str] = (),
+    source: dict | None = None,
+    reason: str | None = None,
+    neqsim_binding: dict | None = None,
+    **extra: Any,
+) -> dict[str, Any]:
     """Build one register record."""
-    rec: dict[str, Any] = {"element": name, "kind": kind, "status": status, "figures": list(figures)}
+    rec: dict[str, Any] = {
+        "element": name,
+        "kind": kind,
+        "status": status,
+        "figures": list(figures),
+    }
     if source:
         rec["source"] = source
     if reason:
@@ -42,7 +55,11 @@ def element(name: str, kind: str, status: str, figures: Sequence[str] = (), sour
     return rec
 
 
-def check_register(register: Iterable[dict], fresh: Callable[[dict], float] | None = None, legend_texts: dict[str, str] | None = None) -> list[dict]:
+def check_register(
+    register: Iterable[dict],
+    fresh: Callable[[dict], float] | None = None,
+    legend_texts: dict[str, str] | None = None,
+) -> list[dict]:
     """Return findings ``{severity, code, element, message}``.
 
     Codes: NO_STATUS, NO_SOURCE, NO_REASON, ASSUMED_NOT_LABELLED, NO_FIGURE, BAD_BINDING, STALE_VALUE, FRESH_FAILED. neqsim_binding is optional: only elements that carry one are checked against a fresh run.
@@ -51,44 +68,95 @@ def check_register(register: Iterable[dict], fresh: Callable[[dict], float] | No
     out: list[dict] = []
 
     def add(sev: str, code: str, el: dict, msg: str) -> None:
-        out.append({"severity": sev, "code": code, "element": el.get("element", "?"), "message": msg})
+        out.append(
+            {
+                "severity": sev,
+                "code": code,
+                "element": el.get("element", "?"),
+                "message": msg,
+            }
+        )
 
     for el in register:
         st = el.get("status")
         if st not in STATUSES:
-            add("ERROR", "NO_STATUS", el, "status must be one of %s" % (STATUSES,))
+            add("ERROR", "NO_STATUS", el, f"status must be one of {STATUSES}")
             continue
         if not el.get("figures"):
             add("WARN", "NO_FIGURE", el, "element is not linked to a figure")
         src = el.get("source") or {}
         if st in ("SOURCED", "DERIVED"):
             if not all(src.get(k) for k in SOURCE_KEYS):
-                add("ERROR", "NO_SOURCE", el, "%s element needs source.type and source.file (document number, revision and page where they exist)" % st)
+                add(
+                    "ERROR",
+                    "NO_SOURCE",
+                    el,
+                    f"{st} element needs source.type and source.file (document number, revision and page where they exist)",
+                )
             elif st == "SOURCED" and not (src.get("doc_no") or src.get("page")):
-                add("WARN", "NO_SOURCE", el, "SOURCED element should give doc_no and page")
+                add(
+                    "WARN",
+                    "NO_SOURCE",
+                    el,
+                    "SOURCED element should give doc_no and page",
+                )
         else:
             if not el.get("reason"):
-                add("ERROR", "NO_REASON", el, "ASSUMED element needs a reason and the data that would replace it")
+                add(
+                    "ERROR",
+                    "NO_REASON",
+                    el,
+                    "ASSUMED element needs a reason and the data that would replace it",
+                )
             if legend_texts is not None:
                 for fig in el.get("figures", []):
                     txt = (legend_texts.get(fig) or "").lower()
-                    if "antatt" not in txt and "skjematisk" not in txt and "assumed" not in txt:
-                        add("ERROR", "ASSUMED_NOT_LABELLED", el, "figure %s shows an ASSUMED element but its legend/footnote does not say antatt/skjematisk" % fig)
+                    if (
+                        "antatt" not in txt
+                        and "skjematisk" not in txt
+                        and "assumed" not in txt
+                    ):
+                        add(
+                            "ERROR",
+                            "ASSUMED_NOT_LABELLED",
+                            el,
+                            f"figure {fig} shows an ASSUMED element but its legend/footnote does not say antatt/skjematisk",
+                        )
         b = el.get("neqsim_binding")
         if b:
             if not b.get("unit") or not b.get("address") or b.get("value") is None:
-                add("ERROR", "BAD_BINDING", el, "neqsim_binding needs unit, address and value")
+                add(
+                    "ERROR",
+                    "BAD_BINDING",
+                    el,
+                    "neqsim_binding needs unit, address and value",
+                )
                 continue
             if fresh is not None:
                 try:
                     new = float(fresh(b))
-                except Exception as exc:  # noqa: BLE001 - report any failure of the model run
-                    add("ERROR", "FRESH_FAILED", el, "fresh model run failed for %s: %s" % (b.get("address"), exc))
+                # any model failure is reported as FRESH_FAILED
+                except Exception as exc:  # noqa: BLE001
+                    add(
+                        "ERROR",
+                        "FRESH_FAILED",
+                        el,
+                        "fresh model run failed for {}: {}".format(
+                            b.get("address"), exc
+                        ),
+                    )
                     continue
                 old = float(b["value"])
                 tol = float(b.get("tolerance_rel", 0.01))
                 if abs(new - old) > tol * max(abs(old), 1e-12):
-                    add("ERROR", "STALE_VALUE", el, "bound value %s=%s differs from fresh NeqSim run %s (tolerance %s)" % (b.get("address"), old, new, tol))
+                    add(
+                        "ERROR",
+                        "STALE_VALUE",
+                        el,
+                        "bound value {}={} differs from fresh NeqSim run {} (tolerance {})".format(
+                            b.get("address"), old, new, tol
+                        ),
+                    )
     return out
 
 
@@ -100,7 +168,12 @@ def register_status(findings: Sequence[dict]) -> str:
 
 def assumed_summary(register: Iterable[dict], figure: str | None = None) -> list[str]:
     """Names of ASSUMED elements (optionally for one figure) for the legend/footnote text."""
-    return [e["element"] for e in register if e.get("status") == "ASSUMED" and (figure is None or figure in e.get("figures", []))]
+    return [
+        e["element"]
+        for e in register
+        if e.get("status") == "ASSUMED"
+        and (figure is None or figure in e.get("figures", []))
+    ]
 
 
 def legend_line(register: Iterable[dict], figure: str, max_items: int = 14) -> str:
@@ -109,26 +182,59 @@ def legend_line(register: Iterable[dict], figure: str, max_items: int = 14) -> s
     if not names:
         return "Alle viste elementer har kilde i kilderegisteret."
     shown = ", ".join(names[:max_items]) + (" m.fl" if len(names) > max_items else "")
-    return "%s (ikke funnet i kildene): %s." % (LEGEND_TEXT_NO.capitalize(), shown)
+    return f"{LEGEND_TEXT_NO.capitalize()} (ikke funnet i kildene): {shown}."
 
 
-def to_markdown(register: Sequence[dict], title: str = "Kilder til illustrasjoner") -> str:
+def to_markdown(
+    register: Sequence[dict], title: str = "Kilder til illustrasjoner"
+) -> str:
     """Markdown table of the register."""
-    rows = ["# %s" % title, "", "| Element | Type | Status | Kilde (dokument, rev., side) | NeqSim-binding | Figurer |", "|---|---|---|---|---|---|"]
+    rows = [
+        f"# {title}",
+        "",
+        "| Element | Type | Status | Kilde (dokument, rev., side) | NeqSim-binding | Figurer |",
+        "|---|---|---|---|---|---|",
+    ]
     for e in register:
         s = e.get("source") or {}
-        src = "; ".join(x for x in (s.get("doc_no"), ("rev. %s" % s["revision"]) if s.get("revision") else None, ("s. %s" % s["page"]) if s.get("page") else None, s.get("file")) if x) \
-            if e["status"] != "ASSUMED" else "ANTATT: %s" % e.get("reason", "")
+        src = (
+            "; ".join(
+                x
+                for x in (
+                    s.get("doc_no"),
+                    ("rev. {}".format(s["revision"])) if s.get("revision") else None,
+                    ("s. {}".format(s["page"])) if s.get("page") else None,
+                    s.get("file"),
+                )
+                if x
+            )
+            if e["status"] != "ASSUMED"
+            else "ANTATT: {}".format(e.get("reason", ""))
+        )
         b = e.get("neqsim_binding")
-        bind = "%s : %s = %s" % (b["unit"], b["address"], b["value"]) if b else ""
-        rows.append("| %s | %s | %s | %s | %s | %s |" % (e["element"], e.get("kind", ""), e["status"], src.replace("|", "/"), bind.replace("|", "/"), ", ".join(e.get("figures", []))))
+        bind = "{} : {} = {}".format(b["unit"], b["address"], b["value"]) if b else ""
+        rows.append(
+            "| {} | {} | {} | {} | {} | {} |".format(
+                e["element"],
+                e.get("kind", ""),
+                e["status"],
+                src.replace("|", "/"),
+                bind.replace("|", "/"),
+                ", ".join(e.get("figures", [])),
+            )
+        )
     return "\n".join(rows) + "\n"
 
 
 def save(register: Sequence[dict], path: str) -> None:
     """Write the register as JSON."""
     with open(path, "w", encoding="utf-8") as fh:
-        json.dump({"schema": "neqsim_illustration_sources.v1", "elements": list(register)}, fh, indent=1, ensure_ascii=False)
+        json.dump(
+            {"schema": "neqsim_illustration_sources.v1", "elements": list(register)},
+            fh,
+            indent=1,
+            ensure_ascii=False,
+        )
 
 
 def load(path: str) -> list[dict]:

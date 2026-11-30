@@ -1085,13 +1085,22 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-acoustic-induced-vibration-screening
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Educational acoustic-induced-vibration (AIV) screening using the public Energy Institute likelihood-of-failure form for gas pressure-reducing devices. USE WHEN: a task needs a public, screening-level estimate of sound power level, pipe diameter-to-thickness ratio, allowable sound power level, and an AIV likelihood-of-failure index for a control valve, relief valve, or restriction orifice before detailed vibration assessment."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/process/neqsim-acoustic-induced-vibration-screening/SKILL.md"
     tags: [process, vibration, aiv, energy-institute, screening, education]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-unisim-flare-automation
+    version: "1.0.0"
+    description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, and builds NeqSim PsvFlareRateLimit inputs. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-unisim-flare-automation/SKILL.md"
+    tags: [process, flare, psv, unisim, flarenet, aiv, mach, back-pressure, automation]
+    min_neqsim_version: "3.31.0"
 
   - name: neqsim-gas-scrubber-sizing-screening
     version: "1.0.0"

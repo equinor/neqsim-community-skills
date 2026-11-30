@@ -9,9 +9,9 @@ become tee nodes, so every edge of the result is one physical run of pipe.
 
 from __future__ import annotations
 
+import itertools
 from collections import defaultdict
 from dataclasses import dataclass, field
-from typing import Optional
 
 from .geometry import Bridge, LineGraph, Point, TraceResult, dist, project, simplify
 
@@ -36,8 +36,12 @@ class Network:
     tees: dict[str, Point]
 
 
-def build_network(graph: LineGraph, routes: list[tuple[str, TraceResult]], snap: float = 0.6,
-                  attach: Optional[dict[int, Point]] = None) -> Network:
+def build_network(
+    graph: LineGraph,
+    routes: list[tuple[str, TraceResult]],
+    snap: float = 0.6,
+    attach: dict[int, Point] | None = None,
+) -> Network:
     """Merges routes (start terminal id, trace) into a contracted network with tee nodes.
 
     ``attach`` optionally gives, per route index, the point where the route leaves its start terminal
@@ -48,22 +52,22 @@ def build_network(graph: LineGraph, routes: list[tuple[str, TraceResult]], snap:
     coords: dict[str, Point] = {}
 
     def node(p: Point) -> str:
-        k = (int(round(p[0] / snap)), int(round(p[1] / snap)))
+        k = (round(p[0] / snap), round(p[1] / snap))
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 hit = keys.get((k[0] + dx, k[1] + dy))
                 if hit is not None:
                     return hit
-        name = "p%d" % len(coords)
+        name = f"p{len(coords)}"
         keys[k] = name
         coords[name] = p
         return name
 
-    adj: dict[str, dict[str, tuple[Optional[Bridge], set[int]]]] = defaultdict(dict)
+    adj: dict[str, dict[str, tuple[Bridge | None, set[int]]]] = defaultdict(dict)
     seg_points: dict[int, list[tuple[float, str]]] = defaultdict(list)
     seg_cover: dict[int, list[tuple[float, float, int]]] = defaultdict(list)
 
-    def link(u: str, v: str, rid: int, bridge: Optional[Bridge] = None) -> None:
+    def link(u: str, v: str, rid: int, bridge: Bridge | None = None) -> None:
         if u == v:
             return
         if v in adj[u]:
@@ -119,8 +123,12 @@ def build_network(graph: LineGraph, routes: list[tuple[str, TraceResult]], snap:
 
     for seg, items in seg_points.items():
         items.sort()
-        for (t0, u), (t1, v) in zip(items, items[1:]):
-            covering = {rid for lo, hi, rid in seg_cover[seg] if lo - 1e-6 <= t0 and t1 <= hi + 1e-6}
+        for (t0, u), (t1, v) in itertools.pairwise(items):
+            covering = {
+                rid
+                for lo, hi, rid in seg_cover[seg]
+                if lo - 1e-6 <= t0 and t1 <= hi + 1e-6
+            }
             for rid in covering or {-1}:
                 link(u, v, rid)
 
@@ -157,9 +165,21 @@ def build_network(graph: LineGraph, routes: list[tuple[str, TraceResult]], snap:
                 continue
             pts = [coords[n] for n in chain if not n.startswith("T:")]
             pts = simplify(pts) if pts else []
-            length = sum(dist(p, q) for p, q in zip(pts, pts[1:]))
-            edges.append(NetEdge(_name(s), _name(cur), pts, bridges, {r for r in cover if r >= 0}, length))
-    return Network([e for e in edges if e.a != e.b or len(e.points) > 1], {_name(k): v for k, v in tees.items()})
+            length = sum(dist(p, q) for p, q in itertools.pairwise(pts))
+            edges.append(
+                NetEdge(
+                    _name(s),
+                    _name(cur),
+                    pts,
+                    bridges,
+                    {r for r in cover if r >= 0},
+                    length,
+                )
+            )
+    return Network(
+        [e for e in edges if e.a != e.b or len(e.points) > 1],
+        {_name(k): v for k, v in tees.items()},
+    )
 
 
 def _name(n: str) -> str:

@@ -1,9 +1,9 @@
 ---
 name: neqsim-acoustic-induced-vibration-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.0.1"
 description: "Educational acoustic-induced-vibration (AIV) screening using the public Energy Institute likelihood-of-failure form for gas pressure-reducing devices. USE WHEN: a task needs a public, screening-level estimate of sound power level, pipe diameter-to-thickness ratio, allowable sound power level, and an AIV likelihood-of-failure index for a control valve, relief valve, or restriction orifice before detailed vibration assessment."
-last_verified: "2026-06-25"
+last_verified: "2026-11-30"
 requires:
   python_packages: []
   java_packages: []
@@ -78,8 +78,9 @@ print(result.risk_warning)
 
 For validated vibration screening, redirect to NeqSim classes:
 
-- `neqsim.process.safety.vibration.AcousticInducedVibrationLOF` — proposed AIV likelihood-of-failure model (PWL, D/t, allowable-PWL correlation); candidate NeqSim gap.
-- `neqsim.process.safety.vibration.FlowInducedVibrationLOF` — proposed flow-induced-vibration model; candidate NeqSim gap.
+- `neqsim.process.safety.vibration.AcousticInducedVibrationScreening` — AIV screening with PWL, D/t and the design-line acceptance level. `pwlTr1951`, `attenuationTr1951`, `sumPwlTr1951` and `acceptanceLevelTr1951` use W in kg/s and T in K; the older `screen` method uses the imperial form and gives about 9.9 dB higher PWL for the same inputs.
+- `neqsim.process.safety.overpressure.PsvFlareRateLimit` — maximum PSV rate into a flare network: AIV per pipe along each route (sources sharing a pipe add by energy), Mach number and back pressure from flare-solver data.
+- The `neqsim-unisim-flare-automation` community skill — runs a UniSim Flare network and feeds `PsvFlareRateLimit`.
 - The `flow-induced-vibration-screening` community skill — gas flow-induced vibration through a kinetic-energy index.
 
 This skill is a public triage layer that decides when to invoke a validated AIV assessment.

@@ -1,0 +1,126 @@
+---
+name: neqsim-unisim-flare-automation
+calculation_basis: "hybrid"
+version: "1.0.0"
+description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, and builds NeqSim PsvFlareRateLimit inputs. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
+last_verified: "2026-11-30"
+requires:
+  python_packages: []
+  java_packages: []
+  env: ["Windows", "UniSim Flare R510 (UniSimFlare.Application COM server)"]
+  network: []
+---
+
+# UniSim Flare (Flarenet) Automation
+
+Use this skill to run a Honeywell UniSim Flare network (`.usf`) from an agent without the user
+clicking through the GUI, and to pass the hydraulic results to NeqSim. It is not the UniSim Design
+reader: `.usf` flare networks need the `UniSimFlare.Application` COM server, not
+`UnisimDesign.Application`.
+
+## When to Use
+
+- A user has a `.usf` flare model and asks for the maximum PSV rate within AIV, Mach and back
+  pressure limits, the back pressure at a PSV or the Mach number in a header.
+- A saved scenario other than the active one must be run, or relieving pressures and rates must be
+  changed before solving.
+- Flare results feed `neqsim.process.safety.overpressure.PsvFlareRateLimit` or a report.
+
+Search the user's drives for `*.usf` as well as `*.usc` before concluding there is no model.
+
+## Inputs
+
+- `.usf` project path. It is copied into a work folder first; the original is never changed.
+- Scenario name (one of `list_scenarios(usf)`).
+- Rate factors on the base PSV rate, in solve order (start at the file rate and step down by
+  10-20 %).
+- Optional: relieving pressure for all scaled PSVs or per PSV (bara), base rate per PSV (kg/h),
+  mass-flow overrides by source name, the list of PSVs to scale.
+
+## Outputs
+
+Written by `FlareRunner.run` to the output folder:
+
+- `network_edges.csv`: unit-to-pipe connections, used for routes to the flare tip.
+- `pipes_f<factor>.csv`: per pipe with flow; mass flow, length, nominal size, wall, maximum Mach,
+  static and total pressure, sound power level, rho-v2, velocity, temperature.
+- `sources_f<factor>.csv`: per active source; mass flow, relieving pressure, temperature, MW, k, Z,
+  source sound power level, inlet-line loss, total and static back pressure and the allowable back
+  pressure.
+- `run_log.csv`: factor, converged flag, solve time.
+
+`rate_limit_inputs(run_dir)` reduces these to the arrays for `PsvFlareRateLimit`, and
+`to_neqsim(inputs)` builds the Java object when NeqSim is installed.
+
+## Engineering Method
+
+UniSim Flare solves the network; NeqSim evaluates the limits. The COM behaviour this skill works
+around (found on UniSim Flare R510):
+
+| Behaviour | Workaround in the generated script |
+| --- | --- |
+| COM class registered for 32-bit clients only (`REGDB_E_CLASSNOTREG` from 64-bit) | run with `%WINDIR%\SysWOW64\WindowsPowerShell\v1.0\powershell.exe` |
+| `OpenModel` needs a by-reference string | `$app.OpenModel([ref]$path)` |
+| Only the active scenario is in `Scenarios`; others are `.scn` files inside the `.usf` zip | deserialise with `BinaryFormatter`, then `Scenarios[0].Copy([ref]$scn)` |
+| `Item(i)` on a collection returns the same unit for every index; the pipe collection cannot be enumerated | read pipe results from the scenario `SegRes` collection, geometry from `SegRes.GetOwner()`, routes from the `ConObject` connections of valves, tees, connectors, separators and the tip |
+| `PropertyByName` on a collection item fails for several properties | read `SourceData` fields (`PresTotalCalc`, `PresCalc`, `PresAllow`, `TotalPresDrop`, `SoundPowerLevel`) on enumerated relief and control valves |
+| A source with a near-zero rate (13 kg/h) or a cold start at a low rate does not converge | override the rate, start at the file rate and step down |
+| A rate step of 0.2 from a converged point fails, and every later factor then fails too (steps of 0.1 converged down to 0.5 of the file rate) | the runner re-solves the last converged factor and approaches a failed target in halving steps (`max_substeps`) |
+| A solve that returns in 3-4 s has not converged | check `Done` for every factor (`run_log.csv`) |
+
+Flare's source sound power level is the same equation as TR1951 equation (a) in NeqSim
+(`AcousticInducedVibrationScreening.pwlTr1951`); in a platform study the two agreed to 0.01 dB.
+Use that as a check that the PSV data were read correctly.
+
+## Python Usage Pattern
+
+```python
+from unisim_flare_automation import FlareRunner, FlareRunRequest, extract_scenarios, rate_limit_inputs, to_neqsim
+
+files = extract_scenarios(r"C:\models\flare.usf", r"C:\task\step2_analysis\flare")
+request = FlareRunRequest(
+    project=str(files["__project__"]),
+    output_dir=r"C:\task\step2_analysis\flare\run",
+    scenario_file=str(files["PSV group relief"]),
+    factors=[1.0, 0.8, 0.6, 0.5],
+    relieving_pressure_all_bara=32.28,
+)
+log = FlareRunner().run(request)
+inputs = rate_limit_inputs(r"C:\task\step2_analysis\flare\run")
+study = to_neqsim(inputs)
+result = study.evaluate(False, 0.15, 1.6)  # no +5 dB PSV credit
+```
+
+## Validation Checklist
+
+- [ ] The `.usf` was copied before opening; the original file is unchanged.
+- [ ] Every factor used in the result has `done = True` in `run_log.csv`.
+- [ ] Header flow equals the sum of the active sources.
+- [ ] Flare's source sound power level matches `pwlTr1951` for the same PSV within 1 dB.
+- [ ] Mach limits, the AIV credit decision and the relieving-pressure definition are recorded.
+- [ ] The AIV-limited rate is labelled as extrapolated if it lies below the converged range.
+
+## Common Mistakes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Class not registered` | 64-bit host | Use the SysWOW64 PowerShell |
+| Every pipe shows the same values | `Pipes.Item(i)` used | Read `scenario.SegRes` |
+| `Done = False` after a few seconds | Cold start or near-zero source | Step the rate down from the file rate; override tiny sources |
+| PWL 9.9 dB too high in NeqSim | Imperial `screen` used | Use `pwlTr1951` |
+| No `.usf` found | Only `*.usc` searched | Search Downloads, Documents and OneDrive for `*.usf` |
+
+## Limitations
+
+- Windows only and needs a UniSim Flare licence; tested on R510.
+- Pipe inside diameter is not exposed through COM. It is computed from the nominal size and wall
+  thickness (ASME B36.10 outside diameters), with a default for dummy pipes.
+- Only relief and control valves are read as sources; bleeds and other source types are ignored.
+- Results are only as good as the Flare model; the limits are screening-level.
+
+## References
+
+- Honeywell UniSim Flare R510 Reference Guide (installed with the product, `Help` folder).
+- API Standard 521, Pressure-relieving and Depressuring Systems.
+- Energy Institute, Guidelines for the Avoidance of Vibration Induced Fatigue Failure in Process Pipework.
+- NeqSim `PsvFlareRateLimit` documentation: https://github.com/equinor/neqsim/blob/master/docs/safety/psv_flare_rate_limit.md

@@ -1,10 +1,10 @@
 """Tests for the riser-well assignment optimizer."""
 
 import copy
+import itertools
 import random
 
 import pytest
-
 from riser_well_assignment import (
     Solution,
     brute_force,
@@ -21,20 +21,45 @@ def _tiny(seed, periods=1, choking=False, **cfg):
     rng = random.Random(seed)
     risers = [
         {"id": "A", "capacity": 2, "manifolds": ["HP", "LP"], "current_manifold": "HP"},
-        {"id": "B", "capacity": 1, "manifolds": ["HP"], "max_temp_c": 70.0, "current_manifold": "HP"},
+        {
+            "id": "B",
+            "capacity": 1,
+            "manifolds": ["HP"],
+            "max_temp_c": 70.0,
+            "current_manifold": "HP",
+        },
         {"id": "C", "capacity": 1, "manifolds": ["LP"], "current_manifold": "LP"},
     ]
     wells = []
     for k in range(4):
         hp, lp = rng.uniform(100, 400), rng.uniform(150, 500)
-        wells.append({"id": "W%d" % k, "rates": {"HP": {"oil": hp, "gas": hp / 4}, "LP": {"oil": lp, "gas": lp / 4}},
-                      "temp_c": rng.choice([60.0, 90.0]), "current_riser": ["A", "A", "B", "C"][k]})
-    config = {"stream_value": {"oil": 1.0}, "period_days": [100.0] * periods, "rov_cost_per_swap": 5000.0,
-              "swap_days": 2.0, "allow_choking": choking}
+        wells.append(
+            {
+                "id": f"W{k}",
+                "rates": {
+                    "HP": {"oil": hp, "gas": hp / 4},
+                    "LP": {"oil": lp, "gas": lp / 4},
+                },
+                "temp_c": rng.choice([60.0, 90.0]),
+                "current_riser": ["A", "A", "B", "C"][k],
+            }
+        )
+    config = {
+        "stream_value": {"oil": 1.0},
+        "period_days": [100.0] * periods,
+        "rov_cost_per_swap": 5000.0,
+        "swap_days": 2.0,
+        "allow_choking": choking,
+    }
     config.update(cfg)
     return {
-        "wells": wells, "risers": risers,
-        "reach": {"A": ["W0", "W1", "W2", "W3"], "B": ["W0", "W2", "W3"], "C": ["W1", "W2", "W3"]},
+        "wells": wells,
+        "risers": risers,
+        "reach": {
+            "A": ["W0", "W1", "W2", "W3"],
+            "B": ["W0", "W2", "W3"],
+            "C": ["W1", "W2", "W3"],
+        },
         "manifold_limits": {"HP": {"gas": 180.0}, "LP": {"gas": 150.0}},
         "config": config,
     }
@@ -46,18 +71,44 @@ def _tiny2(seed, **cfg):
     wells = []
     for k in range(3):
         hp, lp = rng.uniform(50, 200), rng.uniform(80, 260)
-        wells.append({"id": "W%d" % k, "current_riser": ["A", None, "B"][k],
-                      "temp_c": [rng.choice([60.0, 90.0]), rng.choice([60.0, 90.0])],
-                      "rates": {"HP": {"oil": [hp, hp * 0.9], "gas": [hp / 4, hp / 4]},
-                                "LP": {"oil": [lp, lp * 0.9], "gas": [lp / 4, lp / 4]}}})
-    config = {"stream_value": {"oil": 1.0}, "period_days": [50.0, 50.0], "rov_cost_per_swap": 800.0,
-              "swap_days": 2.0, "allow_choking": False, "manifold_switch_cost": 300.0,
-              "disconnect_cost": 200.0}
+        wells.append(
+            {
+                "id": f"W{k}",
+                "current_riser": ["A", None, "B"][k],
+                "temp_c": [rng.choice([60.0, 90.0]), rng.choice([60.0, 90.0])],
+                "rates": {
+                    "HP": {"oil": [hp, hp * 0.9], "gas": [hp / 4, hp / 4]},
+                    "LP": {"oil": [lp, lp * 0.9], "gas": [lp / 4, lp / 4]},
+                },
+            }
+        )
+    config = {
+        "stream_value": {"oil": 1.0},
+        "period_days": [50.0, 50.0],
+        "rov_cost_per_swap": 800.0,
+        "swap_days": 2.0,
+        "allow_choking": False,
+        "manifold_switch_cost": 300.0,
+        "disconnect_cost": 200.0,
+    }
     config.update(cfg)
     return {
         "wells": wells,
-        "risers": [{"id": "A", "capacity": 2, "manifolds": ["HP", "LP"], "current_manifold": "HP"},
-                   {"id": "B", "capacity": 1, "manifolds": ["HP"], "max_temp_c": 70.0, "current_manifold": "HP"}],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": 2,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+            },
+            {
+                "id": "B",
+                "capacity": 1,
+                "manifolds": ["HP"],
+                "max_temp_c": 70.0,
+                "current_manifold": "HP",
+            },
+        ],
         "reach": {"A": ["W0", "W1", "W2"], "B": ["W0", "W1", "W2"]},
         "manifold_limits": {"HP": {"gas": 70.0}},
         "config": config,
@@ -72,8 +123,16 @@ def test_matches_brute_force_single_period(seed):
     assert sol.objective == pytest.approx(brute_force(problem), rel=1e-6)
 
 
-@pytest.mark.parametrize("seed,extra", [(0, {}), (1, {}), (2, {"max_swaps_total": 1}),
-                                         (3, {"max_swaps_per_period": 1}), (4, {"sibling_shutin": False})])
+@pytest.mark.parametrize(
+    "seed,extra",
+    [
+        (0, {}),
+        (1, {}),
+        (2, {"max_swaps_total": 1}),
+        (3, {"max_swaps_per_period": 1}),
+        (4, {"sibling_shutin": False}),
+    ],
+)
 def test_matches_brute_force_two_periods_with_all_transition_costs(seed, extra):
     problem = load_problem(_tiny2(seed, **extra))
     sol = solve(problem)
@@ -88,7 +147,9 @@ def test_temperature_and_reach_constraints_hold():
     problem = load_problem(data)
     sol = solve(problem)
     assert sol.plan.connections[0].get("W0") != "B" or "W0" not in sol.plan.flows[0]
-    assert all(rid != "A" or w != "W3" or True for w, rid in sol.plan.connections[0].items())
+    assert all(
+        rid != "A" or w != "W3" or True for w, rid in sol.plan.connections[0].items()
+    )
     assert check_solution(problem, sol) == []
 
 
@@ -103,7 +164,7 @@ def test_reach_is_enforced_for_new_connections():
 
 def test_lp_only_riser_never_serves_hp():
     sol = solve(load_problem(_tiny(3)))
-    for wid, (rid, m, _f) in sol.assignment[0].items():
+    for rid, m, _f in sol.assignment[0].values():
         if rid == "C":
             assert m == "LP"
 
@@ -135,7 +196,7 @@ def test_pareto_value_never_decreases_and_baseline_is_zero_swaps():
     problem = load_problem(_tiny(4))
     rows = pareto_swaps(problem, [1, 2, 3])
     values = [r["net_value"] for r in rows]
-    assert all(b >= a - 1e-6 for a, b in zip(values, values[1:]))
+    assert all(b >= a - 1e-6 for a, b in itertools.pairwise(values))
     assert rows[0]["gain_vs_no_swap"] >= -1e-6
 
 
@@ -151,13 +212,26 @@ def test_swap_cost_blocks_unprofitable_moves():
 
 
 def _one_well(rates_gas, **cfg):
-    config = {"stream_value": {"oil": 1.0}, "period_days": [10.0] * len(rates_gas), "allow_choking": False,
-              "rov_cost_per_swap": 1000.0, "swap_days": 1.0}
+    config = {
+        "stream_value": {"oil": 1.0},
+        "period_days": [10.0] * len(rates_gas),
+        "allow_choking": False,
+        "rov_cost_per_swap": 1000.0,
+        "swap_days": 1.0,
+    }
     config.update(cfg)
     return {
-        "wells": [{"id": "W", "current_riser": "A", "temp_c": 50.0,
-                   "rates": {"HP": {"oil": [100.0] * len(rates_gas), "gas": rates_gas}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "temp_c": 50.0,
+                "rates": {"HP": {"oil": [100.0] * len(rates_gas), "gas": rates_gas}},
+            }
+        ],
+        "risers": [
+            {"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"}
+        ],
         "reach": {"A": ["W"]},
         "manifold_limits": {"HP": {"gas": 100.0}},
         "config": config,
@@ -168,14 +242,18 @@ def test_temporary_shut_in_is_not_a_swap():
     problem = load_problem(_one_well([10.0, 200.0, 10.0]))
     sol = solve(problem, max_swaps_total=0)
     assert sol.n_swaps == 0
-    assert "W" in sol.plan.flows[0] and "W" not in sol.plan.flows[1] and "W" in sol.plan.flows[2]
+    assert (
+        "W" in sol.plan.flows[0]
+        and "W" not in sol.plan.flows[1]
+        and "W" in sol.plan.flows[2]
+    )
     assert sol.plan.connections[1] == {"W": "A"}
 
 
 def test_unconnected_well_stays_off_at_zero_budget():
     data = _one_well([10.0], rov_cost_per_swap=100.0)
     data["wells"][0]["current_riser"] = None
-    sol = solve(load_problem(data), max_swaps_total=0)
+    solve(load_problem(data), max_swaps_total=0)
     assert solve(load_problem(data)).n_swaps == 1
 
 
@@ -198,7 +276,10 @@ def test_unknown_temperature_fails_closed():
     problem = load_problem(data)
     assert any("unknown temperature" in w for w in problem.warnings)
     sol = solve(problem)
-    assert sol.plan.flows[0].get("W2", (None,))[0] is None or sol.plan.connections[0]["W2"] != "B"
+    assert (
+        sol.plan.flows[0].get("W2", (None,))[0] is None
+        or sol.plan.connections[0]["W2"] != "B"
+    )
     data["config"]["unknown_temp_policy"] = "allow"
     allowed = solve(load_problem(data))
     assert allowed.objective >= sol.objective - 1e-6
@@ -224,13 +305,31 @@ def test_negative_stream_value_gives_no_swap_credit():
 def test_sibling_wells_are_charged_when_a_splitter_riser_is_disturbed():
     data = {
         "wells": [
-            {"id": "S", "current_riser": "A", "temp_c": 50.0, "rates": {"HP": {"oil": 100.0}}},
-            {"id": "N", "current_riser": None, "temp_c": 50.0, "rates": {"HP": {"oil": 300.0}}},
+            {
+                "id": "S",
+                "current_riser": "A",
+                "temp_c": 50.0,
+                "rates": {"HP": {"oil": 100.0}},
+            },
+            {
+                "id": "N",
+                "current_riser": None,
+                "temp_c": 50.0,
+                "rates": {"HP": {"oil": 300.0}},
+            },
         ],
-        "risers": [{"id": "A", "capacity": 2, "manifolds": ["HP"], "current_manifold": "HP"}],
+        "risers": [
+            {"id": "A", "capacity": 2, "manifolds": ["HP"], "current_manifold": "HP"}
+        ],
         "reach": {"A": ["S", "N"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [100.0], "allow_choking": False,
-                   "rov_cost_per_swap": 0.0, "swap_days": 5.0, "sibling_shutin": True},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [100.0],
+            "allow_choking": False,
+            "rov_cost_per_swap": 0.0,
+            "swap_days": 5.0,
+            "sibling_shutin": True,
+        },
     }
     sol = solve(load_problem(data))
     assert sol.n_swaps == 1
@@ -249,12 +348,32 @@ def test_unavailable_riser_is_not_used():
 
 def test_riser_limit_by_manifold_steers_the_well_to_the_other_header():
     data = {
-        "wells": [{"id": "W", "current_riser": "A", "temp_c": 50.0,
-                   "rates": {"HP": {"oil": 100.0, "gas": 200.0}, "LP": {"oil": 80.0, "gas": 200.0}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP", "LP"], "current_manifold": "HP",
-                    "limits_by_manifold": {"HP": {"gas": 150.0}, "LP": {"gas": 300.0}}}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "temp_c": 50.0,
+                "rates": {
+                    "HP": {"oil": 100.0, "gas": 200.0},
+                    "LP": {"oil": 80.0, "gas": 200.0},
+                },
+            }
+        ],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": 1,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+                "limits_by_manifold": {"HP": {"gas": 150.0}, "LP": {"gas": 300.0}},
+            }
+        ],
         "reach": {"A": ["W"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0], "allow_choking": False},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0],
+            "allow_choking": False,
+        },
     }
     problem = load_problem(data)
     sol = solve(problem)
@@ -268,11 +387,31 @@ def test_riser_limit_by_manifold_steers_the_well_to_the_other_header():
 
 def test_production_profile_changes_the_best_header_over_time():
     data = {
-        "wells": [{"id": "W", "current_riser": "A", "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [100.0, 100.0], "gas": [10.0, 10.0]}, "LP": {"oil": [150.0, 60.0], "gas": [10.0, 10.0]}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP", "LP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "temp_c": [50.0, 50.0],
+                "rates": {
+                    "HP": {"oil": [100.0, 100.0], "gas": [10.0, 10.0]},
+                    "LP": {"oil": [150.0, 60.0], "gas": [10.0, 10.0]},
+                },
+            }
+        ],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": 1,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+            }
+        ],
         "reach": {"A": ["W"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+        },
     }
     problem = load_problem(data)
     sol = solve(problem)
@@ -283,11 +422,24 @@ def test_production_profile_changes_the_best_header_over_time():
 
 def test_well_arriving_in_a_later_period_is_not_charged_a_swap():
     data = {
-        "wells": [{"id": "W", "current_riser": "A", "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [0.0, 100.0]}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [0.0, 100.0]}},
+            }
+        ],
+        "risers": [
+            {"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"}
+        ],
         "reach": {"A": ["W"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False, "rov_cost_per_swap": 500.0},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+            "rov_cost_per_swap": 500.0,
+        },
     }
     sol = solve(load_problem(data))
     assert sol.n_swaps == 0
@@ -296,12 +448,32 @@ def test_well_arriving_in_a_later_period_is_not_charged_a_swap():
 
 def test_header_limit_per_period_models_new_wells_taking_capacity():
     data = {
-        "wells": [{"id": "W", "current_riser": "A", "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [100.0, 100.0], "gas": [50.0, 50.0]}, "LP": {"oil": [150.0, 150.0], "gas": [50.0, 50.0]}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP", "LP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "temp_c": [50.0, 50.0],
+                "rates": {
+                    "HP": {"oil": [100.0, 100.0], "gas": [50.0, 50.0]},
+                    "LP": {"oil": [150.0, 150.0], "gas": [50.0, 50.0]},
+                },
+            }
+        ],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": 1,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+            }
+        ],
         "reach": {"A": ["W"]},
         "manifold_limits": {"LP": {"gas": [100.0, 30.0]}},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+        },
     }
     problem = load_problem(data)
     sol = solve(problem)
@@ -317,15 +489,40 @@ def _linked_case():
     """Two risers that share topside piping, one flowing well on each."""
     return {
         "wells": [
-            {"id": "W0", "current_riser": "A", "temp_c": [50.0, 50.0],
-             "rates": {"HP": {"oil": [100.0, 100.0]}, "LP": {"oil": [90.0, 90.0]}}},
-            {"id": "W1", "current_riser": "B", "temp_c": [50.0, 50.0],
-             "rates": {"HP": {"oil": [60.0, 60.0]}, "LP": {"oil": [200.0, 200.0]}}},
+            {
+                "id": "W0",
+                "current_riser": "A",
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [100.0, 100.0]}, "LP": {"oil": [90.0, 90.0]}},
+            },
+            {
+                "id": "W1",
+                "current_riser": "B",
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [60.0, 60.0]}, "LP": {"oil": [200.0, 200.0]}},
+            },
         ],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP", "LP"], "current_manifold": "HP"},
-                   {"id": "B", "capacity": 1, "manifolds": ["HP", "LP"], "current_manifold": "HP"}],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": 1,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+            },
+            {
+                "id": "B",
+                "capacity": 1,
+                "manifolds": ["HP", "LP"],
+                "current_manifold": "HP",
+            },
+        ],
         "reach": {"A": ["W0", "W1"], "B": ["W0", "W1"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False, "swap_days": 0.0},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+            "swap_days": 0.0,
+        },
     }
 
 
@@ -345,15 +542,34 @@ def test_linked_lineups_force_the_same_header_and_match_brute_force():
 
 def test_retired_well_frees_its_riser_and_is_not_charged_a_disconnect():
     data = {
-        "wells": [{"id": "OLD", "current_riser": "A", "retired_from": 1, "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [50.0, 0.0]}}},
-                  {"id": "NEW", "current_riser": "B", "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [100.0, 100.0]}}}],
-        "risers": [{"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"},
-                   {"id": "B", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "OLD",
+                "current_riser": "A",
+                "retired_from": 1,
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [50.0, 0.0]}},
+            },
+            {
+                "id": "NEW",
+                "current_riser": "B",
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [100.0, 100.0]}},
+            },
+        ],
+        "risers": [
+            {"id": "A", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"},
+            {"id": "B", "capacity": 1, "manifolds": ["HP"], "current_manifold": "HP"},
+        ],
         "reach": {"A": ["OLD", "NEW"], "B": ["OLD", "NEW"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False,
-                   "disconnect_cost": 1000.0, "rov_cost_per_swap": 0.0, "swap_days": 0.0},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+            "disconnect_cost": 1000.0,
+            "rov_cost_per_swap": 0.0,
+            "swap_days": 0.0,
+        },
     }
     problem = load_problem(data)
     sol = solve(problem)
@@ -365,14 +581,38 @@ def test_retired_well_frees_its_riser_and_is_not_charged_a_disconnect():
 
 def test_fixed_planned_connection_is_free_and_capacity_can_vary_by_period():
     data = {
-        "wells": [{"id": "W", "current_riser": "A", "fixed_riser": [None, "B"], "temp_c": [50.0, 50.0],
-                   "rates": {"HP": {"oil": [100.0, 100.0]}}},
-                  {"id": "X", "temp_c": [50.0, 50.0], "rates": {"HP": {"oil": [80.0, 80.0]}}}],
-        "risers": [{"id": "A", "capacity": [1, 1], "manifolds": ["HP"], "current_manifold": "HP"},
-                   {"id": "B", "capacity": [0, 1], "manifolds": ["HP"], "current_manifold": "HP"}],
+        "wells": [
+            {
+                "id": "W",
+                "current_riser": "A",
+                "fixed_riser": [None, "B"],
+                "temp_c": [50.0, 50.0],
+                "rates": {"HP": {"oil": [100.0, 100.0]}},
+            },
+            {"id": "X", "temp_c": [50.0, 50.0], "rates": {"HP": {"oil": [80.0, 80.0]}}},
+        ],
+        "risers": [
+            {
+                "id": "A",
+                "capacity": [1, 1],
+                "manifolds": ["HP"],
+                "current_manifold": "HP",
+            },
+            {
+                "id": "B",
+                "capacity": [0, 1],
+                "manifolds": ["HP"],
+                "current_manifold": "HP",
+            },
+        ],
         "reach": {"A": ["W", "X"], "B": ["W", "X"]},
-        "config": {"stream_value": {"oil": 1.0}, "period_days": [10.0, 10.0], "allow_choking": False,
-                   "rov_cost_per_swap": 500.0, "swap_days": 0.0},
+        "config": {
+            "stream_value": {"oil": 1.0},
+            "period_days": [10.0, 10.0],
+            "allow_choking": False,
+            "rov_cost_per_swap": 500.0,
+            "swap_days": 0.0,
+        },
     }
     problem = load_problem(data)
     sol = solve(problem)

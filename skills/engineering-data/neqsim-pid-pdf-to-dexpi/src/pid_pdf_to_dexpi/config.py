@@ -31,8 +31,26 @@ DEFAULT_EQUIPMENT_CODES: dict[str, tuple[str, str]] = {
 
 # Words in an off-page connector label that mark a branch without flow in normal operation.
 DEFAULT_UTILITY_KEYWORDS: tuple[str, ...] = (
-    "DRAIN", "FLARE", "VENT", "SAMPL", "ANTIFOAM", "PILOT", "BLANKET", "PURGE", "CHEMICAL",
-    "METHANOL", "BIOCIDE", "INHIBITOR", "EMULSION BREAKER", "DEMULSIFIER", "SCAVENGER", "DEFOAMER", "JET WATER", "NITROGEN", "INSTRUMENT AIR", "UTILITY",
+    "DRAIN",
+    "FLARE",
+    "VENT",
+    "SAMPL",
+    "ANTIFOAM",
+    "PILOT",
+    "BLANKET",
+    "PURGE",
+    "CHEMICAL",
+    "METHANOL",
+    "BIOCIDE",
+    "INHIBITOR",
+    "EMULSION BREAKER",
+    "DEMULSIFIER",
+    "SCAVENGER",
+    "DEFOAMER",
+    "JET WATER",
+    "NITROGEN",
+    "INSTRUMENT AIR",
+    "UTILITY",
 )
 
 # Line-number fluid codes that are utility or no-flow services (overridable per project).
@@ -43,9 +61,18 @@ DEFAULT_UTILITY_FLUID_PREFIXES: tuple[str, ...] = ("C",)
 
 # Instrument function letters that denote an actuated valve, mapped to a DEXPI valve class.
 DEFAULT_VALVE_FUNCTIONS: dict[str, str] = {
-    "XV": "BallValve", "ESV": "BallValve", "SDV": "BallValve", "HV": "BallValve",
-    "BDV": "BallValve", "PV": "GlobeValve", "LV": "GlobeValve", "FV": "GlobeValve",
-    "TV": "GlobeValve", "PCV": "GlobeValve", "LCV": "GlobeValve", "FCV": "GlobeValve",
+    "XV": "BallValve",
+    "ESV": "BallValve",
+    "SDV": "BallValve",
+    "HV": "BallValve",
+    "BDV": "BallValve",
+    "PV": "GlobeValve",
+    "LV": "GlobeValve",
+    "FV": "GlobeValve",
+    "TV": "GlobeValve",
+    "PCV": "GlobeValve",
+    "LCV": "GlobeValve",
+    "FCV": "GlobeValve",
 }
 
 
@@ -69,14 +96,22 @@ class ExtractionConfig:
     valve_tag_radius: float = 70.0
     lock_text_radius: float = 22.0
     connector_window: float = 70.0
-    equipment_tag_regex: str = r"^(?P<sys>\d{2})-?(?P<code>[A-Z]{2})-?(?P<num>\d{3,4}[A-Z]?)$"
+    equipment_tag_regex: str = (
+        r"^(?P<sys>\d{2})-?(?P<code>[A-Z]{2})-?(?P<num>\d{3,4}[A-Z]?)$"
+    )
     drawing_ref_regex: str = r"^[A-Z0-9]{2,6}(?:-[A-Z0-9]{1,6}){3,6}$"
-    line_number_regex: str = r"(?P<size>\d{3,4})(?P<fluid>[A-Z]{2})-(?P<cls>[A-Z]{2}\d{2,3}[A-Z]?)"
+    line_number_regex: str = (
+        r"(?P<size>\d{3,4})(?P<fluid>[A-Z]{2})-(?P<cls>[A-Z]{2}\d{2,3}[A-Z]?)"
+    )
     nozzle_regex: str = r"^N\d{1,2}[A-Z]?$"
     instrument_letters_regex: str = r"^[A-Z]{2,4}$"
     instrument_number_regex: str = r"^\d{3,4}[A-Z]?$"
-    equipment_codes: dict[str, tuple[str, str]] = field(default_factory=lambda: dict(DEFAULT_EQUIPMENT_CODES))
+    equipment_codes: dict[str, tuple[str, str]] = field(
+        default_factory=lambda: dict(DEFAULT_EQUIPMENT_CODES)
+    )
     utility_keywords: tuple[str, ...] = DEFAULT_UTILITY_KEYWORDS
     utility_fluid_codes: tuple[str, ...] = DEFAULT_UTILITY_FLUID_CODES
     utility_fluid_prefixes: tuple[str, ...] = DEFAULT_UTILITY_FLUID_PREFIXES
-    valve_functions: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_VALVE_FUNCTIONS))
+    valve_functions: dict[str, str] = field(
+        default_factory=lambda: dict(DEFAULT_VALVE_FUNCTIONS)
+    )

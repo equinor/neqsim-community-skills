@@ -11,8 +11,8 @@ from __future__ import annotations
 import heapq
 import math
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Callable, Iterable, Optional
 
 Point = tuple[float, float]
 
@@ -50,14 +50,19 @@ class Rect:
     x1: float
     y1: float
 
-    def inflate(self, d: float) -> "Rect":
+    def inflate(self, d: float) -> Rect:
         return Rect(self.x0 - d, self.y0 - d, self.x1 + d, self.y1 + d)
 
     def contains(self, p: Point) -> bool:
         return self.x0 <= p[0] <= self.x1 and self.y0 <= p[1] <= self.y1
 
-    def intersects(self, other: "Rect") -> bool:
-        return not (other.x0 > self.x1 or other.x1 < self.x0 or other.y0 > self.y1 or other.y1 < self.y0)
+    def intersects(self, other: Rect) -> bool:
+        return not (
+            other.x0 > self.x1
+            or other.x1 < self.x0
+            or other.y0 > self.y1
+            or other.y1 < self.y0
+        )
 
     @property
     def width(self) -> float:
@@ -72,12 +77,22 @@ class Rect:
         return ((self.x0 + self.x1) / 2.0, (self.y0 + self.y1) / 2.0)
 
     def as_list(self) -> list[float]:
-        return [round(self.x0, 2), round(self.y0, 2), round(self.x1, 2), round(self.y1, 2)]
+        return [
+            round(self.x0, 2),
+            round(self.y0, 2),
+            round(self.x1, 2),
+            round(self.y1, 2),
+        ]
 
 
 def bbox_of(points: Iterable[Point]) -> Rect:
     pts = list(points)
-    return Rect(min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+    return Rect(
+        min(p[0] for p in pts),
+        min(p[1] for p in pts),
+        max(p[0] for p in pts),
+        max(p[1] for p in pts),
+    )
 
 
 def dist(p: Point, q: Point) -> float:
@@ -88,7 +103,11 @@ def project(p: Point, s: Segment) -> tuple[float, Point]:
     """Returns the distance from p to segment s and the closest point on s."""
     vx, vy = s.x1 - s.x0, s.y1 - s.y0
     ll = vx * vx + vy * vy
-    t = 0.0 if ll == 0 else max(0.0, min(1.0, ((p[0] - s.x0) * vx + (p[1] - s.y0) * vy) / ll))
+    t = (
+        0.0
+        if ll == 0
+        else max(0.0, min(1.0, ((p[0] - s.x0) * vx + (p[1] - s.y0) * vy) / ll))
+    )
     c = (s.x0 + t * vx, s.y0 + t * vy)
     return dist(p, c), c
 
@@ -130,14 +149,23 @@ class TraceResult:
     segments: list[int] = field(default_factory=list)
     entry: Point = (0.0, 0.0)
     exit: Point = (0.0, 0.0)
-    steps: list[tuple[int, Point, Point, Optional[Bridge], int]] = field(default_factory=list)
+    steps: list[tuple[int, Point, Point, Bridge | None, int]] = field(
+        default_factory=list
+    )
 
 
 class LineGraph:
     """Connectivity of process line strokes with tee and gap bridging."""
 
-    def __init__(self, segments: list[Segment], endpoint_tol: float = 1.6, gap_max: float = 30.0,
-                 lateral_tol: float = 1.0, cell: float = 25.0, corner_gap: float = 0.0):
+    def __init__(
+        self,
+        segments: list[Segment],
+        endpoint_tol: float = 1.6,
+        gap_max: float = 30.0,
+        lateral_tol: float = 1.0,
+        cell: float = 25.0,
+        corner_gap: float = 0.0,
+    ):
         self.segments = _dedupe(segments)
         self.tol = endpoint_tol
         self.gap_max = gap_max
@@ -145,7 +173,9 @@ class LineGraph:
         self.cell = cell
         self.corner_gap = corner_gap
         # adjacency[i][j] = (point on i, point on j, bridge or None)
-        self.adjacency: dict[int, dict[int, tuple[Point, Point, Optional[Bridge]]]] = defaultdict(dict)
+        self.adjacency: dict[int, dict[int, tuple[Point, Point, Bridge | None]]] = (
+            defaultdict(dict)
+        )
         self.bridges: list[Bridge] = []
         self._grid: dict[tuple[int, int], list[int]] = defaultdict(list)
         for i, s in enumerate(self.segments):
@@ -164,11 +194,14 @@ class LineGraph:
         free = []
         for i, s in enumerate(self.segments):
             for q in (s.a, s.b):
-                if not any(dist(q, self.adjacency[i][j][0]) <= self.tol for j in self.adjacency[i]):
+                if not any(
+                    dist(q, self.adjacency[i][j][0]) <= self.tol
+                    for j in self.adjacency[i]
+                ):
                     free.append((i, q))
         for k, (i, p) in enumerate(free):
             si = self.segments[i]
-            for j, q in free[k + 1:]:
+            for j, q in free[k + 1 :]:
                 if j == i or j in self.adjacency[i] or dist(p, q) > self.corner_gap:
                     continue
                 sj = self.segments[j]
@@ -177,7 +210,10 @@ class LineGraph:
                 if hi == hj:
                     continue
                 corner = (q[0], p[1]) if hi else (p[0], q[1])
-                if dist(p, corner) <= self.corner_gap and dist(q, corner) <= self.corner_gap:
+                if (
+                    dist(p, corner) <= self.corner_gap
+                    and dist(q, corner) <= self.corner_gap
+                ):
                     self._link(i, j, p, q)
 
     def _cells(self, s: Segment) -> Iterable[tuple[int, int]]:
@@ -189,14 +225,16 @@ class LineGraph:
 
     def _near(self, p: Point, radius: float) -> set[int]:
         out: set[int] = set()
-        r = int(math.ceil(radius / self.cell))
+        r = math.ceil(radius / self.cell)
         cx, cy = int(p[0] // self.cell), int(p[1] // self.cell)
         for dx in range(-r, r + 1):
             for dy in range(-r, r + 1):
                 out.update(self._grid.get((cx + dx, cy + dy), ()))
         return out
 
-    def _link(self, i: int, j: int, p_i: Point, p_j: Point, bridge: Optional[Bridge] = None) -> None:
+    def _link(
+        self, i: int, j: int, p_i: Point, p_j: Point, bridge: Bridge | None = None
+    ) -> None:
         if j in self.adjacency[i] and bridge is not None:
             return
         self.adjacency[i][j] = (p_i, p_j, bridge)
@@ -222,8 +260,8 @@ class LineGraph:
                 ends[(int(q[0] // self.cell), int(q[1] // self.cell))].append((i, q, d))
         for cellkey, items in list(ends.items()):
             for i, q, d in items:
-                best: Optional[tuple[float, int, Point]] = None
-                r = int(math.ceil(self.gap_max / self.cell))
+                best: tuple[float, int, Point] | None = None
+                r = math.ceil(self.gap_max / self.cell)
                 for dx in range(-r, r + 1):
                     for dy in range(-r, r + 1):
                         for j, p, e in ends.get((cellkey[0] + dx, cellkey[1] + dy), ()):
@@ -233,16 +271,24 @@ class LineGraph:
                             along = vx * d[0] + vy * d[1]
                             lateral = abs(vx * d[1] - vy * d[0])
                             facing = e[0] * d[0] + e[1] * d[1] < -0.99
-                            if self.tol < along <= self.gap_max and lateral <= self.lateral_tol and facing:
-                                if best is None or along < best[0]:
-                                    best = (along, j, p)
+                            if (
+                                self.tol < along <= self.gap_max
+                                and lateral <= self.lateral_tol
+                                and facing
+                            ) and (best is None or along < best[0]):
+                                best = (along, j, p)
                 if best is not None and best[1] not in self.adjacency[i]:
                     bridge = Bridge(i, best[1], q, best[2])
                     self.bridges.append(bridge)
                     self._link(i, best[1], q, best[2], bridge)
 
-    def trace(self, starts: dict[int, Point], terminal_of: Callable[[int, Point], Optional[tuple[str, Point]]],
-              exclude_terminal: str = "", max_length: float = 1.0e9) -> dict[str, TraceResult]:
+    def trace(
+        self,
+        starts: dict[int, Point],
+        terminal_of: Callable[[int, Point], tuple[str, Point] | None],
+        exclude_terminal: str = "",
+        max_length: float = 1.0e9,
+    ) -> dict[str, TraceResult]:
         """Dijkstra from start segments; stops expanding where a terminal is reached.
 
         Args:
@@ -255,7 +301,7 @@ class LineGraph:
             Shortest route to each reached terminal.
         """
         best: dict[int, float] = {}
-        prev: dict[int, tuple[int, Point, Point, Optional[Bridge]]] = {}
+        prev: dict[int, tuple[int, Point, Point, Bridge | None]] = {}
         entry: dict[int, Point] = {}
         heap: list[tuple[float, int]] = []
         for i, p in starts.items():
@@ -293,7 +339,9 @@ class LineGraph:
                     heapq.heappush(heap, (nc, j))
         return reached
 
-    def _result(self, tid: str, total: float, last: int, exit_pt: Point, prev, entry) -> TraceResult:
+    def _result(
+        self, tid: str, total: float, last: int, exit_pt: Point, prev, entry
+    ) -> TraceResult:
         pts: list[Point] = [exit_pt]
         bridges: list[Bridge] = []
         segs = [last]
@@ -313,7 +361,9 @@ class LineGraph:
         segs.reverse()
         bridges.reverse()
         steps.reverse()
-        return TraceResult(tid, total, simplify(pts), bridges, segs, entry[k], exit_pt, steps)
+        return TraceResult(
+            tid, total, simplify(pts), bridges, segs, entry[k], exit_pt, steps
+        )
 
 
 def simplify(points: list[Point], tol: float = 0.5) -> list[Point]:

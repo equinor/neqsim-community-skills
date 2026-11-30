@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from asset_scene import realistic as rl
 from asset_scene import subsea as ss
 
@@ -15,7 +14,16 @@ def names(parts):
 def test_xmas_tree_has_recognisable_components():
     parts = ss.xmas_tree_parts((0, 0, 0), 4.2)
     n = names(parts)
-    for key in ("guide_frame", "wellhead_housing", "bore", "wing", "choke_body", "tree_cap", "fl_hub", "fl_clamp"):
+    for key in (
+        "guide_frame",
+        "wellhead_housing",
+        "bore",
+        "wing",
+        "choke_body",
+        "tree_cap",
+        "fl_hub",
+        "fl_clamp",
+    ):
         assert key in n, key
     assert n.count("valve_block") == 3 and n.count("actuator") == 3
     lo, hi = rl.mesh_bounds(rl.merge(*[p[1] for p in parts]))
@@ -24,15 +32,33 @@ def test_xmas_tree_has_recognisable_components():
 
 
 def test_tree_heading_rotates_flowline_connector():
-    a = rl.mesh_bounds(next(p[1] for p in ss.xmas_tree_parts((0, 0, 0), heading_deg=0.0) if p[0] == "fl_hub"))
-    b = rl.mesh_bounds(next(p[1] for p in ss.xmas_tree_parts((0, 0, 0), heading_deg=90.0) if p[0] == "fl_hub"))
+    a = rl.mesh_bounds(
+        next(
+            p[1]
+            for p in ss.xmas_tree_parts((0, 0, 0), heading_deg=0.0)
+            if p[0] == "fl_hub"
+        )
+    )
+    b = rl.mesh_bounds(
+        next(
+            p[1]
+            for p in ss.xmas_tree_parts((0, 0, 0), heading_deg=90.0)
+            if p[0] == "fl_hub"
+        )
+    )
     assert a[1][0] > 1.2 and b[1][1] > 1.2 and b[1][0] < 0.9
 
 
 def test_plet_and_plem():
     plet = ss.plet_parts((0, 0, -160), 0.0)
     plem = ss.plet_parts((0, 0, -160), 0.0, inline=True)
-    assert {"mudmat", "manifold_pipe", "protection_frame", "flowline_hub", "jumper_hub"} <= set(names(plet))
+    assert {
+        "mudmat",
+        "manifold_pipe",
+        "protection_frame",
+        "flowline_hub",
+        "jumper_hub",
+    } <= set(names(plet))
     assert "outlet_hub" in names(plem) and "outlet_hub" not in names(plet)
     assert any(n.startswith("valve_") for n in names(plet))
 
@@ -66,7 +92,9 @@ def test_flowline_field_joints_spacing():
 def test_riser_base_and_umbilical_and_uta():
     rb = names(ss.riser_base_parts((0, 0, -160)))
     assert {"gooseneck", "ssiv_valve_body", "ssiv_actuator", "riser_hub"} <= set(rb)
-    assert "ssiv_valve_body" not in names(ss.riser_base_parts((0, 0, -160), with_ssiv=False))
+    assert "ssiv_valve_body" not in names(
+        ss.riser_base_parts((0, 0, -160), with_ssiv=False)
+    )
     u = ss.umbilical_parts([(0, 0, 0), (100, 0, 0)])
     assert math.isclose(rl.mesh_bounds(u[0][1])[1][0], 100.0, abs_tol=0.2)
     assert {"uth", "stab"} <= set(names(ss.uta_parts((0, 0, 0))))

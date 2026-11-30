@@ -18,22 +18,30 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 from scipy import sparse
 from scipy.optimize import Bounds, LinearConstraint, milp
 
-from .schema import Problem, active, capacity_at, connectable, feasible_options, fixed_at, revenue_rate
+from .schema import (
+    Problem,
+    active,
+    capacity_at,
+    connectable,
+    feasible_options,
+    fixed_at,
+    revenue_rate,
+)
 
 
 @dataclass
 class Plan:
     """A multi-period plan: connections, flows and line-ups."""
 
-    connections: List[Dict[str, str]]
-    flows: List[Dict[str, Tuple[str, float]]]
-    lineups: List[Dict[str, Optional[str]]]
+    connections: list[dict[str, str]]
+    flows: list[dict[str, tuple[str, float]]]
+    lineups: list[dict[str, str | None]]
 
 
 @dataclass
@@ -45,14 +53,20 @@ class Evaluation:
     disconnect_cost: float = 0.0
     sibling_cost: float = 0.0
     switch_cost: float = 0.0
-    moves: List[Dict[str, Any]] = field(default_factory=list)
-    stream_totals: List[Dict[str, Dict[str, float]]] = field(default_factory=list)
-    violations: List[str] = field(default_factory=list)
+    moves: list[dict[str, Any]] = field(default_factory=list)
+    stream_totals: list[dict[str, dict[str, float]]] = field(default_factory=list)
+    violations: list[str] = field(default_factory=list)
 
     @property
     def objective(self) -> float:
         """Net value: revenue minus all transition costs."""
-        return self.revenue - self.swap_cost - self.disconnect_cost - self.sibling_cost - self.switch_cost
+        return (
+            self.revenue
+            - self.swap_cost
+            - self.disconnect_cost
+            - self.sibling_cost
+            - self.switch_cost
+        )
 
 
 @dataclass
@@ -60,12 +74,12 @@ class Solution:
     """Result of one optimisation."""
 
     status: str
-    plan: Optional[Plan]
-    evaluation: Optional[Evaluation]
+    plan: Plan | None
+    evaluation: Evaluation | None
     milp_objective: float = float("nan")
-    mip_gap: Optional[float] = None
-    binding_limits: List[str] = field(default_factory=list)
-    unproducible_wells: List[str] = field(default_factory=list)
+    mip_gap: float | None = None
+    binding_limits: list[str] = field(default_factory=list)
+    unproducible_wells: list[str] = field(default_factory=list)
 
     @property
     def objective(self) -> float:
@@ -78,22 +92,26 @@ class Solution:
         return len(self.evaluation.moves) if self.evaluation else 0
 
     @property
-    def moves(self) -> List[Dict[str, Any]]:
+    def moves(self) -> list[dict[str, Any]]:
         """New connections with period, riser change and cost."""
         return self.evaluation.moves if self.evaluation else []
 
     @property
-    def assignment(self) -> List[Dict[str, Tuple[str, str, float]]]:
+    def assignment(self) -> list[dict[str, tuple[str, str, float]]]:
         """Flowing wells per period as ``well -> (riser, manifold, rate fraction)``."""
         if not self.plan:
             return []
-        return [{w: (self.plan.connections[t][w], m, f) for w, (m, f) in per.items()}
-                for t, per in enumerate(self.plan.flows)]
+        return [
+            {w: (self.plan.connections[t][w], m, f) for w, (m, f) in per.items()}
+            for t, per in enumerate(self.plan.flows)
+        ]
 
 
 def _best_revenue(problem: Problem, wid: str, t: int) -> float:
     """Non-negative best-case value rate of a well in period ``t``."""
-    return max([0.0] + [revenue_rate(problem, wid, m, t) for m in problem.wells[wid].rates])
+    return max(
+        [0.0] + [revenue_rate(problem, wid, m, t) for m in problem.wells[wid].rates]
+    )
 
 
 def swap_cost(problem: Problem, wid: str, t: int) -> float:
@@ -102,37 +120,39 @@ def swap_cost(problem: Problem, wid: str, t: int) -> float:
     if w.swap_cost is not None:
         return max(0.0, float(w.swap_cost))
     cfg = problem.config
-    return max(0.0, cfg["rov_cost_per_swap"]) + cfg["swap_days"] * _best_revenue(problem, wid, t)
+    return max(0.0, cfg["rov_cost_per_swap"]) + cfg["swap_days"] * _best_revenue(
+        problem, wid, t
+    )
 
 
 def _limit_sets(problem: Problem):
     """Yield (label, kind, ref, stream, limits per period) for every capacity limit."""
     for m, d in problem.manifold_limits.items():
         for s, lim in d.items():
-            yield "manifold %s %s" % (m, s), "manifold", m, s, lim
+            yield f"manifold {m} {s}", "manifold", m, s, lim
     for s, lim in problem.total_limits.items():
-        yield "total %s" % s, "total", None, s, lim
+        yield f"total {s}", "total", None, s, lim
     for rid, r in problem.risers.items():
         for s, lim in r.limits.items():
-            yield "riser %s %s" % (rid, s), "riser", rid, s, lim
+            yield f"riser {rid} {s}", "riser", rid, s, lim
         for m, d in r.limits_by_manifold.items():
             for s, lim in d.items():
-                yield "riser %s on %s %s" % (rid, m, s), "riser_man", (rid, m), s, lim
+                yield f"riser {rid} on {m} {s}", "riser_man", (rid, m), s, lim
 
 
 class _Builder:
     """Collects variables and sparse linear constraints."""
 
     def __init__(self) -> None:
-        self.cost: List[float] = []
-        self.lb: List[float] = []
-        self.ub: List[float] = []
-        self.integer: List[int] = []
-        self.rows: List[int] = []
-        self.cols: List[int] = []
-        self.vals: List[float] = []
-        self.rlo: List[float] = []
-        self.rhi: List[float] = []
+        self.cost: list[float] = []
+        self.lb: list[float] = []
+        self.ub: list[float] = []
+        self.integer: list[int] = []
+        self.rows: list[int] = []
+        self.cols: list[int] = []
+        self.vals: list[float] = []
+        self.rlo: list[float] = []
+        self.rhi: list[float] = []
 
     def var(self, lb: float, ub: float, integer: bool, cost: float = 0.0) -> int:
         """Add a variable and return its index."""
@@ -142,7 +162,7 @@ class _Builder:
         self.integer.append(1 if integer else 0)
         return len(self.cost) - 1
 
-    def con(self, terms: List[Tuple[int, float]], lo: float, hi: float) -> int:
+    def con(self, terms: list[tuple[int, float]], lo: float, hi: float) -> int:
         """Add ``lo <= sum(coef * var) <= hi`` and return the row index."""
         row = len(self.rlo)
         for idx, coef in terms:
@@ -154,8 +174,13 @@ class _Builder:
         return row
 
 
-def evaluate(problem: Problem, plan: Plan, max_swaps_total: Optional[int] = None,
-             lock_manifolds: Optional[bool] = None, tol: float = 1e-6) -> Evaluation:
+def evaluate(
+    problem: Problem,
+    plan: Plan,
+    max_swaps_total: int | None = None,
+    lock_manifolds: bool | None = None,
+    tol: float = 1e-6,
+) -> Evaluation:
     """Compute value, transition costs and every constraint violation of a plan.
 
     This is deliberately separate from the MILP construction. It starts from the
@@ -187,49 +212,75 @@ def evaluate(problem: Problem, plan: Plan, max_swaps_total: Optional[int] = None
     swaps_total = 0
     for t in range(n_t):
         conn, flows, line = plan.connections[t], plan.flows[t], plan.lineups[t]
-        load: Dict[str, int] = {}
+        load: dict[str, int] = {}
         for wid, rid in conn.items():
             if wid not in problem.wells or rid not in problem.risers:
-                bad.append("period %d: unknown well or riser in connection %s-%s" % (t + 1, wid, rid))
+                bad.append(
+                    f"period {t + 1}: unknown well or riser in connection {wid}-{rid}"
+                )
                 continue
             load[rid] = load.get(rid, 0) + 1
             if not active(problem, wid, t):
-                bad.append("period %d: well %s is retired but connected to %s" % (t + 1, wid, rid))
+                bad.append(
+                    f"period {t + 1}: well {wid} is retired but connected to {rid}"
+                )
             if prev_conn.get(wid) != rid and not connectable(problem, wid, rid, t):
-                bad.append("period %d: new connection %s-%s is not allowed (reach, pin, availability or planned operation)" % (t + 1, wid, rid))
+                bad.append(
+                    f"period {t + 1}: new connection {wid}-{rid} is not allowed (reach, pin, availability or planned operation)"
+                )
         for wid in problem.wells:
             fixed = fixed_at(problem, wid, t)
             if fixed is not None and active(problem, wid, t) and conn.get(wid) != fixed:
-                bad.append("period %d: well %s must be on %s (planned operation)" % (t + 1, wid, fixed))
+                bad.append(
+                    f"period {t + 1}: well {wid} must be on {fixed} (planned operation)"
+                )
         for rid, n in load.items():
             if n > capacity_at(problem, rid, t):
-                bad.append("period %d: riser %s carries %d wells (capacity %d)" % (t + 1, rid, n, capacity_at(problem, rid, t)))
+                bad.append(
+                    f"period {t + 1}: riser {rid} carries {n} wells (capacity {capacity_at(problem, rid, t)})"
+                )
         for group in problem.linked_lineups:
             lined = {line.get(rid) for rid in group if line.get(rid) is not None}
             if len(lined) > 1:
-                bad.append("period %d: linked risers %s are lined up to different manifolds %s" % (t + 1, "/".join(group), sorted(lined)))
+                bad.append(
+                    "period {}: linked risers {} are lined up to different manifolds {}".format(
+                        t + 1, "/".join(group), sorted(lined)
+                    )
+                )
         for rid, m in line.items():
             if m is not None and m not in problem.risers[rid].manifolds:
-                bad.append("period %d: riser %s cannot line up to %s" % (t + 1, rid, m))
-            if lock and problem.risers[rid].current_manifold is not None and m != problem.risers[rid].current_manifold:
-                bad.append("period %d: riser %s line-up changed while locked" % (t + 1, rid))
+                bad.append(f"period {t + 1}: riser {rid} cannot line up to {m}")
+            if (
+                lock
+                and problem.risers[rid].current_manifold is not None
+                and m != problem.risers[rid].current_manifold
+            ):
+                bad.append(f"period {t + 1}: riser {rid} line-up changed while locked")
             if m is None and problem.risers[rid].current_manifold is not None:
-                bad.append("period %d: riser %s has no line-up" % (t + 1, rid))
+                bad.append(f"period {t + 1}: riser {rid} has no line-up")
 
-        totals: Dict[str, Dict[str, float]] = {m: {} for m in problem.manifolds}
+        totals: dict[str, dict[str, float]] = {m: {} for m in problem.manifolds}
         used = {}
         for wid, (m, frac) in flows.items():
             rid = conn.get(wid)
             if rid is None:
-                bad.append("period %d: well %s flows without a connection" % (t + 1, wid))
+                bad.append(f"period {t + 1}: well {wid} flows without a connection")
                 continue
             if m not in feasible_options(problem, wid, rid, t):
-                bad.append("period %d: well %s cannot flow via %s to %s (reach, temperature or manifold)" % (t + 1, wid, rid, m))
+                bad.append(
+                    f"period {t + 1}: well {wid} cannot flow via {rid} to {m} (reach, temperature or manifold)"
+                )
                 continue
             if line.get(rid) != m:
-                bad.append("period %d: riser %s lined up to %s but well %s flows to %s" % (t + 1, rid, line.get(rid), wid, m))
-            if not -tol <= frac <= 1 + tol or (not cfg["allow_choking"] and abs(frac - 1.0) > tol):
-                bad.append("period %d: well %s rate fraction %.3f not allowed" % (t + 1, wid, frac))
+                bad.append(
+                    f"period {t + 1}: riser {rid} lined up to {line.get(rid)} but well {wid} flows to {m}"
+                )
+            if not -tol <= frac <= 1 + tol or (
+                not cfg["allow_choking"] and abs(frac - 1.0) > tol
+            ):
+                bad.append(
+                    f"period {t + 1}: well {wid} rate fraction {frac:.3f} not allowed"
+                )
             ev.revenue += days[t] * revenue_rate(problem, wid, m, t) * frac
             for s, q in problem.wells[wid].rates[m][t].items():
                 totals[m][s] = totals[m].get(s, 0.0) + q * frac
@@ -239,11 +290,15 @@ def evaluate(problem: Problem, plan: Plan, max_swaps_total: Optional[int] = None
             lim = lims[t]
             tot = 0.0
             for wid, (rid, m, frac) in used.items():
-                if (kind == "manifold" and m != ref) or (kind == "riser" and rid != ref) or (kind == "riser_man" and (rid, m) != ref):
+                if (
+                    (kind == "manifold" and m != ref)
+                    or (kind == "riser" and rid != ref)
+                    or (kind == "riser_man" and (rid, m) != ref)
+                ):
                     continue
                 tot += problem.wells[wid].rates[m][t].get(stream, 0.0) * frac
             if tot > lim * (1 + 1e-6) + tol:
-                bad.append("period %d: %s exceeded (%.4g > %.4g)" % (t + 1, label, tot, lim))
+                bad.append(f"period {t + 1}: {label} exceeded ({tot:.4g} > {lim:.4g})")
 
         disturbed = set()
         n_new = 0
@@ -253,30 +308,59 @@ def evaluate(problem: Problem, plan: Plan, max_swaps_total: Optional[int] = None
                 ev.swap_cost += cost
                 n_new += 1
                 disturbed.add(rid)
-                ev.moves.append({"period": t + 1, "well": wid, "from_riser": prev_conn.get(wid), "to_riser": rid, "cost": cost})
+                ev.moves.append(
+                    {
+                        "period": t + 1,
+                        "well": wid,
+                        "from_riser": prev_conn.get(wid),
+                        "to_riser": rid,
+                        "cost": cost,
+                    }
+                )
         for wid, old in prev_conn.items():
-            if old is not None and conn.get(wid) != old and fixed_at(problem, wid, t) is None and active(problem, wid, t):
+            if (
+                old is not None
+                and conn.get(wid) != old
+                and fixed_at(problem, wid, t) is None
+                and active(problem, wid, t)
+            ):
                 ev.disconnect_cost += cfg["disconnect_cost"]
                 disturbed.add(old)
         swaps_total += n_new
-        if cfg["max_swaps_per_period"] is not None and n_new > cfg["max_swaps_per_period"]:
-            bad.append("period %d: %d swaps > %d" % (t + 1, n_new, cfg["max_swaps_per_period"]))
+        if (
+            cfg["max_swaps_per_period"] is not None
+            and n_new > cfg["max_swaps_per_period"]
+        ):
+            bad.append(
+                "period {}: {} swaps > {}".format(
+                    t + 1, n_new, cfg["max_swaps_per_period"]
+                )
+            )
         if cfg["sibling_shutin"]:
             for wid, rid in conn.items():
-                if prev_conn.get(wid) == rid and rid in disturbed and capacity_at(problem, rid, t) > 1:
+                if (
+                    prev_conn.get(wid) == rid
+                    and rid in disturbed
+                    and capacity_at(problem, rid, t) > 1
+                ):
                     ev.sibling_cost += cfg["swap_days"] * _best_revenue(problem, wid, t)
         for rid, m in line.items():
             if m is not None and prev_line.get(rid) != m:
                 ev.switch_cost += cfg["manifold_switch_cost"]
         prev_conn = dict(conn)
-        prev_line = {rid: (m if m is not None else prev_line.get(rid)) for rid, m in line.items()}
+        prev_line = {
+            rid: (m if m is not None else prev_line.get(rid)) for rid, m in line.items()
+        }
     if budget is not None and swaps_total > budget:
-        bad.append("swap budget exceeded: %d > %d" % (swaps_total, budget))
+        bad.append(f"swap budget exceeded: {swaps_total} > {budget}")
     return ev
 
 
-def solve(problem: Problem, max_swaps_total: Optional[int] = None,
-          lock_manifolds: Optional[bool] = None) -> Solution:
+def solve(
+    problem: Problem,
+    max_swaps_total: int | None = None,
+    lock_manifolds: bool | None = None,
+) -> Solution:
     """Maximise value over the planning periods.
 
     Args:
@@ -296,12 +380,12 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
     lock = cfg["lock_manifolds"] if lock_manifolds is None else lock_manifolds
     b = _Builder()
 
-    z: Dict[Tuple[str, str, int], int] = {}
-    x: Dict[Tuple[str, str, str, int], int] = {}
-    u: Dict[Tuple[str, str, str, int], int] = {}
-    lv: Dict[Tuple[str, str, int], int] = {}
-    mv: Dict[Tuple[str, str, int], int] = {}
-    dm: Dict[Tuple[str, str, int], int] = {}
+    z: dict[tuple[str, str, int], int] = {}
+    x: dict[tuple[str, str, str, int], int] = {}
+    u: dict[tuple[str, str, str, int], int] = {}
+    lv: dict[tuple[str, str, int], int] = {}
+    mv: dict[tuple[str, str, int], int] = {}
+    dm: dict[tuple[str, str, int], int] = {}
 
     for t in range(n_t):
         for rid, r in problem.risers.items():
@@ -312,13 +396,20 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
                     lv[(rid, m, t)] = b.var(val, val, True)
                 else:
                     lv[(rid, m, t)] = b.var(0, 1, True)
-            b.con([(lv[(rid, m, t)], 1.0) for m in r.manifolds],
-                  1.0 if r.current_manifold is not None else -np.inf, 1.0)
+            b.con(
+                [(lv[(rid, m, t)], 1.0) for m in r.manifolds],
+                1.0 if r.current_manifold is not None else -np.inf,
+                1.0,
+            )
         for group in problem.linked_lineups:
-            for a_id, b_id in zip(group, group[1:]):
+            for a_id, b_id in itertools.pairwise(group):
                 for m in problem.risers[a_id].manifolds:
                     if m in problem.risers[b_id].manifolds:
-                        b.con([(lv[(a_id, m, t)], 1.0), (lv[(b_id, m, t)], -1.0)], 0.0, 0.0)
+                        b.con(
+                            [(lv[(a_id, m, t)], 1.0), (lv[(b_id, m, t)], -1.0)],
+                            0.0,
+                            0.0,
+                        )
         for wid in problem.wells:
             for rid in problem.risers:
                 if connectable(problem, wid, rid, t):
@@ -329,15 +420,20 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
                 for m in feasible_options(problem, wid, rid, t):
                     key = (wid, rid, m, t)
                     x[key] = b.var(0, 1, True)
-                    u[key] = b.var(0, 1, False, -days[t] * revenue_rate(problem, wid, m, t))
+                    u[key] = b.var(
+                        0, 1, False, -days[t] * revenue_rate(problem, wid, m, t)
+                    )
                     b.con([(u[key], 1.0), (x[key], -1.0)], -np.inf, 0.0)
                     if not cfg["allow_choking"]:
                         b.con([(u[key], 1.0), (x[key], -1.0)], 0.0, 0.0)
                     b.con([(x[key], 1.0), (z[(wid, rid, t)], -1.0)], -np.inf, 0.0)
                     b.con([(x[key], 1.0), (lv[(rid, m, t)], -1.0)], -np.inf, 0.0)
 
-    prev_z = {(wid, rid): 1.0 if problem.wells[wid].current_riser == rid else 0.0
-              for wid in problem.wells for rid in problem.risers}
+    prev_z = {
+        (wid, rid): 1.0 if problem.wells[wid].current_riser == rid else 0.0
+        for wid in problem.wells
+        for rid in problem.risers
+    }
 
     def zterm(wid: str, rid: str, t: int, sign: float):
         """Return (terms, constant) for z at period t (t = -1 is the current state)."""
@@ -347,14 +443,20 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
             return [(z[(wid, rid, t)], sign)], 0.0
         return [], 0.0
 
-    need_dm = cfg["disconnect_cost"] > 0 or (cfg["sibling_shutin"] and cfg["swap_days"] > 0)
+    need_dm = cfg["disconnect_cost"] > 0 or (
+        cfg["sibling_shutin"] and cfg["swap_days"] > 0
+    )
     for t in range(n_t):
         for wid in problem.wells:
-            terms = [(z[(wid, r2, t)], 1.0) for r2 in problem.risers if (wid, r2, t) in z]
+            terms = [
+                (z[(wid, r2, t)], 1.0) for r2 in problem.risers if (wid, r2, t) in z
+            ]
             if terms:
                 b.con(terms, -np.inf, 1.0)
         for rid, r in problem.risers.items():
-            terms = [(z[(w2, rid, t)], 1.0) for w2 in problem.wells if (w2, rid, t) in z]
+            terms = [
+                (z[(w2, rid, t)], 1.0) for w2 in problem.wells if (w2, rid, t) in z
+            ]
             if terms:
                 b.con(terms, -np.inf, float(capacity_at(problem, rid, t)))
         for wid in problem.wells:
@@ -366,8 +468,14 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
                         k = b.var(0, 1, False, swap_cost(problem, wid, t))
                         mv[(wid, rid, t)] = k
                         b.con(t_now + t_old + [(k, -1.0)], -np.inf, -(c_now + c_old))
-                planned = fixed_at(problem, wid, t) is not None or not active(problem, wid, t)
-                if need_dm and not planned and (prev_z[(wid, rid)] > 0 or (wid, rid, 0) in z):
+                planned = fixed_at(problem, wid, t) is not None or not active(
+                    problem, wid, t
+                )
+                if (
+                    need_dm
+                    and not planned
+                    and (prev_z[(wid, rid)] > 0 or (wid, rid, 0) in z)
+                ):
                     k = b.var(0, 1, False, cfg["disconnect_cost"])
                     dm[(wid, rid, t)] = k
                     t_now, c_now = zterm(wid, rid, t, -1.0)
@@ -378,9 +486,21 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
                 for m in r.manifolds:
                     k = b.var(0, 1, False, cfg["manifold_switch_cost"])
                     if t == 0:
-                        b.con([(k, -1.0), (lv[(rid, m, 0)], 1.0)], -np.inf, 1.0 if r.current_manifold == m else 0.0)
+                        b.con(
+                            [(k, -1.0), (lv[(rid, m, 0)], 1.0)],
+                            -np.inf,
+                            1.0 if r.current_manifold == m else 0.0,
+                        )
                     else:
-                        b.con([(k, -1.0), (lv[(rid, m, t)], 1.0), (lv[(rid, m, t - 1)], -1.0)], -np.inf, 0.0)
+                        b.con(
+                            [
+                                (k, -1.0),
+                                (lv[(rid, m, t)], 1.0),
+                                (lv[(rid, m, t - 1)], -1.0),
+                            ],
+                            -np.inf,
+                            0.0,
+                        )
         if cfg["sibling_shutin"] and cfg["swap_days"] > 0:
             for rid, r in problem.risers.items():
                 if capacity_at(problem, rid, t) <= 1:
@@ -395,31 +515,53 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
                     t_old, c_old = zterm(w2, rid, t - 1, 1.0)
                     if not t_now:
                         continue
-                    s = b.var(0, 1, False, cfg["swap_days"] * _best_revenue(problem, w2, t))
-                    b.con(t_now + t_old + [(k, 1.0), (s, -1.0)], -np.inf, 2.0 - (c_now + c_old))
+                    s = b.var(
+                        0, 1, False, cfg["swap_days"] * _best_revenue(problem, w2, t)
+                    )
+                    b.con(
+                        t_now + t_old + [(k, 1.0), (s, -1.0)],
+                        -np.inf,
+                        2.0 - (c_now + c_old),
+                    )
 
     limit_rows = []
     for t in range(n_t):
         for label, kind, ref, stream, lims in _limit_sets(problem):
             lim = lims[t]
             terms = []
-            for (wid, rid, m, t2) in x:
-                if t2 != t or (kind == "manifold" and m != ref) or (kind == "riser" and rid != ref) \
-                        or (kind == "riser_man" and (rid, m) != ref):
+            for wid, rid, m, t2 in x:
+                if (
+                    t2 != t
+                    or (kind == "manifold" and m != ref)
+                    or (kind == "riser" and rid != ref)
+                    or (kind == "riser_man" and (rid, m) != ref)
+                ):
                     continue
                 q = problem.wells[wid].rates[m][t].get(stream, 0.0)
                 if q:
                     terms.append((u[(wid, rid, m, t)], q))
             if terms:
-                limit_rows.append((b.con(terms, -np.inf, lim), "%s (period %d)" % (label, t + 1), lim))
+                limit_rows.append(
+                    (
+                        b.con(terms, -np.inf, lim),
+                        f"{label} (period {t + 1})",
+                        lim,
+                    )
+                )
 
     if budget is not None:
         b.con([(i, 1.0) for i in mv.values()], -np.inf, float(budget))
     if cfg["max_swaps_per_period"] is not None:
         for t in range(n_t):
-            b.con([(i, 1.0) for (_w, _r, t2), i in mv.items() if t2 == t], -np.inf, float(cfg["max_swaps_per_period"]))
+            b.con(
+                [(i, 1.0) for (_w, _r, t2), i in mv.items() if t2 == t],
+                -np.inf,
+                float(cfg["max_swaps_per_period"]),
+            )
 
-    a = sparse.coo_array((b.vals, (b.rows, b.cols)), shape=(len(b.rlo), len(b.cost))).tocsr()
+    a = sparse.coo_array(
+        (b.vals, (b.rows, b.cols)), shape=(len(b.rlo), len(b.cost))
+    ).tocsr()
     res = milp(
         c=np.array(b.cost),
         constraints=LinearConstraint(a, np.array(b.rlo), np.array(b.rhi)),
@@ -431,29 +573,50 @@ def solve(problem: Problem, max_swaps_total: Optional[int] = None,
         return Solution("infeasible" if res.status == 2 else "failed", None, None)
 
     val = res.x
-    connections: List[Dict[str, str]] = [dict() for _ in range(n_t)]
+    connections: list[dict[str, str]] = [{} for _ in range(n_t)]
     for (wid, rid, t), i in z.items():
         if val[i] > 0.5:
             connections[t][wid] = rid
-    flows: List[Dict[str, Tuple[str, float]]] = [dict() for _ in range(n_t)]
+    flows: list[dict[str, tuple[str, float]]] = [{} for _ in range(n_t)]
     for (wid, rid, m, t), i in x.items():
         if val[i] > 0.5:
             flows[t][wid] = (m, float(min(1.0, max(0.0, val[u[(wid, rid, m, t)]]))))
-    lineups = [{rid: next((m for m in r.manifolds if val[lv[(rid, m, t)]] > 0.5), None)
-                for rid, r in problem.risers.items()} for t in range(n_t)]
+    lineups = [
+        {
+            rid: next((m for m in r.manifolds if val[lv[(rid, m, t)]] > 0.5), None)
+            for rid, r in problem.risers.items()
+        }
+        for t in range(n_t)
+    ]
     plan = Plan(connections, flows, lineups)
     ev = evaluate(problem, plan, max_swaps_total=budget, lock_manifolds=lock)
-    status = "optimal" if res.status == 0 else "time_limit" if res.status == 1 else "status_%d" % res.status
-    sol = Solution(status, plan, ev, milp_objective=-float(res.fun), mip_gap=getattr(res, "mip_gap", None))
+    status = (
+        "optimal"
+        if res.status == 0
+        else "time_limit" if res.status == 1 else f"status_{res.status}"
+    )
+    sol = Solution(
+        status,
+        plan,
+        ev,
+        milp_objective=-float(res.fun),
+        mip_gap=getattr(res, "mip_gap", None),
+    )
     for row, label, lim in limit_rows:
         if float(a[row].dot(val)) >= lim * (1 - 1e-6):
             sol.binding_limits.append(label)
-    sol.unproducible_wells = [wid for wid in problem.wells if not any(wid in f for f in flows)]
+    sol.unproducible_wells = [
+        wid for wid in problem.wells if not any(wid in f for f in flows)
+    ]
     return sol
 
 
-def check_solution(problem: Problem, sol: Solution, max_swaps_total: Optional[int] = None,
-                   lock_manifolds: Optional[bool] = None) -> List[str]:
+def check_solution(
+    problem: Problem,
+    sol: Solution,
+    max_swaps_total: int | None = None,
+    lock_manifolds: bool | None = None,
+) -> list[str]:
     """Independently verify a solution; an absent plan is reported, never accepted.
 
     Returns:
@@ -461,16 +624,23 @@ def check_solution(problem: Problem, sol: Solution, max_swaps_total: Optional[in
         objective equals the recomputed one and the MILP objective.
     """
     if sol.plan is None or sol.evaluation is None:
-        return ["no plan to check (solver status: %s)" % sol.status]
+        return [f"no plan to check (solver status: {sol.status})"]
     ev = evaluate(problem, sol.plan, max_swaps_total, lock_manifolds)
     issues = list(ev.violations)
-    if sol.milp_objective == sol.milp_objective and abs(sol.milp_objective - ev.objective) > 1e-5 * max(1.0, abs(ev.objective)):
-        issues.append("MILP objective %.6g differs from recomputed accounting %.6g" % (sol.milp_objective, ev.objective))
+    if sol.milp_objective == sol.milp_objective and abs(
+        sol.milp_objective - ev.objective
+    ) > 1e-5 * max(1.0, abs(ev.objective)):
+        issues.append(
+            f"MILP objective {sol.milp_objective:.6g} differs from recomputed accounting {ev.objective:.6g}"
+        )
     return issues
 
 
-def pareto_swaps(problem: Problem, budgets: Optional[List[int]] = None,
-                 lock_manifolds: Optional[bool] = None) -> List[Dict[str, Any]]:
+def pareto_swaps(
+    problem: Problem,
+    budgets: list[int] | None = None,
+    lock_manifolds: bool | None = None,
+) -> list[dict[str, Any]]:
     """Value versus number of swaps, the basis for choosing a campaign size.
 
     The comparator is always an explicit zero-swap solve, whatever budgets are requested.
@@ -484,24 +654,31 @@ def pareto_swaps(problem: Problem, budgets: Optional[List[int]] = None,
         One row per budget with value, gain over the zero-swap case and marginal gain.
     """
     base = solve(problem, 0, lock_manifolds).objective
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
     prev_value = None
-    for k in budgets if budgets is not None else list(range(0, 11)):
+    for k in budgets if budgets is not None else list(range(11)):
         sol = solve(problem, k, lock_manifolds)
-        rows.append({
-            "swap_budget": k,
-            "swaps_used": sol.n_swaps,
-            "net_value": sol.objective,
-            "gain_vs_no_swap": sol.objective - base,
-            "marginal_gain": None if prev_value is None else sol.objective - prev_value,
-            "status": sol.status,
-        })
+        rows.append(
+            {
+                "swap_budget": k,
+                "swaps_used": sol.n_swaps,
+                "net_value": sol.objective,
+                "gain_vs_no_swap": sol.objective - base,
+                "marginal_gain": (
+                    None if prev_value is None else sol.objective - prev_value
+                ),
+                "status": sol.status,
+            }
+        )
         prev_value = sol.objective
     return rows
 
 
-def brute_force(problem: Problem, max_swaps_total: Optional[int] = None,
-                lock_manifolds: Optional[bool] = None) -> float:
+def brute_force(
+    problem: Problem,
+    max_swaps_total: int | None = None,
+    lock_manifolds: bool | None = None,
+) -> float:
     """Exhaustive optimum for tiny cases without choking (test oracle, any number of periods).
 
     It enumerates, per period and well, disconnected / connected-and-shut-in / flowing
@@ -512,11 +689,11 @@ def brute_force(problem: Problem, max_swaps_total: Optional[int] = None,
         raise ValueError("brute_force supports allow_choking=False only")
     wells = list(problem.wells)
     n_t = problem.n_periods
-    per_period: List[List[Tuple[Dict[str, str], Dict[str, Tuple[str, float]]]]] = []
+    per_period: list[list[tuple[dict[str, str], dict[str, tuple[str, float]]]]] = []
     for t in range(n_t):
         opts_per_well = []
         for wid in wells:
-            opts: List[Optional[Tuple[str, Optional[str]]]] = [None]
+            opts: list[tuple[str, str | None] | None] = [None]
             for rid in problem.risers:
                 if connectable(problem, wid, rid, t):
                     opts.append((rid, None))
@@ -526,8 +703,12 @@ def brute_force(problem: Problem, max_swaps_total: Optional[int] = None,
         configs = []
         for combo in itertools.product(*opts_per_well):
             conn = {wid: c[0] for wid, c in zip(wells, combo) if c is not None}
-            flows = {wid: (c[1], 1.0) for wid, c in zip(wells, combo) if c is not None and c[1] is not None}
-            load: Dict[str, int] = {}
+            flows = {
+                wid: (c[1], 1.0)
+                for wid, c in zip(wells, combo)
+                if c is not None and c[1] is not None
+            }
+            load: dict[str, int] = {}
             ok = True
             for rid in conn.values():
                 load[rid] = load.get(rid, 0) + 1
@@ -542,7 +723,7 @@ def brute_force(problem: Problem, max_swaps_total: Optional[int] = None,
         lineups, ok = [], True
         for conn, flows in seq:
             line = dict(prev)
-            seen: Dict[str, str] = {}
+            seen: dict[str, str] = {}
             for wid, (m, _f) in flows.items():
                 if seen.setdefault(conn[wid], m) != m:
                     ok = False
@@ -551,7 +732,12 @@ def brute_force(problem: Problem, max_swaps_total: Optional[int] = None,
             prev = line
         if not ok:
             continue
-        ev = evaluate(problem, Plan([c for c, _f in seq], [f for _c, f in seq], lineups), max_swaps_total, lock_manifolds)
+        ev = evaluate(
+            problem,
+            Plan([c for c, _f in seq], [f for _c, f in seq], lineups),
+            max_swaps_total,
+            lock_manifolds,
+        )
         if not ev.violations:
             best = max(best, ev.objective)
     return float(best)

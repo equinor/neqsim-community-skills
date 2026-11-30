@@ -27,8 +27,13 @@ def _solution_dict(problem, sol):
         "unproducible_wells": sol.unproducible_wells,
         "connections": sol.plan.connections if sol.plan else [],
         "lineups": sol.plan.lineups if sol.plan else [],
-        "assignment": [{w: {"riser": r, "manifold": m, "rate_fraction": round(f, 4)} for w, (r, m, f) in per.items()}
-                       for per in sol.assignment],
+        "assignment": [
+            {
+                w: {"riser": r, "manifold": m, "rate_fraction": round(f, 4)}
+                for w, (r, m, f) in per.items()
+            }
+            for per in sol.assignment
+        ],
         "stream_totals": ev.stream_totals if ev else [],
         "check_violations": check_solution(problem, sol),
     }
@@ -38,9 +43,15 @@ def main(argv=None) -> int:
     """Run the optimizer from the command line."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("problem", nargs="?", help="problem JSON (omit with --synthetic)")
-    ap.add_argument("--synthetic", action="store_true", help="use the built-in synthetic demo")
+    ap.add_argument(
+        "--synthetic", action="store_true", help="use the built-in synthetic demo"
+    )
     ap.add_argument("--max-swaps", type=int, default=None)
-    ap.add_argument("--lock-manifolds", action="store_true", help="keep every riser lined up as today")
+    ap.add_argument(
+        "--lock-manifolds",
+        action="store_true",
+        help="keep every riser lined up as today",
+    )
     ap.add_argument("--pareto", action="store_true", help="value versus swap budget")
     ap.add_argument("--out", default=None, help="write result JSON here")
     args = ap.parse_args(argv)
@@ -62,8 +73,13 @@ def main(argv=None) -> int:
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write(text)
-    sys.stdout.write("net value %.4g (no-swap %.4g), swaps %d\n" % (
-        out["optimal"]["net_value"], out["no_swap"]["net_value"], out["optimal"]["swaps"]))
+    sys.stdout.write(
+        "net value {:.4g} (no-swap {:.4g}), swaps {}\n".format(
+            out["optimal"]["net_value"],
+            out["no_swap"]["net_value"],
+            out["optimal"]["swaps"],
+        )
+    )
     return 0
 
 

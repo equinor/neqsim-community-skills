@@ -1,8 +1,8 @@
 ---
 name: neqsim-unisim-flare-automation
 calculation_basis: "hybrid"
-version: "1.0.0"
-description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, and builds NeqSim PsvFlareRateLimit inputs. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
+version: "1.1.0"
+description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
 last_verified: "2026-11-30"
 requires:
   python_packages: []
@@ -91,6 +91,52 @@ study = to_neqsim(inputs)
 result = study.evaluate(False, 0.15, 1.6)  # no +5 dB PSV credit
 ```
 
+## All criteria simultaneously
+
+The maximum rate is the highest trial at which every criterion passes together. The governing
+criterion is only the first one to fail; it does not replace the check of the others at the
+accepted rate. `evaluate_run` checks each converged trial against all of them:
+
+- back pressure at every PSV outlet, as total pressure (default) or built-up pressure. The
+  superimposed part comes from a quadratic fit to zero PSV flow.
+- Mach per pipe class from `classify_pipes`. A tail pipe runs from the PSV to the first tee. A
+  sub-header carries only the group's flow. A main header also carries other sources.
+- Mach at the flare-tip exit plane at atmospheric pressure (`tip_exit_mach`). The Mach number at the
+  tip inlet pipe is not the tip Mach.
+- rho v2 in every flowing pipe, including pipes that carry only other sources.
+- AIV from NeqSim through a callable.
+
+`select_trials` returns the initial, final accepted and first failed trials. It also reports
+whether they bracket the limit within 1 % of the rate.
+
+```python
+from unisim_flare_automation import AcceptanceLimits, evaluate_run
+
+limits = AcceptanceLimits(back_pressure_barg=12.0, mach_tail_pipe=0.7, mach_sub_header=0.6,
+                          mach_main_header=0.6, mach_tip=1.0, rho_v2=200000.0)  # project basis
+for s in inputs["relieving"]:
+    s["P1_bara"] = 32.28  # relieving pressure at the PSV inlet flange
+study = to_neqsim(inputs)
+base = inputs["base_rate_kgh"]
+out = evaluate_run(run_dir, psv_names, limits, tip_diameter_mm=876.3,
+                   aiv_margin_db=lambda w: float(study.aivMargin(w / base, False)))
+trials = out["trials"]  # initial, final_accepted, first_failed, bracketed
+```
+
+Work in this order:
+
+1. Run a coarse sweep from the file rate down to well below the expected limit.
+2. Evaluate the sweep with `evaluate_run`.
+3. Run a second sweep that ends just below and just above the boundary.
+4. Report only converged trials as the final accepted and first failed rates.
+
+Name the trial factors so that they stay distinct at three decimals. The runner writes
+`pipes_f0.419.csv` for both 0.4192 and 0.4193.
+
+AIV in Flare (`SourceData.SoundPowerLevel`) uses the static back pressure (`PresCalc`, `BP_static_bara`).
+`rate_limit_inputs` therefore fits the static back pressure for AIV. Total pressure gives a level about
+0.1 dB lower.
+
 ## Validation Checklist
 
 - [ ] The `.usf` was copied before opening; the original file is unchanged.
@@ -99,6 +145,8 @@ result = study.evaluate(False, 0.15, 1.6)  # no +5 dB PSV credit
 - [ ] Flare's source sound power level matches `pwlTr1951` for the same PSV within 1 dB.
 - [ ] Mach limits, the AIV credit decision and the relieving-pressure definition are recorded.
 - [ ] The AIV-limited rate is labelled as extrapolated if it lies below the converged range.
+- [ ] All criteria pass together at the final accepted trial, the PSV split is equal (`split_ratio` 1.0)
+      and the first failed trial is a converged solve within 1 % of the rate (`bracketed`).
 
 ## Common Mistakes
 

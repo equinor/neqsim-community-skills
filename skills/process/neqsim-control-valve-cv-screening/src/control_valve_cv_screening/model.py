@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from importlib.util import find_spec
 from math import isfinite, sqrt
 
-# N6 numeric constant for the IEC 60534 mass-flow gas equation
-# with W in kg/h, pressures in bar, and density in kg/m3.
-_N6 = 27.3
+# N6 numeric constant of the IEC 60534-2-1 mass-flow gas equation W = N6 * C * Y * sqrt(x * P1 * rho1)
+# with W in kg/h, pressure in bar and density in kg/m3, for the flow coefficient C = Kv.
+# (IEC 60534-2-1 Table 1: 31.6 for Kv and 27.3 for Cv. Using 27.3 gives Cv directly.)
+_N6 = 31.6
 # Kv (m3/h with dP in bar) to Cv (US gpm with dP in psi) conversion.
 _KV_TO_CV = 1.156
 

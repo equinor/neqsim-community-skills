@@ -1094,7 +1094,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-unisim-flare-automation
-    version: "1.1.1"
+    version: "1.2.0"
     description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

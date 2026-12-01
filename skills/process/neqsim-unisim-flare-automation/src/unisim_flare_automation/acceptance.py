@@ -37,6 +37,9 @@ class AcceptanceLimits:
         mach_tip: Mach limit at the flare-tip exit plane.
         rho_v2: maximum rho v^2 in any flowing pipe, kg/(m s^2).
         back_pressure_basis: ``"total"`` (stricter) or ``"built-up"`` for the back-pressure criterion.
+        mach_drum_to_tip: Mach limit in the header from the flare knock-out drum to the flare tip. A project
+            basis often allows a higher Mach number there than in the main headers upstream of the drum. ``None``
+            (default) keeps these pipes in their sub-header or main-header class.
     """
 
     back_pressure_barg: float
@@ -46,6 +49,7 @@ class AcceptanceLimits:
     mach_tip: float
     rho_v2: float
     back_pressure_basis: str = "total"
+    mach_drum_to_tip: float | None = None
 
 
 def classify_pipes(
@@ -53,42 +57,62 @@ def classify_pipes(
     tees: set[str],
     psv_names: list[str],
     control_names: list[str],
+    drums: set[str] | None = None,
 ) -> dict[str, str]:
     """Classify every pipe on a PSV or control-valve route.
 
     A tail pipe runs from the PSV outlet to the first tee. Downstream of that, a pipe that also lies on a
-    control-valve route is a main header, otherwise a sub-header. Pipes only on control-valve routes are
-    ``control-valve line``.
+    control-valve route is a main header, otherwise a sub-header. With ``drums`` given, a pipe downstream of a
+    knock-out drum on a PSV route is a ``drum-to-tip header``. Pipes only on control-valve routes are
+    ``control-valve tail pipe`` up to the first tee and ``control-valve line`` after it.
 
     Args:
         network: flare network graph.
         tees: names of the tee units (any case).
         psv_names: relieving PSVs of the group.
         control_names: other active sources (control valves, other PSVs) in the scenario.
+        drums: names of the knock-out drums (any case). ``None`` or empty: no separate class downstream of a drum.
 
     Returns:
         Map of normalised pipe name to class.
     """
     tees = {_norm(t) for t in tees}
+    drums = {_norm(d) for d in (drums or ())}
     other: set[str] = set()
+    other_tail: set[str] = set()
     for name in control_names:
-        other.update(network.route(name))
-    out: dict[str, str] = {}
-    group: set[str] = set()
-    for psv in psv_names:
         tail = True
-        for node in network.route(psv, pipes_only=False):
+        for node in network.route(name, pipes_only=False):
             if node in tees:
                 tail = False
             if node not in network.pipe_names:
                 continue
-            group.add(node)
+            other.add(node)
             if tail:
+                other_tail.add(node)
+    out: dict[str, str] = {}
+    group: set[str] = set()
+    for psv in psv_names:
+        tail = True
+        after_drum = False
+        for node in network.route(psv, pipes_only=False):
+            if node in tees:
+                tail = False
+            if node in drums:
+                after_drum = True
+            if node not in network.pipe_names:
+                continue
+            group.add(node)
+            if after_drum:
+                out[node] = "drum-to-tip header"
+            elif tail:
                 out[node] = "tail pipe"
             elif node not in out:
                 out[node] = "main header" if node in other else "sub-header"
     for node in other - group:
-        out[node] = "control-valve line"
+        out[node] = (
+            "control-valve tail pipe" if node in other_tail else "control-valve line"
+        )
     return out
 
 
@@ -190,6 +214,7 @@ def evaluate_run(
     limits: AcceptanceLimits,
     tip_diameter_mm: float,
     aiv_margin_db=None,
+    superimposed_bara: dict[str, float] | float | None = None,
 ) -> dict:
     """Evaluate every converged trial of a runner output folder against all criteria.
 
@@ -201,10 +226,17 @@ def evaluate_run(
         aiv_margin_db: optional callable ``rate per PSV (kg/h) -> worst AIV margin (dB)``, for example
             ``lambda w: study.aivMargin(w / base_rate, False)`` on a NeqSim ``PsvFlareRateLimit``; 0 dB is the
             limit.
+        superimposed_bara: superimposed back pressure at the PSV outlets, bara: one value for all PSVs or a map
+            by PSV name. Use the back pressure of a solve with the other sources flowing alone. ``None`` fits
+            the trials and extrapolates to zero PSV flow, never below atmospheric pressure.
 
     Returns:
-        Dict with ``pipe_class``, ``superimposed_bara``, ``rows`` (one per trial with utilisation per criterion,
-        ``all_pass`` and ``failing``) and ``trials`` (initial, final_accepted, first_failed).
+        Dict with ``pipe_class``, ``superimposed_bara``, ``superimposed_basis``, ``rows`` (one per trial with
+        utilisation per criterion, ``all_pass`` and ``failing``) and ``trials`` (initial, final_accepted,
+        first_failed). Each row also reports the Mach number in the tail pipes of the other sources
+        (``mach_control-valve tail pipe`` and ``other_tail_pass`` against the tail-pipe limit). This value is not
+        part of ``utilisation``: it falls as the PSV rate rises, so it cannot limit the maximum PSV rate, but it
+        can fail at low PSV rates.
 
     Raises:
         FileNotFoundError: if no trial files are found.
@@ -212,6 +244,11 @@ def evaluate_run(
     edges = _read(os.path.join(run_dir, "network_edges.csv"))
     network = FlareNetwork(edges)
     tees = {e["From"] for e in edges if e["FromType"] == "Tees"}
+    drums = (
+        {e["From"] for e in edges if "Separator" in e["FromType"]}
+        if limits.mach_drum_to_tip is not None
+        else set()
+    )
     files = glob.glob(os.path.join(run_dir, "pipes_f*.csv"))
     if not files:
         raise FileNotFoundError(f"no pipes_f*.csv in {run_dir}")
@@ -219,13 +256,16 @@ def evaluate_run(
     psv_keys = {_norm(p) for p in psv_names}
     first_sources = _read(os.path.join(run_dir, f"sources_f{tags[0]}.csv"))
     others = [s["Name"] for s in first_sources if _norm(s["Name"]) not in psv_keys]
-    pipe_class = classify_pipes(network, tees, psv_names, others)
+    pipe_class = classify_pipes(network, tees, psv_names, others, drums)
     tip_inlet = next(_norm(e["To"]) for e in edges if e["FromType"] == "Tips")
     mach_limit = {
         "tail pipe": limits.mach_tail_pipe,
         "sub-header": limits.mach_sub_header,
         "main header": limits.mach_main_header,
     }
+    if limits.mach_drum_to_tip is not None:
+        mach_limit["drum-to-tip header"] = limits.mach_drum_to_tip
+    other_tail = "control-valve tail pipe"
     rows = []
     for tag in tags:
         pipes = {
@@ -256,6 +296,17 @@ def evaluate_run(
             row["mach_" + cls], row["mach_" + cls + "_pipe"] = (
                 max(cand) if cand else (float("nan"), "")
             )
+        cv_tail = [
+            (_num(p["MachMax"]), n)
+            for n, p in pipes.items()
+            if pipe_class.get(n) == other_tail
+        ]
+        row["mach_" + other_tail], row["mach_" + other_tail + "_pipe"] = (
+            max(cv_tail) if cv_tail else (float("nan"), "")
+        )
+        row["other_tail_pass"] = (
+            not cv_tail or row["mach_" + other_tail] <= limits.mach_tail_pipe
+        )
         flowing = [
             (_num(p["RhoV2Max"]), n)
             for n, p in pipes.items()
@@ -274,11 +325,24 @@ def evaluate_run(
     superimposed = {}
     for name in rows[0]["bp_total_bara"]:
         totals = [r["bp_total_bara"][name] for r in rows]
-        superimposed[name] = (
-            superimposed_back_pressure(factors, totals)
-            if len(rows) >= 3
-            else min(totals)
-        )
+        if isinstance(superimposed_bara, dict):
+            given = {_norm(k): v for k, v in superimposed_bara.items()}
+            superimposed[name] = float(given[_norm(name)])
+        elif superimposed_bara is not None:
+            superimposed[name] = float(superimposed_bara)
+        else:
+            fitted = (
+                superimposed_back_pressure(factors, totals)
+                if len(rows) >= 3
+                else min(totals)
+            )
+            # an extrapolation below atmospheric pressure would make the built-up pressure exceed the total
+            superimposed[name] = max(fitted, P_ATM_BARA)
+    basis = (
+        "given"
+        if superimposed_bara is not None
+        else "fit to zero PSV flow, not below atmospheric"
+    )
     for r, f in zip(rows, factors):
         r["factor_of_last"] = f
         total = max(r["bp_total_bara"].values()) - P_ATM_BARA
@@ -302,6 +366,7 @@ def evaluate_run(
     return {
         "pipe_class": pipe_class,
         "superimposed_bara": superimposed,
+        "superimposed_basis": basis,
         "rows": rows,
         "trials": select_trials(rows),
     }

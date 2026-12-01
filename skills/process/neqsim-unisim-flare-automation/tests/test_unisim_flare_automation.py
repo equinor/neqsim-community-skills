@@ -282,3 +282,13 @@ def test_rate_limit_inputs_from_run_files(tmp_path: Path) -> None:
     assert inputs["mach_utilisation"][-1] == pytest.approx(0.66 / 0.6)
     assert inputs["back_pressure_utilisation"][-1] == pytest.approx(10.0 / 12.3)
     assert inputs["tail_pipes"] == ["tail-a", "tail-b"]
+
+
+def test_script_keeps_pipes_that_flow_against_their_drawn_direction() -> None:
+    """A looped header has pipes with negative flow; they must be reported, not skipped."""
+    script = build_run_script()
+    assert "$w -le 0" not in script
+    assert "if ($w -eq 0) { continue }" in script
+    assert "W_kgh = [math]::Abs($w); Reversed = $rev" in script
+    assert "$mach += [math]::Abs($m)" in script
+    assert "[array]::Reverse($pres)" in script

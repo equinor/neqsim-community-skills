@@ -120,18 +120,20 @@ foreach ($fac in $req.factors) {
     $rows = @()
     foreach ($sr in $scn.SegRes) {
         if ($sr.IsClear) { continue }
-        $w = $sr.MassFlow; if ($w -le 0) { continue }
+        $w = $sr.MassFlow; if ($w -eq 0) { continue }
+        $rev = $w -lt 0
         $pipe = $null; try { $pipe = $sr.GetOwner() } catch {}
         $mach = @(); $pres = @(); $ptot = @(); $spl = @(); $rv2 = @(); $vel = @(); $tmp = @()
         for ($i = 0; $i -le 5; $i++) {
             try {
                 $m = $sr.MachNo($i); if ($m -le -1000) { continue }
-                $mach += $m; $pres += $sr.PresProp($i); $ptot += $sr.PresTotal($i); $spl += $sr.SoundPowerLevel($i)
-                $rv2 += $sr.RhoV2($i); $vel += $sr.Velocity($i); $tmp += $sr.Temp($i)
+                $mach += [math]::Abs($m); $pres += $sr.PresProp($i); $ptot += $sr.PresTotal($i); $spl += $sr.SoundPowerLevel($i)
+                $rv2 += [math]::Abs($sr.RhoV2($i)); $vel += [math]::Abs($sr.Velocity($i)); $tmp += $sr.Temp($i)
             } catch {}
         }
+        if ($rev) { [array]::Reverse($pres); [array]::Reverse($ptot); [array]::Reverse($tmp) }
         $rows += [pscustomobject]@{
-            Pipe = $sr.Key.Trim(); W_kgh = $w; MW = $sr.molwt; dP_bar = $sr.PresDrop; Noise_dB = $sr.Noise; ProbNoise = $sr.ProbNoise
+            Pipe = $sr.Key.Trim(); W_kgh = [math]::Abs($w); Reversed = $rev; MW = $sr.molwt; dP_bar = $sr.PresDrop; Noise_dB = $sr.Noise; ProbNoise = $sr.ProbNoise
             Len_m = $(if ($pipe) { $pipe.length }); Nominal = $(if ($pipe) { $pipe.Nominal.Trim() }); Wall_mm = $(if ($pipe) { $pipe.Thickness }); Sched = $(if ($pipe) { $pipe.Schedule.Trim() })
             MachMax = $(if ($mach) { ($mach | Measure-Object -Maximum).Maximum }); P_in = $(if ($pres) { $pres[0] }); P_out = $(if ($pres) { $pres[-1] })
             Ptot_in = $(if ($ptot) { $ptot[0] }); Ptot_out = $(if ($ptot) { $ptot[-1] }); SPLmax = $(if ($spl) { ($spl | Measure-Object -Maximum).Maximum })

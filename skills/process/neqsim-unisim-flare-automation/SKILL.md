@@ -103,7 +103,9 @@ accepted rate. `evaluate_run` checks each converged trial against all of them:
   total minus superimposed. Pass `superimposed_bara` from a solve with the other sources flowing
   alone. Without it the trials are fitted and extrapolated to zero PSV flow, never below
   atmospheric pressure: an extrapolation over a long range can fall below atmospheric and would
-  make the built-up pressure larger than the total gauge pressure.
+  make the built-up pressure larger than the total gauge pressure. For balanced-bellows and
+  pilot valves the limit applies to the total back pressure; read the valve type from the source
+  description (`DescribeCalculations` gives `Valve Type = Balanced`) or the data sheet.
 - Mach per pipe class from `classify_pipes`. A tail pipe runs from the PSV to the first tee. A
   sub-header carries only the group's flow. A main header also carries other sources.
 - Mach in the header from the knock-out drum to the flare tip. A project basis often allows a
@@ -119,6 +121,20 @@ accepted rate. `evaluate_run` checks each converged trial against all of them:
   tip inlet pipe is not the tip Mach.
 - rho v2 in every flowing pipe, including pipes that carry only other sources.
 - AIV from NeqSim through a callable.
+
+The model itself says how its author classed the pipes. Each pipe has `IsTailPipe`, and the scenario
+carries `HeadMach`, `TailMach`, `HeadRv2` and `TailRv2`. Read them before asking which class or
+limit applies to a line. A Mach criterion for a tail pipe applies downstream of the enlargement
+after the valve: a pipe of valve-outlet size a few centimetres long, before the reducer, is not
+the tail pipe.
+
+To get the superimposed back pressure from the flare solver, step the PSV rate down in small
+steps (0.05 of the file rate at a time, smaller below 0.1) to below 1 % of the rate, with the other
+sources flowing, and then set `SourceData.Ignored = 1` on the PSVs. A larger jump returns
+`Done = True` in a few seconds with pressures that are negative or stale, so check that the PSV
+outlet pressure is physical after every solve. Solves take minutes where another tail pipe is
+choked. The back pressure does not fall in a straight line towards zero flow: in one study it was
+3.67 bara at 35 % of the rate, 1.59 at 10 %, 1.20 at 1 % and 1.19 bara with the PSVs off.
 
 `select_trials` returns the initial, final accepted and first failed trials. It also reports
 whether they bracket the limit within 1 % of the rate.

@@ -178,6 +178,14 @@ def test_request_validation() -> None:
         FlareRunRequest(
             project="p", output_dir="o", mass_flow_override_kgh={"PSV-A": 0.0}
         ).validate()
+    # 0.8125 and 0.813 both give pipes_f0.813.csv, so the second trial would overwrite the first
+    with pytest.raises(ValueError, match="0.813"):
+        FlareRunRequest(
+            project="p", output_dir="o", factors=[0.812, 0.8125, 0.813]
+        ).validate()
+    FlareRunRequest(
+        project="p", output_dir="o", factors=[0.812, 0.8126, 0.814]
+    ).validate()
 
 
 def test_nominal_size_to_outside_diameter() -> None:

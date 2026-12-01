@@ -60,8 +60,103 @@ def test_pipes_are_classified_by_route_and_other_sources() -> None:
         "tail-b": "tail pipe",
         "sub": "sub-header",
         "header": "main header",
-        "cv-line": "control-valve line",
+        "cv-line": "control-valve tail pipe",
     }
+
+
+DRUM_EDGES = EDGES[:-1] + [
+    _edge("KOD-1", "HorizontalSeparators", "Primary Inlet", "header"),
+    _edge("KOD-1", "HorizontalSeparators", "Outlet", "stack"),
+    _edge("TIP-1", "Tips", "Inlet", "stack"),
+]
+
+
+def test_header_downstream_of_the_knock_out_drum_is_its_own_class() -> None:
+    net = FlareNetwork(DRUM_EDGES)
+    args = (net, {"Tee1", "Tee2"}, ["PSV-A", "PSV-B"], ["PV-1"])
+    assert classify_pipes(*args)["stack"] == "main header"
+    classes = classify_pipes(*args, drums={"KOD-1"})
+    assert classes["stack"] == "drum-to-tip header"
+    assert classes["header"] == "main header"
+
+
+def _drum_run(folder: Path, factors: tuple[float, ...], cv_tail_mach) -> None:
+    """Write a run folder where the pipe from the drum to the tip is at Mach 0.8 at the highest rate."""
+    _write(folder / "network_edges.csv", DRUM_EDGES)
+    for f in factors:
+        w = 100000.0 * f
+
+        def pipe(name: str, flow: float, mach: float) -> dict:
+            return {
+                "Pipe": name,
+                "W_kgh": flow,
+                "MachMax": mach,
+                "RhoV2Max": 1000.0,
+                "T_in": 40,
+                "MW": 20,
+            }
+
+        _write(
+            folder / f"pipes_f{f:.3f}.csv",
+            [
+                pipe("tail-a", w, 0.3),
+                pipe("tail-b", w, 0.3),
+                pipe("sub", 2 * w, 0.4),
+                pipe("cv-line", 30000, cv_tail_mach(f)),
+                pipe("header", 2 * w + 30000, 0.5),
+                pipe("stack", 2 * w + 30000, 0.8 * f),
+            ],
+        )
+        _write(
+            folder / f"sources_f{f:.3f}.csv",
+            [
+                {"Name": "PSV-A", "Mass_kgh": w, "BP_total_bara": 9.0 * f, "k": 1.3},
+                {"Name": "PSV-B", "Mass_kgh": w, "BP_total_bara": 9.0 * f, "k": 1.3},
+                {"Name": "PV-1", "Mass_kgh": 30000, "BP_total_bara": 2, "k": 1.3},
+            ],
+        )
+
+
+def test_drum_to_tip_header_has_its_own_mach_limit(tmp_path: Path) -> None:
+    _drum_run(tmp_path, (0.5, 0.7, 1.0), lambda f: 0.2)
+    as_main = evaluate_run(str(tmp_path), ["PSV-A", "PSV-B"], LIMITS, 2000.0)
+    assert as_main["rows"][-1]["failing"] == ["Mach main header"]
+    limits = AcceptanceLimits(12.0, 0.7, 0.6, 0.6, 1.0, 200000.0, mach_drum_to_tip=1.0)
+    own = evaluate_run(str(tmp_path), ["PSV-A", "PSV-B"], limits, 2000.0)
+    assert own["rows"][-1]["all_pass"]
+    assert own["rows"][-1]["mach_drum-to-tip header"] == pytest.approx(0.8)
+    assert own["rows"][-1]["utilisation"]["Mach drum-to-tip header"] == pytest.approx(
+        0.8
+    )
+    assert own["rows"][-1]["mach_main header"] == pytest.approx(0.5)
+
+
+def test_other_source_tail_pipe_is_reported_but_does_not_limit_the_psv_rate(
+    tmp_path: Path,
+) -> None:
+    # the back pressure rises with the PSV rate, so the Mach number behind the control valve falls
+    _drum_run(tmp_path, (0.5, 0.7, 1.0), lambda f: 0.5 / f)
+    limits = AcceptanceLimits(12.0, 0.7, 0.6, 0.6, 1.0, 200000.0, mach_drum_to_tip=1.0)
+    out = evaluate_run(str(tmp_path), ["PSV-A", "PSV-B"], limits, 2000.0)
+    low, high = out["rows"][0], out["rows"][-1]
+    assert low["mach_control-valve tail pipe"] == pytest.approx(1.0)
+    assert not low["other_tail_pass"] and low["all_pass"]
+    assert high["other_tail_pass"]
+    assert out["trials"]["final_accepted"] is high
+
+
+def test_superimposed_back_pressure_is_never_below_atmospheric(tmp_path: Path) -> None:
+    # total back pressure proportional to the rate extrapolates to 0 bara at zero PSV flow
+    _drum_run(tmp_path, (0.5, 0.7, 1.0), lambda f: 0.2)
+    fitted = evaluate_run(str(tmp_path), ["PSV-A", "PSV-B"], LIMITS, 2000.0)
+    assert fitted["superimposed_bara"]["PSV-A"] == pytest.approx(1.01325)
+    top = fitted["rows"][-1]
+    assert top["bp_builtup_bar"] == pytest.approx(top["bp_total_barg"])
+    given = evaluate_run(
+        str(tmp_path), ["PSV-A", "PSV-B"], LIMITS, 2000.0, superimposed_bara=1.2
+    )
+    assert given["superimposed_basis"] == "given"
+    assert given["rows"][-1]["bp_builtup_bar"] == pytest.approx(9.0 - 1.2)
 
 
 def test_tip_exit_mach_is_sonic_at_the_sonic_flux() -> None:

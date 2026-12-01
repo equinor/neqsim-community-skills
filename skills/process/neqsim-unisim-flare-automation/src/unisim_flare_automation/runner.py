@@ -24,6 +24,7 @@ import json
 import os
 import subprocess
 from dataclasses import asdict, dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 POWERSHELL_32 = (
@@ -196,6 +197,17 @@ class FlareRunRequest:
         """
         if not self.factors or any(f <= 0 for f in self.factors):
             raise ValueError("factors must be a non-empty list of positive numbers")
+        # same rounding as the result file names written by the run script (.NET rounds half away from zero)
+        tags = [
+            str(Decimal(repr(float(f))).quantize(Decimal("0.001"), ROUND_HALF_UP))
+            for f in self.factors
+        ]
+        if len(set(tags)) != len(tags):
+            twice = sorted({t for t in tags if tags.count(t) > 1})
+            raise ValueError(
+                "factors must stay distinct at three decimals, because the result files are named "
+                f"pipes_f<factor>.csv with three decimals; these collide: {', '.join(twice)}"
+            )
         if (
             self.relieving_pressure_all_bara is not None
             and self.relieving_pressure_all_bara <= 0

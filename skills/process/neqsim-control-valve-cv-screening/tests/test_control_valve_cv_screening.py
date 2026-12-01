@@ -47,6 +47,45 @@ def test_gas_cv_sizing():
     assert result.choked is False
 
 
+def test_gas_cv_matches_volumetric_form_and_hand_value():
+    # 401 254.7 kg/h of gas (M 20.2135, Z 0.922, k 1.370) from 41.01325 to 33.3315 bara at 328.45 K, xT 0.5693.
+    from control_valve_cv_screening.capacity import cv_from_gas_flow
+
+    p1, p2, temperature, molar_mass, z, k, xt = (
+        41.01325,
+        33.3315,
+        328.45,
+        20.2135,
+        0.922,
+        1.370,
+        0.5693,
+    )
+    density = p1 * 1.0e5 * molar_mass / 1000.0 / (z * 8.314462 * temperature)
+    mass_flow = 401254.672
+    result = ControlValveCvModel().evaluate(
+        service="gas",
+        inlet_pressure=p1,
+        pressure_drop=p1 - p2,
+        mass_flow=mass_flow,
+        inlet_density=density,
+        specific_heat_ratio=k,
+        xt=xt,
+    )
+    # IEC 60534-2-1 Table 1: W = 27.3 * Cv * Y * sqrt(x * P1 * rho1) with kg/h, bar and kg/m3
+    x = (p1 - p2) / p1
+    y = 1.0 - x / (3.0 * k / 1.4 * xt)
+    assert result.required_cv == pytest.approx(
+        mass_flow / (27.3 * y * (x * p1 * density) ** 0.5), rel=2e-3
+    )
+    assert result.required_cv == pytest.approx(1041.0, rel=2e-3)
+    assert result.required_kv == pytest.approx(result.required_cv / 1.156, rel=1e-6)
+    # the volumetric form (Sm3/h at 15 C) gives the same coefficient
+    q_sm3h = mass_flow / molar_mass * 23.645
+    assert cv_from_gas_flow(
+        q_sm3h, p1, p2, temperature, molar_mass, z, k, xt
+    ) == pytest.approx(result.required_cv, rel=5e-3)
+
+
 def test_gas_choked_flag():
     model = ControlValveCvModel()
     result = model.evaluate(

@@ -1,9 +1,9 @@
 ---
 name: neqsim-control-valve-cv-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.0.1"
 description: "Educational control-valve sizing screening that estimates the required flow coefficient (Kv/Cv) and flags choked flow per public IEC 60534-2-1 / ISA-75.01 equations for liquid and gas service. USE WHEN: a task needs a public, screening-level required Cv and a choked-flow flag before detailed control-valve selection."
-last_verified: "2026-06-18"
+last_verified: "2026-12-01"
 requires:
   python_packages: []
   java_packages: []
@@ -63,8 +63,12 @@ The Python class `ControlValveCvModel` uses public IEC 60534-2-1 / ISA-75.01 equ
 - liquid Kv uses `Kv = Q * sqrt(SG / dP_sizing)`.
 - the liquid liquid-critical-pressure-ratio factor uses `FF = 0.96 - 0.28 * sqrt(Pv / Pc)`.
 - liquid choke occurs when `dP >= FL^2 * (P1 - FF * Pv)`; the sizing `dP` is capped at this limit.
-- gas uses `x = dP / P1`, `Fk = k / 1.4`, choke `x = Fk * xT`, expansion factor `Y = 1 - x / (3 Fk xT)` bounded to `[0.667, 1]`, and the mass-flow form `Kv = W / (N6 * Y * sqrt(x * P1 * rho1))` with `N6 = 27.3`.
-- `Cv = 1.156 * Kv`.
+- gas uses `x = dP / P1`, `Fk = k / 1.4`, choke `x = Fk * xT`, expansion factor `Y = 1 - x / (3 Fk xT)` bounded to `[0.667, 1]`, and the mass-flow form `Kv = W / (N6 * Y * sqrt(x * P1 * rho1))` with `N6 = 31.6` (kg/h, bar, kg/m3).
+- `Cv = 1.156 * Kv`. In the mass-flow form `N6 = 27.3` gives Cv directly, so a result obtained with 27.3 must not be
+  multiplied by 1.156 again. Version 1.0.0 did that for gas service and reported Kv and Cv 15.6 % too high; liquid
+  service was not affected. The gas result now agrees with the volumetric form in `capacity.cv_from_gas_flow` and
+  with NeqSim `ControlValveSizing_IEC_60534.sizeControlValveGas` (checked 2026-12-01 on one gas case: Cv 1 041 by all
+  three).
 
 This is educational and screening-only logic. It assumes single-phase, fully turbulent flow with no piping geometry factor (`Fp`), no Reynolds-number correction, and no two-phase or flashing mixture handling. It is not a replacement for validated control-valve sizing and qualified selection.
 

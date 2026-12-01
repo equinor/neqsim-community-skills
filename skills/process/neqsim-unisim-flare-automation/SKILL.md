@@ -174,6 +174,26 @@ AIV in Flare (`SourceData.SoundPowerLevel`) uses the static back pressure (`Pres
 `rate_limit_inputs` therefore fits the static back pressure for AIV. Total pressure gives a level about
 0.1 dB lower.
 
+## The same study in NeqSim alone
+
+NeqSim `FlareHeaderNetwork` solves the same network (isenthalpic flow, SRK, Gardel tees, looped
+headers, knock-out drum, tip curve). Use it as the independent check of a Flare result, or instead
+of Flare when only the network data are available. With equinor/neqsim#5441 it finds the flow
+direction of loop pipes itself, so give the pipes as drawn; do not copy the directions from the
+Flare result. Before that change the pipes must be given in their flow direction.
+It also gives the Mach number at the tip exit and the total back pressure of each source.
+
+One study was repeated this way on 2026-12-01 (6 sources, 61 pipes, 39 tees, two loops, 37 rates):
+maximum rate +0.37 %, the same governing pipe, pressure in every pipe within 0.08 %, Mach number
+within 0.004 and AIV margin within 0.004 dB near the limit; 0.15 s per solve against 20 to 240 s.
+The Flare model file is then needed only for the network data, which this skill exports
+(`pipes`, `nodes` and `sources` of the model export).
+
+Because a NeqSim search takes seconds, run the sensitivity of the accepted rate to the model
+inputs with it. In that study 30 % lower fitting losses in the header system lowered the accepted
+rate by 18 %: less resistance downstream lowers the pressure in the governing sub-header and
+raises its Mach number. For a Mach criterion a model with too high losses is not on the safe side.
+
 ## Validation Checklist
 
 - [ ] The `.usf` was copied before opening; the original file is unchanged.
@@ -197,6 +217,7 @@ AIV in Flare (`SourceData.SoundPowerLevel`) uses the static back pressure (`Pres
 | A header pipe is missing from `pipes_f*.csv` | Runner before 1.1.1 skipped pipes with negative flow | Update; reversed pipes are now listed with `Reversed = True` |
 | Built-up back pressure larger than the total gauge pressure | Superimposed pressure extrapolated below atmospheric | Pass `superimposed_bara` from a solve with the other sources alone (1.2.0 also clamps the fit) |
 | The pipe from the knock-out drum to the tip governs at the main-header Mach limit | It was classed as a main header | Confirm its limit and set `mach_drum_to_tip` |
+| Control-valve Cv 15.6 % too high | IEC mass-flow equation with N6 = 27.3 (which gives Cv with kg/h, bar, kg/m3) multiplied by 1.156 again | Use NeqSim `ControlValveSizing_IEC_60534.sizeControlValveGas`, or 31.6 for Kv |
 | A stopped run keeps a CPU core busy | The 32-bit PowerShell child is still solving | Stop that `powershell` process by its id before starting a new run |
 
 ## Limitations

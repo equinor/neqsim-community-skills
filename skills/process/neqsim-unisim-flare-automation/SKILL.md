@@ -1,9 +1,9 @@
 ---
 name: neqsim-unisim-flare-automation
 calculation_basis: "hybrid"
-version: "1.1.0"
+version: "1.1.1"
 description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
-last_verified: "2026-11-30"
+last_verified: "2026-12-01"
 requires:
   python_packages: []
   java_packages: []
@@ -43,7 +43,9 @@ Written by `FlareRunner.run` to the output folder:
 
 - `network_edges.csv`: unit-to-pipe connections, used for routes to the flare tip.
 - `pipes_f<factor>.csv`: per pipe with flow; mass flow, length, nominal size, wall, maximum Mach,
-  static and total pressure, sound power level, rho-v2, velocity, temperature.
+  static and total pressure, sound power level, rho-v2, velocity, temperature. A pipe that flows
+  against its drawn direction (looped header) is included with `Reversed = True`, positive mass
+  flow, Mach and velocity, and inlet and outlet values given in the flow direction.
 - `sources_f<factor>.csv`: per active source; mass flow, relieving pressure, temperature, MW, k, Z,
   source sound power level, inlet-line loss, total and static back pressure and the allowable back
   pressure.
@@ -157,6 +159,7 @@ AIV in Flare (`SourceData.SoundPowerLevel`) uses the static back pressure (`Pres
 | `Done = False` after a few seconds | Cold start or near-zero source | Step the rate down from the file rate; override tiny sources |
 | PWL 9.9 dB too high in NeqSim | Imperial `screen` used | Use `pwlTr1951` |
 | No `.usf` found | Only `*.usc` searched | Search Downloads, Documents and OneDrive for `*.usf` |
+| A header pipe is missing from `pipes_f*.csv` | Runner before 1.1.1 skipped pipes with negative flow | Update; reversed pipes are now listed with `Reversed = True` |
 
 ## Limitations
 

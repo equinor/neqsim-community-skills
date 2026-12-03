@@ -51,6 +51,32 @@ class AcceptanceLimits:
     back_pressure_basis: str = "total"
     mach_drum_to_tip: float | None = None
 
+    @classmethod
+    def common_study_basis(cls, header_mach: float = 0.8) -> AcceptanceLimits:
+        """Return a commonly requested basis for the maximum PSV rate into a flare network.
+
+        Total back pressure 12 barg, tail pipes Mach 0.7, all headers upstream of the knock-out drum
+        ``header_mach``, the drum-to-tip header and the tip exit Mach 1.0, rho v2 200 000 kg/(m s^2). Use it
+        only when the requester confirms it, and record it as the study basis: a design standard can set a
+        lower header limit (often 0.6).
+
+        Args:
+            header_mach: Mach limit for sub-headers and main headers upstream of the knock-out drum.
+
+        Returns:
+            The acceptance limits.
+        """
+        return cls(
+            back_pressure_barg=12.0,
+            mach_tail_pipe=0.7,
+            mach_sub_header=header_mach,
+            mach_main_header=header_mach,
+            mach_tip=1.0,
+            rho_v2=200000.0,
+            back_pressure_basis="total",
+            mach_drum_to_tip=1.0,
+        )
+
 
 def classify_pipes(
     network: FlareNetwork,

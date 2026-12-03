@@ -131,6 +131,18 @@ def test_drum_to_tip_header_has_its_own_mach_limit(tmp_path: Path) -> None:
     assert own["rows"][-1]["mach_main header"] == pytest.approx(0.5)
 
 
+def test_common_study_basis_accepts_a_header_between_the_two_limits(
+    tmp_path: Path,
+) -> None:
+    _drum_run(tmp_path, (1.0,), lambda f: 0.2)
+    psvs = ["PSV-A", "PSV-B"]
+    basis = AcceptanceLimits.common_study_basis()
+    assert evaluate_run(str(tmp_path), psvs, basis, 2000.0)["rows"][-1]["all_pass"]
+    strict = AcceptanceLimits.common_study_basis(header_mach=0.45)
+    row = evaluate_run(str(tmp_path), psvs, strict, 2000.0)["rows"][-1]
+    assert row["failing"] == ["Mach main header"]
+
+
 def test_other_source_tail_pipe_is_reported_but_does_not_limit_the_psv_rate(
     tmp_path: Path,
 ) -> None:

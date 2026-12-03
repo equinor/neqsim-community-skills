@@ -1,7 +1,7 @@
 ---
 name: neqsim-unisim-flare-automation
 calculation_basis: "hybrid"
-version: "1.2.0"
+version: "1.3.0"
 description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
 last_verified: "2026-12-01"
 requires:
@@ -139,12 +139,30 @@ choked. The back pressure does not fall in a straight line towards zero flow: in
 `select_trials` returns the initial, final accepted and first failed trials. It also reports
 whether they bracket the limit within 1 % of the rate.
 
+A commonly requested study basis is `AcceptanceLimits.common_study_basis()`:
+
+| Criterion | Limit |
+| --- | --- |
+| Total back pressure at each PSV outlet | 12 barg |
+| Mach, tail pipes (PSV to the first tee) | 0.7 |
+| Mach, all headers upstream of the knock-out drum | 0.8 (`header_mach`) |
+| Mach, knock-out drum to tip, and tip exit | 1.0 |
+| rho v2, every flowing pipe | 200 000 kg/(m s2) |
+| AIV | project AIV limits, or the NeqSim screening |
+
+Use it when the requester gives no other basis, and ask them to confirm it. A design standard can
+set a lower header limit (often 0.6): record the basis in the assumptions and also report the rate
+at the stricter header limit (`common_study_basis(header_mach=0.6)`). In one study the rate was
+401 t/h at 0.6, and about 536 t/h at 0.8, where rho v2 in the sub-header then governed.
+
+At the accepted rate, also report, as findings rather than limits: the PSV vendor allowable back
+pressure and 30 % of set pressure for balanced valves, the PSV inlet loss against 3 % of set pressure,
+and PSV capacity at the calculated back pressure. Give the rate at which each is reached.
+
 ```python
 from unisim_flare_automation import AcceptanceLimits, evaluate_run
 
-limits = AcceptanceLimits(back_pressure_barg=12.0, mach_tail_pipe=0.7, mach_sub_header=0.6,
-                          mach_main_header=0.6, mach_tip=1.0, rho_v2=200000.0,
-                          mach_drum_to_tip=1.0)  # project basis; drum-to-tip limit is optional
+limits = AcceptanceLimits.common_study_basis()  # confirm with the requester
 for s in inputs["relieving"]:
     s["P1_bara"] = 32.28  # relieving pressure at the PSV inlet flange
 study = to_neqsim(inputs)

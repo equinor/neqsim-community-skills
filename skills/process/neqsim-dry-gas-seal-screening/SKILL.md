@@ -71,12 +71,46 @@ print(result.condensation_margin_c)
 
 If the optional `neqsim` Python package is available, the result records that fact so an agent can recommend moving to validated NeqSim seal-gas dew-point and condensation analysis. If it is not installed, the example still runs with public placeholder logic.
 
+### Vent-load handoff
+
+The placeholder does not predict cavity pressures or failure-case releases.
+NeqSim 3.30.0 provides `DryGasSealVentStudy` for a **steady** mass balance of
+one tandem seal end. Supply case-specific process leakage, support-gas flows,
+installed vent ratings and a signed secondary-face transfer curve. This
+synthetic combined-failure case illustrates the API (pressures in bara,
+flows in kg/s, transfer-curve pressure differences in bar):
+
+```python
+from neqsim import jneqsim
+
+study_class = jneqsim.process.equipment.compressor.DryGasSealVentStudy
+flare = study_class.Vent([1.1, 4.1], [0.0, 0.030])
+atmosphere = study_class.Vent([1.0, 4.0], [0.0, 0.030])
+study = study_class(
+    flare, atmosphere, [-0.020, 0.0, 0.020], [-0.4, 0.0, 0.4]
+)
+result = study.evaluate(50.0, 0.010, 0.0002, 0.0003)
+print(result.primaryBara, result.secondaryBara)  # 1.625, 1.525 bara
+print(result.atmosphereProcessKgS)  # 0.004857 kg/s process-origin gas
+```
+
+The example's curves and leaks are illustrative, not vendor ratings. Compare
+the solved cavity pressures and seal differentials with their actual limits,
+and verify that each leakage and installed-path rating applies at the solved
+conditions. Process-origin mass is not necessarily methane. Blocked vents,
+support-gas loss, individual and combined failures, and changed receiver
+pressures require separate cases. An unresolved balance is not a pass. Shared
+header backpressure, transient peaks, isolation and actual releases require
+separate analysis and qualified review.
+
 ## Validation Checklist
 
 - [ ] Inputs are in the documented units (NL/min, degrees C).
 - [ ] Example inputs are public and synthetic.
 - [ ] Tests cover ok, watch, high, and invalid-input cases.
 - [ ] Results are described as educational screening indicators.
+- [ ] Vent-failure cases use case-specific installed ratings and source flows;
+      resolved pressures, release paths and pressure limits are reviewed separately.
 - [ ] Real seal system design is redirected to validated methods, API 692, and qualified review.
 
 ## Common Mistakes
@@ -91,6 +125,7 @@ If the optional `neqsim` Python package is available, the result records that fa
 
 - No seal vendor leakage curves, clearance models, or qualification data are included.
 - No isenthalpic (Joule-Thomson) expansion or transient standpipe cooldown is modelled.
+- The placeholder does not calculate cavity pressures or failure-case vent loads.
 - No seal-gas conditioning unit (heater/separator) sizing is performed.
 - Not suitable for safety-critical, design, guarantee, or standards-compliance work.
 
@@ -99,6 +134,9 @@ If the optional `neqsim` Python package is available, the result records that fa
 - `neqsim.process.equipment.compressor.SealGasSupplyConditioning` checks the supply side: dew point margin after the isenthalpic reduction across the seal gas supply valve, the heater temperature that restores the 20 K practice, the liquid load implied by a filter sump filling rate and the sump fill time. Use it before concluding that a seal problem is a filter problem.
 - Evidence recipe from a field study (plant-agnostic): (1) find where the seal gas is taken (impeller, discharge, fuel gas) on the seal gas P&ID, because the contamination mechanism and the remedy differ; (2) compute the dew point margin at the supply conditions with the plant fluid; (3) detect filter drain events from the sump level sawtooth (level drop of more than 8 % in 15 min) and count them per day; (4) look for natural experiments (alternative supply gas, set-point step, shutdown) before regressing; (5) check that the filter analysis is not contaminated by priming diesel; (6) read the notification text of the seal and filter tags for design intent (orifice size, take-off location, O-ring quality).
 - `neqsim.process.equipment.compressor.DryGasSealAnalyzer` for vent-side condensation.
+- `neqsim.process.equipment.compressor.DryGasSealVentStudy` for steady
+  tandem-seal cavity pressures and process-origin release paths, available in
+  NeqSim 3.30.0 and later. It is not a transient or shared-header model.
 
 This educational screening corresponds to validated, rigorous functionality in the NeqSim Java library that a qualified engineer should use for design-grade work:
 
@@ -111,5 +149,6 @@ In Python the same classes are reachable through the `neqsim` package (for examp
 ## References
 
 - NeqSim repository: https://github.com/equinor/neqsim
+- NeqSim 3.30.0 vent-study guide: https://github.com/equinor/neqsim/blob/v3.30.0/docs/process/equipment/dry_gas_seal_vent_study.md
 - NeqSim Skills Guide: https://github.com/equinor/neqsim/blob/master/docs/integration/skills_guide.md
 - Public rotating-equipment references such as API 692 (Dry Gas Sealing Systems) and API 614 (Lubrication, Shaft-Sealing, and Oil-Control Systems) for general seal-gas concepts.

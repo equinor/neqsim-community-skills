@@ -1,9 +1,9 @@
 ---
 name: neqsim-near-well-and-injectivity
 calculation_basis: "neqsim-java"
-version: "0.4.2"
+version: "0.4.3"
 description: "Derive productivity and injectivity indices from the rock with OPM Flow, pyscal and resdata, convert a NeqSim fluid to black-oil (PVTO/PVDG) or gas-condensate (VAPOIL/PVTG/PVDO) tables, and use NeqSim VFPPROD lift curves in the deck. USE WHEN: a PI/II is about to be assumed, injectors vs voidage, productivity decay below bubble point, retrograde dropout, sizing a model to a mandated profile, a fluid or lift curve must enter a deck, or an Eclipse-format model must be built and run."
-last_verified: "2026-09-25"
+last_verified: "2026-12-04"
 requires:
   python_packages: [pyscal, resdata, numpy]
   java_packages: [neqsim]
@@ -317,6 +317,41 @@ argument, i.e. in **Pa·s**. Multiply by 1000 for the cP that decks expect.
 Likewise, water `Bw` must reference standard-condition density evaluated at
 15 °C on its own clone; reusing a reservoir-temperature system yields
 ~935 kg/m³ instead of ~1000.
+
+### Bubble point resolution of the converter
+
+Up to NeqSim 3.30 `Result.bubblePoint` is the highest **grid node** with free
+gas, so the saturation pressure and the Rs written into every undersaturated
+PVTO row are biased low by up to one grid step (a pre-salt oil gave 430 bara on
+a 30 bar grid and 450 bara on a 10 bar grid). Later versions bisect between the
+bracketing nodes (equinor/neqsim branch `fix/blackoil-bubble-point-refinement`).
+On an older jar, put 5-10 bar nodes around the expected bubble point.
+
+### Gas injection into an undersaturated oil
+
+A PVTO table built from the reservoir oil alone ends at the bubble point Rs.
+Gas injected at a pressure far above that bubble point then has nowhere to
+dissolve: it stays free at reservoir pressure, the injector equations fail
+(`Well that failed: GI...`) and the run chops to microsecond steps. Extend the
+saturated curve with **swelling rows**: add increments of injection gas to the
+oil, find the new saturation pressure with `bubblePointPressureFlash(false)`,
+and convert at `psat + 1 bar` for Rs, Bo and viscosity. Continue until the
+saturation pressure stops rising - that plateau is the first-contact
+miscibility limit (about 630 bar, Rs ~1 150 for a 30 °API pre-salt oil at
+95 °C). Observed on Flow 2026.04:
+
+- Truncating the swelling rows well below the plateau (pb 573 bar) made the
+  **initial** time step diverge; the full table to the plateau ran.
+- A field forecast with `GCONINJE ... GAS REIN` through the swollen-oil region
+  ran at a few report steps per hour. Relaxed CNV/MB flags
+  (`--relaxed-max-pv-fraction`, `--min-strict-cnv-iter`) made it fail earlier.
+- When the question is pressure (drilling window, voidage, depletion at a
+  future well), inject the re-injected gas as its reservoir volume
+  `q_g * Bg` with `GCONINJE <grp> WATER RESV` through the GI wells, and state
+  the simplification. Keep real gas injection where GOR or sweep matters.
+- `ROCK` needs one record per PVT region (TABDIMS item 2); with two PVTNUM
+  regions a single record fails as "malformed floating point number INCLUDE".
+- With several containers in parallel set `-e OMP_NUM_THREADS=4`.
 
 ## Matching a mandated production profile
 

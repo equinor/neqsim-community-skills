@@ -11,6 +11,8 @@ from thermowell_wake_frequency import (
     velocity_factor,
 )
 
+pytestmark = pytest.mark.ci
+
 
 def test_straight_solid_cantilever_matches_analytic_frequency() -> None:
     d, length, e, rho = 0.02, 0.3, 2.0e11, 7800.0
@@ -38,6 +40,32 @@ def test_vendor_natural_frequency_override() -> None:
     geometry = ThermowellGeometry(0.19, 0.038, 0.035, 0.0065)
     result = evaluate(geometry, 45.0, natural_frequency_override_hz=744.0)
     assert result.ratio == pytest.approx(0.38, abs=0.005)
+
+
+@pytest.mark.parametrize("limit", [0.2, 0.4])
+@pytest.mark.parametrize(
+    ("factor", "expected_status"),
+    [
+        (1.0 - 1e-9, "near limit"),
+        (1.0 - 1e-13, "exceeds"),
+        (1.0, "exceeds"),
+        (1.0 + 1e-9, "exceeds"),
+    ],
+)
+def test_limit_status_uses_conservative_rounding(
+    limit: float, factor: float, expected_status: str
+) -> None:
+    geometry = ThermowellGeometry(0.28, 0.038, 0.025, 0.0065)
+    baseline = evaluate(
+        geometry, 10.0, limit=limit, natural_frequency_override_hz=413.0
+    )
+    result = evaluate(
+        geometry,
+        baseline.velocity_at_limit_m_s * factor,
+        limit=limit,
+        natural_frequency_override_hz=413.0,
+    )
+    assert result.status == expected_status
 
 
 def test_pressure_reduction_raises_velocity_and_ratio() -> None:

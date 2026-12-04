@@ -4,7 +4,7 @@ Screening check of the wake-frequency ratio fs / fn of a thermowell (ASME PTC 19
 
 ```bash
 python -m pip install -e skills/process/neqsim-thermowell-wake-frequency
-python -m pytest skills/process/neqsim-thermowell-wake-frequency/tests
+python -m pytest -m ci skills/process/neqsim-thermowell-wake-frequency/tests
 ```
 
 The beam model is a screening estimate (about +-10 % in the natural frequency). The vendor calculation of the installed thermowell governs; use this skill to see which way a pressure or rate change pushes the ratio, and how much room is left.

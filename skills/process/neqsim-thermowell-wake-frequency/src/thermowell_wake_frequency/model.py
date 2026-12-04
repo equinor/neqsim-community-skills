@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -118,7 +119,7 @@ def evaluate(
     v_limit = limit * fn * geometry.tip_diameter_m / strouhal
     status = (
         "exceeds"
-        if ratio >= limit
+        if ratio >= limit or math.isclose(ratio, limit, rel_tol=1e-12)
         else (
             "near limit"
             if ratio >= 0.95 * limit

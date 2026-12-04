@@ -520,7 +520,7 @@ skills:
     min_neqsim_version: "3.29.0"
 
   - name: neqsim-riser-well-assignment
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Mixed-integer optimisation of which well connects to which riser and manifold: splitter risers (several wells per riser), LP-only and HP-only risers, temperature-limited injection risers, riser reach versus well slot, shared manifold and facility limits, and ROV swap cost, shut-in loss and swap budget over multi-year periods. USE WHEN: planning or reviewing a riser plan, a riser swap campaign or well-riser pairing on a floating host."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

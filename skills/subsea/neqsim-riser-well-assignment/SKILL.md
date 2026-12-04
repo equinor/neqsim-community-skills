@@ -1,9 +1,9 @@
 ---
 name: neqsim-riser-well-assignment
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.0.1"
 description: "Mixed-integer optimisation of which well connects to which riser and manifold: splitter risers (several wells per riser), LP-only and HP-only risers, temperature-limited injection risers, riser reach versus well slot, shared manifold and facility limits, and ROV swap cost, shut-in loss and swap budget over multi-year periods. USE WHEN: planning or reviewing a riser plan, a riser swap campaign or well-riser pairing on a floating host."
-last_verified: "2026-11-23"
+last_verified: "2026-12-04"
 requires:
   python_packages: [numpy, scipy]
   java_packages: []
@@ -144,6 +144,30 @@ Command line: `python -m riser_well_assignment problem.json --pareto --lock-mani
 - Manifold pressures behind the HP and LP rate tables match the topside model.
 - Re-simulate the chosen plan in the network or topside model before it goes to the subsea team.
 
+## Establishing the As-Is Assignment from Plant Data
+
+Do not take the as-is riser assignment from tag names or riser numbers. On a looped
+production system (two risers per loop joined by a PLEM-PLET spool or a round-trip
+flowline) the drawing rarely states which riser sits at which line end. A riser may also be
+pressurised at the topside without flowing.
+
+1. **Open or closed:** combine riser-top pressure, riser-top temperature and the topside
+   riser choke position. A depressurised riser (a few bar) is closed. A pressurised riser at
+   ambient temperature with its choke shut is packed but not flowing. Warm, pressurised and
+   open means flowing.
+2. **Which well feeds which riser:** use the well start-up sequence. A riser that warms when
+   a well starts while the others stay cold belongs to that well's line end. Take the
+   production history, not a filtered benchmark set: a well can flow before it passes the
+   steady-day filter.
+3. **Discriminate the remaining ambiguity hydraulically:** run the network for each candidate
+   pairing with rates imposed and compare the predicted choke-outlet or riser-base pressure
+   with the measurement. A wrong pairing changes the flow path by kilometres; in one deepwater
+   case the error fell from 36 % to 6 %. Pressure is the stronger discriminant; the arrival
+   temperature moves the other way and is less reliable.
+4. **Cross-check** against the operator's network model, where one exists (for example the
+   flowing set and flowline sequence of a GAP model), and record the evidence chain in the
+   study basis.
+
 ## Common Mistakes
 
 - Using one rate table for HP and LP: the benefit of moving a well to LP is the rate difference.
@@ -153,6 +177,8 @@ Command line: `python -m riser_well_assignment problem.json --pareto --lock-mani
 - Counting only ROV cost and ignoring the shut-in loss of the moved wells and their splitter siblings.
 - Comparing against a baseline that is allowed to change manifold line-ups; use `lock_manifolds`.
 - Using wellhead temperature as riser temperature: the riser inlet is cooler by the flowline heat loss.
+- Inferring the as-is riser pairing from riser numbering or a pressurised riser-top gauge; see
+  "Establishing the As-Is Assignment from Plant Data".
 
 ## Limitations
 

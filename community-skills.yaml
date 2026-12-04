@@ -985,6 +985,15 @@ skills:
     tags: [process, control, valve-saturation, control-authority, disturbance-rejection, root-cause, operability, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-production-loss-accounting
+    version: "1.0.0"
+    description: "Screening-level production loss accounting from daily operating history: well potential from rolling P90 on-stream-normalised rates, gas capacity per compression train from data, achievable rate, loss split (well potential, gas capacity, train availability, operational) and power N-1 check. USE WHEN: asked where oil was lost, what limits a gas-constrained host, how much train downtime cost, or whether generators carry N-1 trains."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-production-loss-accounting/SKILL.md"
+    tags: [process, production-loss, deferment, constraint-attribution, well-potential, compression, train-availability, gas-handling, power-n-minus-1, regularity, surveillance, screening]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-heat-exchanger-fouling-assessment
     version: "1.0.0"
     description: "Educational heat-exchanger monitoring and fouling assessment for plate and shell-and-tube coolers, condensers and cooling-medium loops: operating U-value, flow normalisation without scaling the deposit, fouling vs film resistance, maldistribution rule-out, capacity loss and cleaning interval. USE WHEN: a task asks whether an exchanger or cooling loop has fouled, by how much against design U, what it costs in duty or capacity, or how often to clean."

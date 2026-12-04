@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -226,8 +227,25 @@ def _add_fluid(system, fluid: CorrosionFluid, with_ions: bool = False) -> None:
 def neqsim_pipeline_profile(
     fluid: CorrosionFluid, pipe: PipelineSpec
 ) -> list[ProfilePoint]:
-    """Pressure, temperature and flow profile from NeqSim Beggs and Brill."""
+    """Pressure, temperature and flow profile from NeqSim Beggs and Brill.
+
+    An adiabatic profile requires a NeqSim engine release of at least 3.30.0.
+    """
     j = _jneqsim()
+    if pipe.overall_u_w_m2k is None:
+        try:
+            version = str(j.util.NeqSimVersion.get())
+        except AttributeError as exc:
+            raise RuntimeError(
+                "Cannot verify the NeqSim engine version; adiabatic profiles "
+                "require a released NeqSim engine version >= 3.30.0."
+            ) from exc
+        match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
+        if match is None or tuple(map(int, match.groups())) < (3, 30, 0):
+            raise RuntimeError(
+                f"Adiabatic profiles require a released NeqSim engine version "
+                f">= 3.30.0; found {version!r}. Upgrade NeqSim."
+            )
     system = j.thermo.system.SystemSrkCPAstatoil(
         273.15 + pipe.inlet_temperature_c, pipe.inlet_pressure_bara
     )
@@ -248,6 +266,8 @@ def neqsim_pipeline_profile(
         line.setRunIsothermal(False)
         line.setConstantSurfaceTemperature(float(pipe.ambient_temperature_c), "C")
         line.setHeatTransferCoefficient(float(pipe.overall_u_w_m2k))
+    else:
+        line.setHeatTransferMode(line.HeatTransferMode.ADIABATIC)
     process = j.process.processmodel.ProcessSystem()
     process.add(stream)
     process.add(line)

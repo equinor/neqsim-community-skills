@@ -1,6 +1,10 @@
 """Real NeqSim pipeline, chemistry, dense phase and materials review."""
 
+from types import SimpleNamespace
+
 import pytest
+
+pytestmark = pytest.mark.ci
 
 pytest.importorskip("neqsim")
 
@@ -53,6 +57,49 @@ def test_pipeline_profile_cools_and_has_right_length():
     assert points[-1].temperature_c < points[0].temperature_c
     assert points[-1].pressure_bara < points[0].pressure_bara
     assert all(p.mixture_velocity_m_s > 0 for p in points)
+
+
+def test_pipeline_profile_without_heat_transfer_is_adiabatic():
+    pipe = PipelineSpec(
+        length_m=10000.0,
+        inner_diameter_m=0.254,
+        mass_flow_kg_h=80000.0,
+        inlet_pressure_bara=100.0,
+        inlet_temperature_c=80.0,
+        segments=4,
+        elevation_change_m=1000.0,
+    )
+    points = neqsim_pipeline_profile(WET_GAS, pipe)
+    assert len(points) == 5
+    assert points[-1].distance_m == pytest.approx(10000.0)
+    assert 70.0 < points[-1].temperature_c < 74.0
+    assert points[-1].pressure_bara < points[0].pressure_bara
+
+
+def test_adiabatic_profile_rejects_neqsim_329():
+    from neqsim import jneqsim
+
+    version = str(jneqsim.util.NeqSimVersion.get())
+    if version != "3.29.0":
+        pytest.skip("requires the NeqSim 3.29.0 engine")
+    pipe = PipelineSpec(10000.0, 0.254, 80000.0, 100.0, 80.0)
+    with pytest.raises(RuntimeError, match="3.29.0"):
+        neqsim_pipeline_profile(WET_GAS, pipe)
+
+
+@pytest.mark.parametrize("version", ["3.29.0", "development", "3.30.0-SNAPSHOT"])
+def test_adiabatic_profile_rejects_unverified_engine(monkeypatch, version):
+    from co2_corrosion_profile import model
+
+    engine = SimpleNamespace(
+        util=SimpleNamespace(
+            NeqSimVersion=SimpleNamespace(get=lambda: version),
+        )
+    )
+    monkeypatch.setattr(model, "_jneqsim", lambda: engine)
+    pipe = PipelineSpec(10000.0, 0.254, 80000.0, 100.0, 80.0)
+    with pytest.raises(RuntimeError, match="Adiabatic profiles require.*3.30.0"):
+        neqsim_pipeline_profile(WET_GAS, pipe)
 
 
 def test_chemistry_finds_water_and_acid_ph():

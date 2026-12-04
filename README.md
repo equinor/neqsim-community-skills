@@ -47,20 +47,20 @@ For this multi-skill repository, each skill is cataloged by a path such as `skil
 
 ## Skill Catalog
 
-The complete source of truth is [`community-skills.yaml`](community-skills.yaml). The catalog currently contains 142 community skills across these public domains:
+The complete source of truth is [`community-skills.yaml`](community-skills.yaml). The catalog currently contains 150 community skills across these public domains:
 
 | Domain | Folder | Skills |
 | --- | --- | ---: |
-| Engineering data | [skills/engineering-data](skills/engineering-data) | 4 |
+| Engineering data | [skills/engineering-data](skills/engineering-data) | 5 |
 | Environment | [skills/environment](skills/environment) | 3 |
 | Field development | [skills/field-development](skills/field-development) | 24 |
 | Flow assurance | [skills/flow-assurance](skills/flow-assurance) | 12 |
-| PVT | [skills/pvt](skills/pvt) | 9 |
+| PVT | [skills/pvt](skills/pvt) | 10 |
 | Process | [skills/process](skills/process) | 35 |
-| Reporting | [skills/reporting](skills/reporting) | 5 |
-| Safety | [skills/safety](skills/safety) | 12 |
-| Subsea | [skills/subsea](skills/subsea) | 19 |
-| Subsurface | [skills/subsurface](skills/subsurface) | 19 |
+| Reporting | [skills/reporting](skills/reporting) | 6 |
+| Safety | [skills/safety](skills/safety) | 15 |
+| Subsea | [skills/subsea](skills/subsea) | 20 |
+| Subsurface | [skills/subsurface](skills/subsurface) | 20 |
 
 Representative skills include:
 

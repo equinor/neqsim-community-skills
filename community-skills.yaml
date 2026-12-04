@@ -72,6 +72,14 @@ skills:
     tags: [process, separator, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-dielectric-component-audit
+    version: "0.1.0"
+    description: "Audit raw NeqSim component dielectric correlations against pure-liquid reference data and offline CRAFT-ε estimates. USE WHEN: checking dielectric parameters, database aliases or molecular predictions for new organic solvents at 298.15 K."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-dielectric-component-audit/SKILL.md"
+    tags: [pvt, electrolyte, dielectric, validation]
+
   - name: neqsim-fluid-quality-check
     version: "1.0.0"
     description: "Public checks for fluid composition quality before NeqSim simulation. USE WHEN: a task needs mole fraction sum checks, negative fraction checks, required component checks, or water/CO2/H2S flags."

@@ -1,0 +1,90 @@
+{
+  "temperature_K": 298.15,
+  "craft_version": "1.0.0",
+  "xtb_version": "6.7.1",
+  "rdkit_version": "2026.9.2",
+  "liquids": [
+    {
+      "name": "acetone",
+      "aliases": [],
+      "cas": "67-64-1",
+      "inchi_key": "CSCPPACGZOOCGX-UHFFFAOYSA-N",
+      "smiles": "CC(C)=O",
+      "ambient_liquid": true,
+      "measured": 20.59,
+      "source": "https://eprintspublications.npl.co.uk/4347/1/MAT23.pdf",
+      "epsilon": 18.030652752946274,
+      "class": "single_polar"
+    },
+    {
+      "name": "1-propanol",
+      "aliases": [],
+      "cas": "71-23-8",
+      "inchi_key": "BDERNNFJNOPAEC-UHFFFAOYSA-N",
+      "smiles": "CCCO",
+      "ambient_liquid": true,
+      "measured": 20.42,
+      "source": "https://eprintspublications.npl.co.uk/4347/1/MAT23.pdf",
+      "epsilon": 17.116381095197532,
+      "class": "H_bonding"
+    },
+    {
+      "name": "i-propanol",
+      "aliases": [
+        "isopropanol"
+      ],
+      "cas": "67-63-0",
+      "inchi_key": "KFZMGEQAYNKOFK-UHFFFAOYSA-N",
+      "smiles": "CC(C)O",
+      "ambient_liquid": true,
+      "measured": 19.3,
+      "source": "https://eprintspublications.npl.co.uk/4347/1/MAT23.pdf",
+      "epsilon": 16.951176904812428,
+      "class": "H_bonding"
+    },
+    {
+      "name": "n-hexane",
+      "aliases": [
+        "hexane"
+      ],
+      "cas": "110-54-3",
+      "inchi_key": "VLKZOEOYAKHREP-UHFFFAOYSA-N",
+      "smiles": "CCCCCC",
+      "ambient_liquid": true,
+      "measured": 1.8799,
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6658454/",
+      "epsilon": 1.9373350115044137,
+      "class": "non_polar"
+    },
+    {
+      "name": "ethanol",
+      "aliases": [
+        "ethanolPVTsim"
+      ],
+      "cas": "64-17-5",
+      "inchi_key": "LFQSCWFLJHTTHZ-UHFFFAOYSA-N",
+      "smiles": "CCO",
+      "ambient_liquid": true,
+      "measured": 24.43,
+      "source": "https://eprintspublications.npl.co.uk/4347/1/MAT23.pdf",
+      "epsilon": 21.080622466029524,
+      "class": "H_bonding"
+    },
+    {
+      "name": "MEG",
+      "aliases": [
+        "MEGPVTsim18",
+        "MEGPVTsim19",
+        "ethylene glycol"
+      ],
+      "cas": "107-21-1",
+      "inchi_key": "LYCAIKOWRPUZTN-UHFFFAOYSA-N",
+      "smiles": "OCCO",
+      "ambient_liquid": true,
+      "measured": 40.75,
+      "source": "https://eprintspublications.npl.co.uk/4347/1/MAT23.pdf",
+      "epsilon": 36.123920690717895,
+      "class": "H_bonding"
+    }
+  ]
+}

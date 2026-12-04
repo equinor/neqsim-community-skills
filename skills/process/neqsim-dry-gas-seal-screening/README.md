@@ -9,6 +9,10 @@ This is a public placeholder skill. It is not a seal vendor method and not a
 replacement for validated dry gas seal analysis per API 692 and a qualified
 rotating-equipment review.
 
+For steady tandem-seal vent failure cases, NeqSim 3.30.0 provides a separate
+`DryGasSealVentStudy`. The handoff and its limitations are described in
+`SKILL.md`; the placeholder calculation itself does not predict vent loads.
+
 ## Install
 
 ```bash

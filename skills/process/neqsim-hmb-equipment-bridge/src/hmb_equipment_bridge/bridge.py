@@ -21,6 +21,7 @@ Usage from a script that has started the JVM:
     process, units = build_process(records, tmpl)
     rows = equipment_rows(process, units, variant)
 """
+
 import math
 
 import jpype
@@ -33,11 +34,19 @@ class FluidTemplate:
 
     def __init__(self, e300_path=None, component_names=None, fluid=None):
         if fluid is None:
-            fluid = JC("neqsim.thermo.util.readwrite.EclipseFluidReadWrite").read(str(e300_path))
+            fluid = JC("neqsim.thermo.util.readwrite.EclipseFluidReadWrite").read(
+                str(e300_path)
+            )
         self.base = fluid
         n = fluid.getNumberOfComponents()
-        self.names = list(component_names) if component_names else [
-            str(fluid.getPhase(0).getComponent(i).getComponentName()) for i in range(n)]
+        self.names = (
+            list(component_names)
+            if component_names
+            else [
+                str(fluid.getPhase(0).getComponent(i).getComponentName())
+                for i in range(n)
+            ]
+        )
         if len(self.names) != n:
             raise ValueError(f"{len(self.names)} names for {n} components")
 
@@ -54,7 +63,9 @@ class FluidTemplate:
 
 
 def _stream(tmpl, name, feed):
-    s = JC("neqsim.process.equipment.stream.Stream")(name, tmpl.fluid(feed["composition"]))
+    s = JC("neqsim.process.equipment.stream.Stream")(
+        name, tmpl.fluid(feed["composition"])
+    )
     s.setFlowRate(float(feed["mass_kgh"]), "kg/hr")
     s.setTemperature(float(feed["T_C"]), "C")
     s.setPressure(float(feed["P_bara"]), "bara")
@@ -69,7 +80,9 @@ def build_process(records, tmpl, name="H&MB bridge"):
         feeds = [f for f in r["feeds"] if f.get("mass_kgh") and f["mass_kgh"] > 0]
         if not feeds:
             continue
-        streams = [_stream(tmpl, f"{r['tag']} feed {i + 1}", f) for i, f in enumerate(feeds)]
+        streams = [
+            _stream(tmpl, f"{r['tag']} feed {i + 1}", f) for i, f in enumerate(feeds)
+        ]
         for s in streams:
             ps.add(s)
         inlet = streams[0]
@@ -102,7 +115,10 @@ def build_process(records, tmpl, name="H&MB bridge"):
         else:
             raise ValueError(kind)
         if kind in ("separator", "separator3", "scrubber"):
-            u.setOrientation(r.get("orientation") or ("vertical" if kind == "scrubber" else "horizontal"))
+            u.setOrientation(
+                r.get("orientation")
+                or ("vertical" if kind == "scrubber" else "horizontal")
+            )
         ps.add(u)
         units[tag] = u
     ps.run()
@@ -111,11 +127,11 @@ def build_process(records, tmpl, name="H&MB bridge"):
 
 VARIANTS = {
     # early-phase sizing from the H&MB, generic design-pressure rule
-    "sized_generic": dict(rule="GENERIC", factor=None),
+    "sized_generic": {"rule": "GENERIC", "factor": None},
     # same, NORSOK P-002 Table 1 design pressure (NCS)
-    "sized_norsok": dict(rule="NORSOK_P002", factor=None),
+    "sized_norsok": {"rule": "NORSOK_P002", "factor": None},
     # NORSOK + design flow factor on the H&MB rates (design case, not operating case)
-    "sized_norsok_design": dict(rule="NORSOK_P002", factor=1.10),
+    "sized_norsok_design": {"rule": "NORSOK_P002", "factor": 1.10},
 }
 
 
@@ -131,7 +147,11 @@ def vessel_k_value(unit, inner_diameter_m):
     """Superficial gas load factor K = Vs sqrt(rho_g/(rho_l - rho_g)) at a vessel inner diameter."""
     try:
         fl = unit.getThermoSystem()
-        if not fl.hasPhaseType("gas") or inner_diameter_m is None or inner_diameter_m <= 0:
+        if (
+            not fl.hasPhaseType("gas")
+            or inner_diameter_m is None
+            or inner_diameter_m <= 0
+        ):
             return None
         g = fl.getPhase(fl.getPhaseNumberOfPhase("gas"))
         q = g.getFlowRate("m3/sec")
@@ -143,7 +163,7 @@ def vessel_k_value(unit, inner_diameter_m):
                 rl = d if rl is None else min(rl, d)
         if rl is None:
             rl = 1000.0
-        vs = q / (math.pi * inner_diameter_m ** 2 / 4.0)
+        vs = q / (math.pi * inner_diameter_m**2 / 4.0)
         return vs * math.sqrt(rg / (rl - rg))
     except Exception:  # noqa: BLE001
         return None
@@ -166,22 +186,44 @@ def equipment_rows(process, units, variant, plant="", records=None):
         u = units.get(name)
         rec = recs.get(name, {})
         idm = _num(i.getInnerDiameterMm())
-        row = {"variant": variant, "tag": name, "kind": rec.get("kind", ""), "category": str(i.getCategory().name()),
-               "neqsim_tag": str(i.getTag()), "type_code": str(i.getTypeCode()), "orientation": str(i.getOrientation()),
-               "equipment_type": str(i.getEquipmentType()),
-               "op_P_barg": _num(i.getOperatingPressureBarg()), "op_T_max_C": _num(i.getOperatingTemperatureMaxC()),
-               "design_P_barg": _num(i.getDesignPressureBarg()), "design_T_max_C": _num(i.getDesignTemperatureMaxC()),
-               "design_T_min_C": _num(i.getDesignTemperatureMinC()), "material": str(i.getMaterial()),
-               "ID_mm": idm, "TT_mm": _num(i.getLengthMm()), "wall_mm": _num(i.getWallThicknessMm()),
-               "volume_m3": _num(i.getVolumeM3()), "power_kW": _num(i.getPowerKw()),
-               "driver_kW": _num(i.getDriverRatingKw()), "driver": str(i.getDriver()),
-               "duty_kW": _num(i.getDutyKw()), "area_m2": _num(i.getAreaM2()),
-               "dry_weight_t": _num(i.getDryWeightTonnes()), "operating_weight_t": _num(i.getOperatingWeightTonnes()),
-               "pec_usd": _num(i.getPurchasedCostEach()), "bmc_usd": _num(i.getBareModuleCostEach()),
-               "k_value": vessel_k_value(u, idm / 1000.0) if (u is not None and idm) and i.getCategory().name() == "VESSEL" else None,
-               "key_data": str(i.getKeyData()), "remarks": "; ".join(str(x) for x in i.getRemarks()),
-               "holds": "; ".join(str(x) for x in i.getHolds()),
-               "n_units": rec.get("n_units", 1)}
+        row = {
+            "variant": variant,
+            "tag": name,
+            "kind": rec.get("kind", ""),
+            "category": str(i.getCategory().name()),
+            "neqsim_tag": str(i.getTag()),
+            "type_code": str(i.getTypeCode()),
+            "orientation": str(i.getOrientation()),
+            "equipment_type": str(i.getEquipmentType()),
+            "op_P_barg": _num(i.getOperatingPressureBarg()),
+            "op_T_max_C": _num(i.getOperatingTemperatureMaxC()),
+            "design_P_barg": _num(i.getDesignPressureBarg()),
+            "design_T_max_C": _num(i.getDesignTemperatureMaxC()),
+            "design_T_min_C": _num(i.getDesignTemperatureMinC()),
+            "material": str(i.getMaterial()),
+            "ID_mm": idm,
+            "TT_mm": _num(i.getLengthMm()),
+            "wall_mm": _num(i.getWallThicknessMm()),
+            "volume_m3": _num(i.getVolumeM3()),
+            "power_kW": _num(i.getPowerKw()),
+            "driver_kW": _num(i.getDriverRatingKw()),
+            "driver": str(i.getDriver()),
+            "duty_kW": _num(i.getDutyKw()),
+            "area_m2": _num(i.getAreaM2()),
+            "dry_weight_t": _num(i.getDryWeightTonnes()),
+            "operating_weight_t": _num(i.getOperatingWeightTonnes()),
+            "pec_usd": _num(i.getPurchasedCostEach()),
+            "bmc_usd": _num(i.getBareModuleCostEach()),
+            "k_value": (
+                vessel_k_value(u, idm / 1000.0)
+                if (u is not None and idm) and i.getCategory().name() == "VESSEL"
+                else None
+            ),
+            "key_data": str(i.getKeyData()),
+            "remarks": "; ".join(str(x) for x in i.getRemarks()),
+            "holds": "; ".join(str(x) for x in i.getHolds()),
+            "n_units": rec.get("n_units", 1),
+        }
         for k, v in (rec.get("ref") or {}).items():
             row["ref_" + k] = v
         rows.append(row)

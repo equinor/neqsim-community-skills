@@ -1,5 +1,6 @@
 """Pure-Python conversion of a UniSim extraction (devtools/unisim_reader UniSimModel.to_dict()) into design-point
 records for the NeqSim bridge (bridge.build_process). No JVM needed."""
+
 import re
 
 TAG = re.compile(r"^(\d{2})-?([A-Z]{2})(\d{3,4})")
@@ -11,8 +12,14 @@ def kind_of(op_type, tag):
     code = m.group(2) if m else ""
     if op_type == "flashtank":
         return "scrubber" if code in ("VG", "VD") else "separator"
-    return {"sep3op": "separator3", "compressor": "compressor", "pumpop": "pump", "coolerop": "coolerop",
-            "heaterop": "heaterop", "heatexop": "heatexop"}.get(op_type)
+    return {
+        "sep3op": "separator3",
+        "compressor": "compressor",
+        "pumpop": "pump",
+        "coolerop": "coolerop",
+        "heaterop": "heaterop",
+        "heatexop": "heatexop",
+    }.get(op_type)
 
 
 def _walk(fs, path=""):
@@ -28,9 +35,18 @@ def records_from_unisim_dict(model, skip_flowsheets=(), tag_pattern=TAG):
     Only operations whose name matches ``tag_pattern`` are kept. The fluid package is the one that covers most stream
     compositions. Feeds are the solved UniSim feed streams; outlet pressure/temperature come from the first product.
     """
-    comps = [set(s["composition"]) for fs, _ in _walk(model["flowsheet"]) for s in fs["material_streams"]
-             if s.get("composition")]
-    pkg = max(model["fluid_packages"], key=lambda p: sum(1 for c in comps if c <= {x["name"] for x in p["components"]}))
+    comps = [
+        set(s["composition"])
+        for fs, _ in _walk(model["flowsheet"])
+        for s in fs["material_streams"]
+        if s.get("composition")
+    ]
+    pkg = max(
+        model["fluid_packages"],
+        key=lambda p: sum(
+            1 for c in comps if c <= {x["name"] for x in p["components"]}
+        ),
+    )
     names = {c["name"] for c in pkg["components"]}
     recs, skipped = [], []
     for fs, path in _walk(model["flowsheet"]):
@@ -47,15 +63,30 @@ def records_from_unisim_dict(model, skip_flowsheets=(), tag_pattern=TAG):
             prods = [st.get(n) for n in o["products"]]
             if t == "heatexop":
                 feeds_raw, prods = feeds_raw[:1], prods[:1]
-            feeds = [{"composition": s["composition"], "T_C": s["temperature_C"], "P_bara": s["pressure_bara"],
-                      "mass_kgh": s["mass_flow_kgh"]} for s in feeds_raw
-                     if s and s.get("composition") and s.get("mass_flow_kgh") and s.get("temperature_C") is not None
-                     and set(s["composition"]) <= names]
+            feeds = [
+                {
+                    "composition": s["composition"],
+                    "T_C": s["temperature_C"],
+                    "P_bara": s["pressure_bara"],
+                    "mass_kgh": s["mass_flow_kgh"],
+                }
+                for s in feeds_raw
+                if s
+                and s.get("composition")
+                and s.get("mass_flow_kgh")
+                and s.get("temperature_C") is not None
+                and set(s["composition"]) <= names
+            ]
             if not feeds:
                 skipped.append(f"{tag}: no solved feed in package {pkg['name']}")
                 continue
             pr = o.get("properties", {})
-            rec = {"tag": tag, "kind": k, "feeds": feeds, "ref": {"unisim_type": t, "flowsheet": path}}
+            rec = {
+                "tag": tag,
+                "kind": k,
+                "feeds": feeds,
+                "ref": {"unisim_type": t, "flowsheet": path},
+            }
             p0 = prods[0] if prods and prods[0] else None
             if k in ("compressor", "pump"):
                 if not p0 or p0.get("pressure_bara") is None:
@@ -69,7 +100,9 @@ def records_from_unisim_dict(model, skip_flowsheets=(), tag_pattern=TAG):
                 if not p0 or p0.get("temperature_C") is None:
                     skipped.append(f"{tag}: no outlet temperature")
                     continue
-                rec["kind"] = "cooler" if p0["temperature_C"] < feeds[0]["T_C"] else "heater"
+                rec["kind"] = (
+                    "cooler" if p0["temperature_C"] < feeds[0]["T_C"] else "heater"
+                )
                 rec["T_out_C"] = p0["temperature_C"]
                 rec["P_out_bara"] = p0["pressure_bara"]
                 rec["ref"]["unisim_duty_kW"] = pr.get("duty_kW")

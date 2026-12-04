@@ -45,9 +45,9 @@ NeqSim's mechanical design and `EquipmentList` (`VesselSizeBasis.SIZED`).
 
 | Quantity | NeqSim / datasheet, median |
 | --- | --- |
-| Vertical scrubber T/T (TR1965 build-up) | 0.94 |
+| Vertical scrubber T/T (TR1965 build-up) | 0.93 |
 | Vessel ID from one case | 0.81 (envelope and margins in datasheets) |
-| Exchanger area without utility specification | 0.47 |
+| Exchanger area without utility specification | 0.43 |
 | Design pressure from case MOP | 0.71 (system design pressure governs datasheets) |
 
 ## Pitfalls

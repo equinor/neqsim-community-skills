@@ -81,6 +81,15 @@ skills:
     tags: [pvt, composition, validation, quality]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-hmb-equipment-bridge
+    version: "1.0.0"
+    description: "Early-phase equipment sizing from a process-simulator heat and mass balance: turn a UniSim/HYSYS extraction (or an equipment-summary table) into one NeqSim unit per equipment item, run EquipmentList in SIZED mode with NORSOK P-002 design pressure and a design flow factor, and check NeqSim power/duty against the simulator. USE WHEN: concept, DG1-DG2 or FEED-screening sizing, MEL, weights and cost from an existing H&MB without datasheets."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-hmb-equipment-bridge/SKILL.md"
+    tags: [process, equipment-list, sizing, mel, unisim, hmb, early-phase]
+    min_neqsim_version: "3.31.0"
+
   - name: neqsim-forward-separator-train
     version: "0.1.0"
     description: "Run one fluid (E300 or composition) through a forward-only, no-recycle separator train (HP, MP, LP, stock tank) like PVTsim/ECL300 and return GOR, Bo, STO API and gas per stage; also fit ONE shared stage P/T set to reservoir-simulation oil and gas rates over many fluids. USE WHEN: 'kjør dette for et gitt fluid', surface GOR/Bo/STO for an E300 fluid, or fitting the pseudo-process P/T per tank/scrubber of a reservoir simulation."

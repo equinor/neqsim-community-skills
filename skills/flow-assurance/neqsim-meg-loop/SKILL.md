@@ -104,11 +104,49 @@ print(report.to_markdown())
 
 `examples/gas_tieback_meg_loop.py` runs a full case in about 25 s.
 
+### Salt sensitivity with NeqSim 3.30
+
+The loop model adds formation water as pure water: its TDS input affects the
+salt balance, not the hydrate calculation or the MEG injection rate. Where
+the brine composition and an appropriate fluid model are available, calculate
+a separate salt sensitivity. NeqSim 3.30.0 adds Pitzer MEG/NaCl parameters;
+the following illustrative single-point calculation is not a loop design:
+
+```python
+from neqsim import jneqsim
+
+fluid = jneqsim.thermo.system.SystemPitzer(285.0, 100.0)  # K, bara
+fluid.addComponent("methane", 86.0)
+fluid.addComponent("ethane", 7.0)
+fluid.addComponent("propane", 3.0)
+fluid.addComponent("water", 1.0 / 0.01801528)  # one kg water
+fluid.addComponent("MEG", 0.3 / 0.7 / 0.06207)  # 30 wt% on MEG-water basis
+fluid.addComponent("Na+", 0.05 / 0.95 / 0.05844)  # 5 wt% on NaCl-water basis
+fluid.addComponent("Cl-", 0.05 / 0.95 / 0.05844)
+fluid.setMixingRule("classic")
+fluid.setMultiPhaseCheck(True)
+jneqsim.thermodynamicoperations.ThermodynamicOperations(
+    fluid
+).hydrateFormationTemperature()
+print(fluid.getTemperature("C"))  # approximately 6.58 C
+```
+
+The two weight percentages above use separate water-based denominators, not
+the total ternary mixture. Use a consistent measured composition when
+comparing models. Pitzer's MEG hydrate calculation rejects MEG above
+17.6 mol/kg water, MEG with cations other than Na+, and MEG with methanol.
+With nitrogen, its fitted gas reference also limits the hydrate search to
+278.12 K and above. Model-to-model agreement is not validation against hydrate
+measurements; select and qualify the model for the actual fluid and range.
+This separate calculation does not feed back into `assess_meg_loop`.
+
 ## Validation Checklist
 
 - [ ] The design point is the coldest point at the highest pressure it can
       see (shut-in, settle-out, restart), not normal operation.
 - [ ] Water includes condensed water and the formation-water forecast.
+- [ ] Salt sensitivity is assessed separately when it could affect the design;
+      the loop model does not include salt in hydrate equilibrium.
 - [ ] Rich MEG is within a few wt % of Hammerschmidt below about 50 wt %;
       larger gaps were understood.
 - [ ] The salt limit and slipstream come from the project basis.
@@ -128,7 +166,8 @@ print(report.to_markdown())
 ## Limitations
 
 - Thermodynamic hydrate equilibrium only; no kinetics, no salt effect on
-  the hydrate curve (conservative), no hydrate plug risk analysis.
+  the hydrate curve, no hydrate plug risk analysis. Quantify the salt effect
+  separately rather than assuming it is conservative for every case.
 - Salt balance assumes all salts stay dissolved and the reclaimer removes
   all salt in its feed; divalent-ion scaling and pH stabilisation are not
   modelled.
@@ -150,6 +189,8 @@ print(report.to_markdown())
 
 - Hammerschmidt, E.G. (1934). Formation of gas hydrates in natural gas
   transmission lines. Ind. Eng. Chem. 26, 851-855.
+- NeqSim 3.30.0 Pitzer hydrate model and MEG limitations:
+  https://github.com/equinor/neqsim/blob/v3.30.0/docs/thermo/pitzer_hydrate_equilibrium.md
 - Sloan, E.D., Koh, C.A. (2008). Clathrate Hydrates of Natural Gases, 3rd ed.
 - NORSOK P-002 Process system design.
 - NeqSim repository: https://github.com/equinor/neqsim

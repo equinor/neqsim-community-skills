@@ -87,4 +87,6 @@ salt balance and the bubble-point reboiler temperature.
 ## Limits
 
 Screening only. Hydrate equilibrium without salt correction, idealised
-reclaimer, enthalpy-balance regenerator. See `SKILL.md`.
+reclaimer, enthalpy-balance regenerator. `SKILL.md` describes a separate
+NeqSim 3.30 Pitzer MEG/NaCl sensitivity and its limitations; this sensitivity
+does not change the loop model's injection rate.

@@ -26,8 +26,8 @@ erosion model.
 - Building agent or notebook scaffolding before validated erosion calculations.
 
 Do not use this skill for design, fitness-for-service, integrity, or sand-rate
-allowable decisions. Use the validated NeqSim `ErosionPredictionCalculator`
-(DNV RP O501) and qualified engineering review for those.
+allowable decisions. Use the NeqSim `DnvO501ErosionModel` (DNV RP O501 component models,
+core skill `neqsim-sand-management`) and qualified engineering review for those.
 
 ## Inputs
 
@@ -106,7 +106,7 @@ print(result.erosion_warning)
 - [ ] The sand rate reflects a realistic or conservative solids production estimate.
 - [ ] The corrosion allowance is consistent with the line specification.
 - [ ] The material factor reflects the actual pipe material.
-- [ ] Screening results are confirmed with the NeqSim `ErosionPredictionCalculator`.
+- [ ] Screening results are confirmed with the NeqSim `DnvO501ErosionModel`.
 - [ ] A qualified engineer reviews any integrity or sand-allowable conclusion.
 
 ## Common Mistakes
@@ -131,9 +131,12 @@ print(result.erosion_warning)
 This educational screening corresponds to validated, rigorous functionality in the
 NeqSim Java library that a qualified engineer should use for design-grade work:
 
-- `neqsim.pvtsimulation.flowassurance.ErosionPredictionCalculator` — validated
-  API RP 14E and DNV RP O501 erosion model with sand rate, erosion rate,
-  cumulative erosion, remaining wall thickness, and risk level.
+- `neqsim.process.sandmanagement.DnvO501ErosionModel` — DNV-RP-O501 component erosion models
+  (bend, blinded tee, weld, reducer, probe, flexible pipe, choke gallery), tolerable sand rate,
+  class of erosive service; with `SandTransportCalculator` and `AcousticSandDetector` (core skill
+  `neqsim-sand-management`).
+- `neqsim.pvtsimulation.flowassurance.ErosionPredictionCalculator` — simplified API RP 14E
+  velocity check and sand-erosion screening correlation with remaining wall thickness and risk level.
 - `neqsim.process.equipment.pipeline.PipeBeggsAndBrills` — rigorous multiphase
   pressure drop and velocity profile to source the erosional velocity inputs.
 

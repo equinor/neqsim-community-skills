@@ -67,5 +67,6 @@ target-version = "py311"
 minversion = "8.0"
 addopts = "-q --import-mode=importlib"
 testpaths = ["skills"]
+markers = ["ci: offline, CI-safe tests"]
 # Per-skill src directories are added to sys.path by the root conftest.py,
 # which auto-discovers every skills/<category>/<skill>/src folder.

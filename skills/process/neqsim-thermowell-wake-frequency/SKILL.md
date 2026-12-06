@@ -31,6 +31,9 @@ Vortex shedding behind a thermowell has the frequency fs = St V / D (St about 0.
 - natural frequency, wake frequency, ratio, velocity at the 0.4 limit, margin in percent velocity, status (`ok`, `watch`, `near limit`, `exceeds`).
 - `ratio_after_change`, `lowest_pressure_barg`, `allowed_flow_factor` for a pressure or rate change from a known ratio today.
 
+For status classification, a ratio within `1e-12` relative tolerance below the
+limit is treated as `exceeds` to avoid a non-conservative rounding result.
+
 ## Python Usage Pattern
 
 ```python

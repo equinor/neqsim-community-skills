@@ -1,9 +1,9 @@
 ---
 name: neqsim-pid-pdf-to-dexpi
 calculation_basis: "hybrid"
-version: "1.1.0"
+version: "1.1.1"
 description: "P&ID PDF to NeqSim: extracts equipment, nozzles, connectors, pipe runs, valves with normal position, fittings and instruments; stitches sheets; reads scans best-effort; writes DEXPI, simulates and redraws the P&ID, with revision marks after reviewer corrections. Builds a safeguard register and runs trip tests, blowdown/flare and a HAZOP draft. USE WHEN: a P&ID exists only as PDF and must become DEXPI, a simulation, a safety study or a corrected drawing."
-last_verified: "2026-11-23"
+last_verified: "2026-12-06"
 requires:
   python_packages: [pymupdf, jpype1]
   java_packages: [neqsim]

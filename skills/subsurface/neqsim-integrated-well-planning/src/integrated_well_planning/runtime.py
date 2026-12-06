@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import sys
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,6 +50,71 @@ CORE_CLASSES = {
 }
 
 _STATE: dict[str, object] = {"status": None}
+PROBE_CLASS = "neqsim.thermo.system.SystemSrkEos"
+_PROBE_ENTRY = PROBE_CLASS.replace(".", "/") + ".class"
+
+
+def loaded_neqsim_source(jpype_module) -> Path | None:
+    """Return the JAR or class folder the running JVM loaded NeqSim from, or None if unknown."""
+    cls = jpype_module.JClass(PROBE_CLASS).class_
+    paths = jpype_module.JClass("java.nio.file.Paths")
+    domain = cls.getProtectionDomain()
+    source = domain.getCodeSource() if domain is not None else None
+    location = source.getLocation() if source is not None else None
+    if location is not None and str(location.getProtocol()) == "file":
+        return Path(str(paths.get(location.toURI()))).resolve()
+    # JPype's dynamic loader (used by the pip wheel) exposes no code-source location.
+    resource = cls.getResource("/" + _PROBE_ENTRY)
+    if resource is not None and str(resource.getProtocol()) == "jar":
+        jar = resource.openConnection().getJarFileURL()
+        if str(jar.getProtocol()) == "file":
+            return Path(str(paths.get(jar.toURI()))).resolve()
+    if resource is not None and str(resource.getProtocol()) == "file":
+        url = str(resource.toString())
+        if url.endswith("/" + _PROBE_ENTRY):
+            root = jpype_module.JClass("java.net.URI")(url[: -len(_PROBE_ENTRY) - 1])
+            return Path(str(paths.get(root))).resolve()
+    return None
+
+
+def _neqsim_provider(classpath: list[str]) -> Path | None:
+    """Return the first classpath entry (folder or JAR) that contains NeqSim classes."""
+    for entry in classpath:
+        path = Path(entry)
+        if path.is_dir() and (path / _PROBE_ENTRY).is_file():
+            return path.resolve()
+        if path.suffix.lower() == ".jar" and path.is_file():
+            try:
+                with zipfile.ZipFile(path) as archive:
+                    archive.getinfo(_PROBE_ENTRY)
+            except (KeyError, zipfile.BadZipFile):
+                continue
+            return path.resolve()
+    return None
+
+
+def _source_mismatch(jpype_module, requested: Path | None) -> tuple[str, str]:
+    """Return (loaded source, mismatch reason); the reason is empty when they agree."""
+    try:
+        loaded = loaded_neqsim_source(jpype_module)
+    except Exception:  # noqa: BLE001 - probe class absent from the running JVM
+        loaded = None
+    if requested is None:
+        return (str(loaded) if loaded else ""), ""
+    try:
+        same = loaded is not None and loaded.samefile(requested)
+    except OSError:
+        same = False
+    if same:
+        return str(loaded), ""
+    return (
+        str(loaded) if loaded else "",
+        (
+            f"the running JVM loaded NeqSim from {loaded or 'an unknown source'}, not the "
+            f"requested {requested}; results could not be attributed to the requested "
+            "version. Restart Python before any `import neqsim`."
+        ),
+    )
 
 
 @dataclass
@@ -58,6 +124,7 @@ class RuntimeStatus:
     jvm_started: bool = False
     reason: str = ""
     classpath: list[str] = field(default_factory=list)
+    loaded_source: str = ""
     wellplanning: dict[str, bool] = field(default_factory=dict)
     core: dict[str, bool] = field(default_factory=dict)
 
@@ -76,6 +143,7 @@ class RuntimeStatus:
             "jvm_started": self.jvm_started,
             "reason": self.reason,
             "classpath": self.classpath,
+            "loaded_source": self.loaded_source,
             "wellplanning": self.wellplanning,
             "core": self.core,
             "wellplanning_available": self.wellplanning_available,
@@ -223,10 +291,22 @@ def ensure_runtime(start: bool = True) -> RuntimeStatus:
                 _STATE["status"] = st
                 return st
         used = classpath
+        requested = _neqsim_provider(classpath)
     else:
         used = []
+        # A JVM started elsewhere is only checked against an explicit request.
+        explicit = os.environ.get("IWP_NEQSIM_CLASSPATH") or os.environ.get(
+            "NEQSIM_JAR"
+        )
+        requested = _neqsim_provider(resolve_classpath()) if explicit else None
+    loaded, mismatch = _source_mismatch(jpype, requested)
+    if mismatch:
+        st = RuntimeStatus(reason=mismatch, classpath=used, loaded_source=loaded)
+        _STATE["status"] = st
+        return st
     st = _probe(jpype.JClass)
     st.classpath = used
+    st.loaded_source = loaded
     if not st.wellplanning_available:
         missing = [k for k, v in st.wellplanning.items() if not v]
         st.reason = "wellplanning classes missing: {} (NeqSim build older than the well-planning physics)".format(

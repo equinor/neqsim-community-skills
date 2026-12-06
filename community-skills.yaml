@@ -56,7 +56,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pid-pdf-to-dexpi
-    version: "1.1.0"
+    version: "1.1.1"
     description: "P&ID PDF to NeqSim: extracts equipment, nozzles, connectors, pipe runs, valves with normal position, fittings and instruments; stitches sheets; reads scans best-effort; writes DEXPI, simulates and redraws the P&ID, with revision marks after reviewer corrections. Builds a safeguard register and runs trip tests, blowdown/flare and a HAZOP draft. USE WHEN: a P&ID exists only as PDF and must become DEXPI, a simulation, a safety study or a corrected drawing."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -306,7 +306,7 @@ skills:
     tags: [wells, well-design, well-plan, casing, kick-tolerance, torque-drag, offset-wells, time-cost, report, screening]
     min_neqsim_version: "3.7.0"
   - name: neqsim-integrated-well-planning
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Integrated well planning for oil, gas-condensate, water- and gas-injection wells (onshore, platform, subsea): provenance-tracked basis, NeqSim reservoir-well-facility chain (IPR, drift-flux VLP, injectivity, hydrate, annulus pressure, tubing movement), operating envelopes, barrier schematics, alternatives, A3 drawings, hand-off schemas, report and capability ledger. USE WHEN: a well must be sized, compared or documented from reservoir, fluid, host and completion data."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

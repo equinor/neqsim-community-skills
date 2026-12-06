@@ -23,16 +23,63 @@ NS = "http://sandbox.dexpi.org/xml"
 _Q = f"{{{NS}}}"
 
 
+PROBE_CLASS = "neqsim.thermo.system.SystemSrkEos"
+
+
+def loaded_neqsim_source(jpype_module) -> Path | None:
+    """Return the JAR or class folder the running JVM loaded NeqSim from, or None if unknown."""
+    cls = jpype_module.JClass(PROBE_CLASS).class_
+    paths = jpype_module.JClass("java.nio.file.Paths")
+    domain = cls.getProtectionDomain()
+    source = domain.getCodeSource() if domain is not None else None
+    location = source.getLocation() if source is not None else None
+    if location is not None and str(location.getProtocol()) == "file":
+        return Path(str(paths.get(location.toURI()))).resolve()
+    # JPype's dynamic loader (used by the pip wheel) exposes no code-source location.
+    resource = cls.getResource("/" + PROBE_CLASS.replace(".", "/") + ".class")
+    if resource is not None and str(resource.getProtocol()) == "jar":
+        jar = resource.openConnection().getJarFileURL()
+        if str(jar.getProtocol()) == "file":
+            return Path(str(paths.get(jar.toURI()))).resolve()
+    return None
+
+
+def verify_requested_jar(jpype_module, requested: str | Path) -> Path:
+    """Fail when the running JVM loaded NeqSim from another JAR than ``requested``.
+
+    Raises:
+        RuntimeError: naming both locations, before any calculation runs.
+    """
+    loaded = loaded_neqsim_source(jpype_module)
+    try:
+        same = loaded is not None and loaded.samefile(requested)
+    except OSError:
+        same = False
+    if not same:
+        raise RuntimeError(
+            f"The running JVM loaded NeqSim from {loaded or 'an unknown source'}, not the requested "
+            f"{Path(requested).resolve()}; results could not be attributed to the requested "
+            "version. A JVM cannot unload classes: restart Python before any `import neqsim`."
+        )
+    return loaded
+
+
 def start_jvm(jar: str | Path | None = None):
-    """Starts the JVM with the given NeqSim jar (or NEQSIM_JAR) and returns ``jpype.JClass``."""
+    """Starts the JVM with the given NeqSim jar (or NEQSIM_JAR) and returns ``jpype.JClass``.
+
+    A requested jar is verified against the classes the JVM actually loaded, also when the
+    JVM was already running.
+    """
     import jpype
 
+    jar = jar or os.environ.get("NEQSIM_JAR")
     if not jpype.isJVMStarted():
-        jar = jar or os.environ.get("NEQSIM_JAR")
         if jar:
             jpype.startJVM(classpath=[str(jar)])
         else:
             import neqsim  # noqa: F401  # the Python package starts the JVM with its bundled jar
+    if jar:
+        verify_requested_jar(jpype, jar)
     try:
         jpype.JClass("neqsim.process.processmodel.dexpi.PidDrawingRecordsDexpiWriter")
     except Exception as exc:  # pragma: no cover - depends on installed jar

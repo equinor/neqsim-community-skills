@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-pytest.importorskip("jneqsim")
+pytest.importorskip("neqsim")
 
 from reservoir_history_match import (
     DepletionPath,

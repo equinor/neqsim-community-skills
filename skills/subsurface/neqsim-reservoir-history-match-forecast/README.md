@@ -9,5 +9,5 @@ pip install -e .[test]
 pytest
 ```
 
-The package imports without a JVM; fluid calculations need `jneqsim`. See `SKILL.md` for the
+The package imports without a JVM; fluid calculations need `neqsim`. See `SKILL.md` for the
 workflow and `examples/two_tank_field.py` for a runnable multi-tank example.

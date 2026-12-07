@@ -1,7 +1,7 @@
 ---
 name: neqsim-riser-well-assignment
 calculation_basis: "screening"
-version: "1.0.1"
+version: "1.1.0"
 description: "Mixed-integer optimisation of which well connects to which riser and manifold: splitter risers (several wells per riser), LP-only and HP-only risers, temperature-limited injection risers, riser reach versus well slot, shared manifold and facility limits, and ROV swap cost, shut-in loss and swap budget over multi-year periods. USE WHEN: planning or reviewing a riser plan, a riser swap campaign or well-riser pairing on a floating host."
 last_verified: "2026-12-04"
 requires:
@@ -143,6 +143,11 @@ Command line: `python -m riser_well_assignment problem.json --pareto --lock-mani
 - Each reported swap has a payback: gain over the as-is case exceeds its cost and shut-in loss.
 - Manifold pressures behind the HP and LP rate tables match the topside model.
 - Re-simulate the chosen plan in the network or topside model before it goes to the subsea team.
+- Every constraint, limit and planned operation in the report has a source row in the constraint register with the
+  document identity and the location in it (document or action identifier, attachment name, revision or date, table,
+  item, page or sheet), how it was read (text, table, screenshot, digitised colours) and whether it is verified. Never
+  cite only an item number or "the matrix": name the document and where in it the value stands, and add the reference
+  to the register when someone asks where a value comes from.
 
 ## Establishing the As-Is Assignment from Plant Data
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neqsim-skill-riser-well-assignment"
-version = "1.0.0"
+version = "1.1.0"
 description = "Mixed-integer optimisation of well-to-riser pairing, manifold line-up and ROV swap campaigns."
 readme = "README.md"
 requires-python = ">=3.11"

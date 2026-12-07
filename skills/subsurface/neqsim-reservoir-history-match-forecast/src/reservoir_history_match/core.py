@@ -18,7 +18,12 @@ STD_P_BARA = 1.01325
 
 
 def _neqsim():
-    from jneqsim import neqsim  # imported lazily so the package imports without a JVM
+    # Imported lazily so the package imports without a JVM. The `neqsim` package needs
+    # JPype 1.8.1+; the separate `jneqsim` package (JPype < 1.8) is only a fallback.
+    try:
+        from neqsim import jneqsim as neqsim
+    except ImportError:
+        from jneqsim import neqsim
 
     return neqsim
 

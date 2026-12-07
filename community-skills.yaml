@@ -315,7 +315,7 @@ skills:
     tags: [wells, well-design, well-plan, casing, kick-tolerance, torque-drag, offset-wells, time-cost, report, screening]
     min_neqsim_version: "3.7.0"
   - name: neqsim-integrated-well-planning
-    version: "1.0.1"
+    version: "1.0.2"
     description: "Integrated well planning for oil, gas-condensate, water- and gas-injection wells (onshore, platform, subsea): provenance-tracked basis, NeqSim reservoir-well-facility chain (IPR, drift-flux VLP, injectivity, hydrate, annulus pressure, tubing movement), operating envelopes, barrier schematics, alternatives, A3 drawings, hand-off schemas, report and capability ledger. USE WHEN: a well must be sized, compared or documented from reservoir, fluid, host and completion data."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -1207,7 +1207,7 @@ skills:
     tags: [subsurface, wells, injectivity, productivity, relative-permeability, opm-flow, reservoir-simulation, black-oil, pyscal, resdata]
     min_neqsim_version: "3.7.0"
   - name: neqsim-reservoir-history-match-forecast
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Compositional material-balance model of a gas-condensate field with several formations, compartments and wells: history match to rates, pressure and condensate yield, produced composition versus depletion, forecast under wellhead-pressure limits, and wellstreams for process models. USE WHEN: a multi-formation or multi-well gas field must be matched and forecast, composition change is needed, or a process model needs reservoir-driven feeds."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

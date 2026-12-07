@@ -10,6 +10,15 @@ last_updated: "2026-11-22"
 trust: community
 
 skills:
+  - name: neqsim-plugin-status
+    version: "0.1.0"
+    description: "Report installed and GitHub NeqSim plugin versions alongside common setup settings, without disclosing secrets. USE WHEN: a user asks which NeqSim plugins are installed, whether they are current, or for a concise plugin and settings status."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/devtools/neqsim-plugin-status/SKILL.md"
+    tags: [devtools, plugins, versions, settings, privacy]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-skill-maintenance
     version: "0.1.0"
     description: "Maintain one skill at a time across the NeqSim plugin ecosystem, checking upstream dependencies, repository gates and plugin delivery. USE WHEN: updating an existing skill or its dependencies and preparing a focused pull request."

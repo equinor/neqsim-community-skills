@@ -1379,3 +1379,21 @@ skills:
     path: "skills/safety/neqsim-flare-helideck-dispersion/SKILL.md"
     tags: [safety, dispersion, flare, vent, helideck, flight-path, air-intake, muster-area, escape-route, receptor, facility, unignited-gas, lfl, psv, api520, screening, sensitivity, reporting]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-anp-natural-gas-specification
+    version: "0.1.0"
+    description: "Screen natural gas against the Brazilian ANP gas specification (RANP 16/2008 annex, revised by RANP 982/2025) per region: Wobbe, calorific value, composition, inerts, CO2, O2, H2S, sulfur, water and hydrocarbon dew point, mercury. USE WHEN: asked whether Brazilian export or sales gas is off-spec, what ANP requires, which parameter fails by how much, which process lever to test, or how to convert 15 C values to the ANP 20 C basis."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-anp-natural-gas-specification/SKILL.md"
+    tags: [process, gas-quality, specification, anp, brazil, off-spec, wobbe, dew-point]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-anp-regulatory-framework
+    version: "0.1.0"
+    description: "Map of the Brazilian ANP rules and regulations that govern oil and gas operations, with a verified-versus-recalled flag on every instrument: natural-gas specification (RANP 16/2008 to 982/2025), gas law, measurement, flaring and venting, offshore operational safety, decommissioning, biomethane, sanctions. USE WHEN: an agent must name, cite or apply an ANP regulation, decide which ANP rule governs a topic, or check the status of an ANP act before an engineering or compliance statement."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-anp-regulatory-framework/SKILL.md"
+    tags: [regulation, anp, brazil, compliance, gas-quality, flaring, measurement, offshore-safety]
+    min_neqsim_version: "3.7.0"

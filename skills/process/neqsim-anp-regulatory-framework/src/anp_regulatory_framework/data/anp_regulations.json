@@ -1,0 +1,201 @@
+{
+  "schema": "anp_regulatory_framework.data.v1",
+  "regulator": "ANP - Agencia Nacional do Petroleo, Gas Natural e Biocombustiveis",
+  "verification_levels": {
+    "verified": "Instrument number, title and the stated role were read in a primary or consolidated source on 2026-12-07 (see source).",
+    "recalled_verify": "Listed from general knowledge only. Confirm the number, current status and any revision at the official sources before citing or applying it."
+  },
+  "official_sources": [
+    {"name": "ANP legislation portal", "url": "https://www.gov.br/anp/pt-br/acesso-a-informacao/legislacao"},
+    {"name": "Diario Oficial da Uniao (DOU)", "url": "https://www.in.gov.br"},
+    {"name": "ANP regulatory acts index (Atos Oficiais)", "url": "https://atosoficiais.com.br/anp"},
+    {"name": "Consolidated federal norms (Normas Brasil)", "url": "https://www.normasbrasil.com.br"}
+  ],
+  "topics": {
+    "gas_quality": "Natural-gas specification, quality control, certificates",
+    "gas_market": "Gas law, transport, access and commercialisation",
+    "measurement": "Fiscal and allocation measurement of oil and gas",
+    "flaring_venting": "Flaring, venting and losses of gas",
+    "offshore_safety": "Operational safety management of offshore installations",
+    "decommissioning": "Decommissioning of production installations",
+    "biomethane": "Biomethane specification and quality",
+    "sanctions": "Administrative sanctions and penalties",
+    "general": "Enabling law and regulator mandate"
+  },
+  "instruments": [
+    {
+      "id": "lei-9478-1997",
+      "type": "Lei",
+      "number": "9.478",
+      "date": "1997-08-06",
+      "title": "Lei do Petroleo (Petroleum Law); creates ANP and gives it the power to set product specifications (art. 8, items I and XVIII)",
+      "topics": ["general", "gas_quality"],
+      "verification": "verified",
+      "source": "cited in the preamble of Resolucao ANP 16/2008 (normasbrasil.com.br)"
+    },
+    {
+      "id": "lei-9847-1999",
+      "type": "Lei",
+      "number": "9.847",
+      "date": "1999-10-26",
+      "title": "Supervision of fuel activities and administrative sanctions applied by ANP",
+      "topics": ["sanctions"],
+      "verification": "verified",
+      "source": "cited in art. 13 of Resolucao ANP 16/2008"
+    },
+    {
+      "id": "decreto-2953-1999",
+      "type": "Decreto",
+      "number": "2.953",
+      "date": "1999-01-28",
+      "title": "Procedure for applying administrative penalties",
+      "topics": ["sanctions"],
+      "verification": "verified",
+      "source": "cited in art. 13 of Resolucao ANP 16/2008"
+    },
+    {
+      "id": "cnpe-res-4-2006",
+      "type": "Resolucao CNPE",
+      "number": "4",
+      "date": "2006-11-21",
+      "title": "National Energy Policy Council guidelines for LNG imports (not an ANP act)",
+      "topics": ["gas_market", "gas_quality"],
+      "verification": "verified",
+      "source": "cited in the recitals of Resolucao ANP 16/2008"
+    },
+    {
+      "id": "portaria-anp-104-2002",
+      "type": "Portaria ANP",
+      "number": "104",
+      "date": "2002-07-08",
+      "title": "Former natural-gas specification, revoked by Resolucao ANP 16/2008",
+      "topics": ["gas_quality"],
+      "status": "revoked",
+      "verification": "verified",
+      "source": "art. 15 of Resolucao ANP 16/2008"
+    },
+    {
+      "id": "ranp-16-2008",
+      "type": "Resolucao ANP",
+      "number": "16",
+      "date": "2008-06-17",
+      "title": "Natural-gas specification (Regulamento Tecnico ANP 2/2008) and quality-control duties of shippers, transporters and distributors",
+      "topics": ["gas_quality"],
+      "status": "revised by 982/2025",
+      "verification": "verified",
+      "source": "https://www.normasbrasil.com.br/norma/resolucao-16-2008_108978.html"
+    },
+    {
+      "id": "ranp-7-2010",
+      "type": "Resolucao ANP",
+      "number": "7",
+      "date": "2010-04-16",
+      "title": "Amends RANP 16/2008 (Urucu gas footnote and North methane-number cell)",
+      "topics": ["gas_quality"],
+      "verification": "verified",
+      "source": "cited in the consolidated RANP 16/2008"
+    },
+    {
+      "id": "ranp-8-2015",
+      "type": "Resolucao ANP",
+      "number": "8",
+      "date": "2015-01-30",
+      "title": "Amends RANP 16/2008 (vehicular natural gas definition, scope of art. 4)",
+      "topics": ["gas_quality"],
+      "verification": "verified",
+      "source": "cited in the consolidated RANP 16/2008"
+    },
+    {
+      "id": "ranp-828-2020",
+      "type": "Resolucao ANP",
+      "number": "828",
+      "date": "2020-09-01",
+      "title": "Amends RANP 16/2008 (quality certificate and conformity bulletin obligations, arts. 5 and 6)",
+      "topics": ["gas_quality"],
+      "verification": "verified",
+      "source": "cited in the consolidated RANP 16/2008"
+    },
+    {
+      "id": "ranp-982-2025",
+      "type": "Resolucao ANP",
+      "number": "982",
+      "date": "2025-05-21",
+      "title": "Current natural-gas specification and quality-control obligations (revises RANP 16/2008): daily on-line sampling, mandatory mercury analysis for domestic gas, North oxygen limit aligned to other regions, special-specification sales to industrial and power consumers, authorisations for different hydrocarbon limits",
+      "topics": ["gas_quality"],
+      "status": "in force (published DOU 2025-05-22)",
+      "verification": "verified",
+      "source": "ANP news item 2025-05-15 (updated 2026-10-26) naming RANP 982/2025; the full annex text was not retrievable"
+    },
+    {
+      "id": "ranp-consulta-audiencia-4-2024",
+      "type": "Consulta e Audiencia Publica ANP",
+      "number": "4",
+      "date": "2024",
+      "title": "Public consultation and hearing on the revision of the natural-gas specification",
+      "topics": ["gas_quality"],
+      "verification": "verified",
+      "source": "linked from the ANP news item of 2025-05-15"
+    },
+    {
+      "id": "lei-14134-2021",
+      "type": "Lei",
+      "number": "14.134",
+      "date": "2021-04-08",
+      "title": "Nova Lei do Gas: framework for exploration, transport, storage, commercialisation and open access in the natural-gas sector (regulated by Decreto 10.712/2021)",
+      "topics": ["gas_market"],
+      "verification": "recalled_verify"
+    },
+    {
+      "id": "portaria-anp-249-2000",
+      "type": "Portaria ANP",
+      "number": "249",
+      "date": "2000-11-01",
+      "title": "Technical regulation on flaring and losses of oil and natural gas (limits and reporting of flared gas)",
+      "topics": ["flaring_venting"],
+      "verification": "recalled_verify"
+    },
+    {
+      "id": "resolucao-conjunta-anp-inmetro-1-2013",
+      "type": "Resolucao Conjunta ANP/INMETRO",
+      "number": "1",
+      "date": "2013-06-10",
+      "title": "Technical regulation for measurement of oil and natural gas (fiscal and allocation measurement systems)",
+      "topics": ["measurement"],
+      "verification": "recalled_verify"
+    },
+    {
+      "id": "ranp-43-2007",
+      "type": "Resolucao ANP",
+      "number": "43",
+      "date": "2007-12-06",
+      "title": "Operational safety management system (SGSO) for offshore exploration and production installations; check whether a later resolution has replaced it",
+      "topics": ["offshore_safety"],
+      "verification": "recalled_verify"
+    },
+    {
+      "id": "ranp-817-2020",
+      "type": "Resolucao ANP",
+      "number": "817",
+      "date": "2020-04-24",
+      "title": "Decommissioning of oil and gas production installations; check the current text",
+      "topics": ["decommissioning"],
+      "verification": "recalled_verify"
+    },
+    {
+      "id": "ranp-886-2022",
+      "type": "Resolucao ANP",
+      "number": "886",
+      "date": "2022",
+      "title": "Biomethane specification and quality control; check the current text",
+      "topics": ["biomethane", "gas_quality"],
+      "verification": "recalled_verify"
+    }
+  ],
+  "agent_rules": [
+    "State the verification level of every instrument you cite; never quote a numeric limit from a recalled_verify instrument.",
+    "Prefer the instrument in force: check 'status' and look for a later resolution that revises or revokes it.",
+    "ANP regulates the technical and commercial rules; environmental limits belong to the environmental authority (IBAMA / state agencies) and tax or royalty rules to other bodies.",
+    "Fetch the primary text (DOU or ANP portal) before an engineering or compliance conclusion; consolidated mirrors can lag amendments.",
+    "Route natural-gas quality screening to neqsim-anp-natural-gas-specification."
+  ]
+}

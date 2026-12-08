@@ -65,6 +65,12 @@ uv run pre-commit run
 uv run pytest
 ```
 
+For VS Code, select the repository's `.venv` with **Python: Select Interpreter**
+after `uv sync --locked`. The workspace enables pytest; use **Test: Refresh
+Tests** and the Testing view to run all tests or individual tests. Discovery
+uses the root pytest configuration and includes the tests under `skills/`,
+including repository-wide checks in that directory.
+
 Pre-commit runs Ruff lint checks and Black formatting on staged Python files,
 alongside the skill metadata checks. Fix Ruff findings before committing; do not
 disable rules or add blanket suppressions to make checks pass. Black remains the

@@ -3,7 +3,7 @@ name: neqsim-subsea-equipment-placement
 calculation_basis: "screening"
 version: "1.0.0"
 description: "Constraint-based siting of subsea equipment and routes (drill centres, templates, manifolds, PLETs, tie-ins): screens and ranks sites against clearances, existing lines and crossings, exclusion zones, seabed slope, fishing exposure and well reach, and checks the route. USE WHEN: a tie-back or SURF study must decide where equipment goes, or defend a placement against map data, standards and installation constraints."
-last_verified: "2026-11-24"
+last_verified: "2026-12-10"
 requires:
   python_packages: []
   java_packages: []
@@ -61,6 +61,28 @@ Limit keys: `zone_clearance_m`, `structure_clearance_m`, `line_clearance_m`, `ma
 6. **Screen the route** from each finalist to its tie-in (`screen_route`): crossings (each crossing needs a design, and installation near existing lines needs a risk assessment), parallel runs, zone entry, slope, and straight lengths at both ends. A pipeline or umbilical end should have a straight section before the structure (see DNV-ST-F101 3.3.6.4); how long is a project limit.
 7. **Cross-check against the siting considerations** below and record each as `OK`, `ACTION` or `GAP`.
 8. **Hand off** the chosen coordinates, the check tables and the open gaps; the layout is not final until the survey, geotechnical and installation work confirm it.
+
+### Coupled well/template candidate contract
+
+When siting changes well reach, template/slot assignment, tie-in route or host back-pressure, use a stable
+`candidate_id` for the whole candidate bundle: well target and heel/toe, trajectory, template/slot, site, route and
+host option. Bind that bundle to one evidence-basis ID/hash and source hashes, and record each input's origin
+(measured, supplied, interpreted, assumed or unavailable); do not rebuild candidate inputs from a prose summary.
+Record horizontal CRS or local origin, vertical datum, and MD/TVD references. If the mapping from a
+local frame to a project CRS or the survey is absent, continue only as a local-frame screen; exact coordinates and
+clearances stay `NEEDS_REVIEW`.
+
+The placement ranking is a geometric screen, not an optimum. Before quantitative comparison, reproduce the frozen
+baseline with its exact fluid, reservoir basis, schedule, network and host constraints. Then evaluate finalists in
+isolated candidate workspaces with `neqsim-reservoir-surface-coupling`, carrying the candidate and basis identities in
+the run ledger. Preserve failed runs and corrective actions, but exclude failed or non-converged results from ranking.
+Iterate finalist hydraulics and host process-capacity constraints before claiming an optimum. Compare supplied
+low/base/high cases and alternate placement weights where in scope; do not launch a formal uncertainty study unless
+requested. The coupling implementation and limits are documented in `neqsim-reservoir-surface-coupling`; this skill
+does not add reservoir or network calculation methods.
+
+Track execution, numerical QC, evidence origin and human approval independently; actual run output is required for a
+forecast-completion claim, and neither successful execution nor QC is approval.
 
 ### Siting considerations (checklist)
 
@@ -173,8 +195,8 @@ Screening geometry on straight segments in a local frame: no obstacle-avoiding r
 
 ## Related NeqSim Functionality
 
-Skills: `neqsim-surf-field-layout-design`, `neqsim-subsea-layout-geometry`, `neqsim-seabed-protection-screening`, `neqsim-pipe-route-profile`, `neqsim-bathymetry-profile-screening`, `neqsim-field-layout-import`, `neqsim-subsea-slot-tee-reuse-inventory`, `neqsim-step-out-screening`, `neqsim-tie-in-pipeline-concept`, `neqsim-erd-reach-screening`, `neqsim-jurisdiction-regulatory-basis`, `neqsim-surf-design-study`, `neqsim-asset-scene`.
-Agents: `subsea-equipment-placement-agent` (coordinator), `surf-layout-design-agent`, `subsea-layout-screening-agent`, `subsea-infrastructure-capacity-agent`, `export-tie-in-concept-agent`.
+Skills: `neqsim-surf-field-layout-design`, `neqsim-subsea-layout-geometry`, `neqsim-seabed-protection-screening`, `neqsim-pipe-route-profile`, `neqsim-bathymetry-profile-screening`, `neqsim-field-layout-import`, `neqsim-subsea-slot-tee-reuse-inventory`, `neqsim-step-out-screening`, `neqsim-tie-in-pipeline-concept`, `neqsim-erd-reach-screening`, `neqsim-jurisdiction-regulatory-basis`, `neqsim-surf-design-study`, `neqsim-asset-scene`, `neqsim-reservoir-surface-coupling`.
+Agents: `subsea-equipment-placement-agent` (coordinator), `well-planning-engineer`, `reservoir-to-facility-screening-agent`, `surf-layout-design-agent`, `subsea-layout-screening-agent`, `subsea-infrastructure-capacity-agent`, `export-tie-in-concept-agent`.
 
 ## Human Review Requirements
 

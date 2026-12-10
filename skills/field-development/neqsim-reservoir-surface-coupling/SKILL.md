@@ -73,6 +73,32 @@ converged/reservoir_profile.json   the only profile downstream calculations use 
 7. **Cases.** Run the low/high reservoir cases under the converged constraints of the base case (or iterate them too)
    and publish them as `reservoir_profile_low.json` / `_high.json`.
 
+### Coupled well/template placement candidates
+
+For a placement study, run the same loop independently for each finalist under a candidate-specific root, for example
+`candidates/<candidate_id>/coupling/`. Keep a study manifest beside each root that binds the candidate ID to the
+evidence-basis ID/hash, source hashes, well trajectory/heel/toe, template or slot, route, fluid, reservoir model,
+schedule, network model and host-capacity basis, with the origin of each input
+(measured, supplied, interpreted, assumed or unavailable). Track execution,
+numerical QC, evidence origin and human approval independently; completion of a
+run or QC does not imply engineering approval. The `CouplingLoop` folder isolates the iteration outputs; this
+manifest is the caller's provenance record and does not change the `surface_constraints.v1` or `reservoir_profile.v1`
+schemas.
+
+First reproduce the frozen baseline using its original inputs and compare the reproduced run with its retained
+simulator outputs and QC. Do not rank candidates until the baseline reproduction is accepted. For each candidate,
+run the NeqSim network against its placement-dependent route and host constraints, feed those constraints to the
+reservoir simulator, and repeat until the ordinary convergence checks pass. Only actual simulator outputs with a
+run ID, input/constraint hashes, QC and converged ledger status are eligible for ranking. Keep stalled, failed and
+corrected attempts in the candidate record; failed or unconverged runs are excluded rather than treated as zero,
+discarded silently, or replaced by an assumed profile.
+
+Compare candidate results only on the common basis, schedule and constraint definitions. Iterate hydraulic and host
+process-capacity calculations for finalists before describing a best candidate as optimal. Use already supplied
+low/base/high cases and vary placement-ranking weights when in scope; a formal reservoir uncertainty study requires
+separate user scope. Missing CRS, datum or survey data does not block local-frame screening, but it does block a
+fabricated precise site or clearance and must remain `NEEDS_REVIEW`.
+
 ## Python Usage Pattern
 
 ```python

@@ -3,7 +3,7 @@ name: neqsim-production-network-routing
 calculation_basis: "screening"
 version: "1.0.0"
 description: "Educational production-network routing: wells through manifolds and flowlines/risers to a host with an arrival-pressure roll-up, and multiwell flow regulated by an inlet/separator pressure. USE WHEN: a task needs screening-level per-well inflow, manifold rates, a platform arrival-pressure roll-up, or pressure-regulated multiwell flow before detailed NeqSim inflow and multiphase hydraulics."
-last_verified: "2026-06-24"
+last_verified: "2026-12-10"
 requires:
   python_packages: []
   java_packages: []
@@ -149,6 +149,10 @@ This screening is a placeholder. For real reservoir-to-facility behaviour use:
   temperature with gas/oil/water.
 - NeqSim MCP `runPipeline`, `runProcess`, and `runFlowAssurance` for arrival
   conditions and flow-assurance checks.
+- For reservoir-simulation studies where a template/site/route changes well
+  back-pressure or host constraints, use `neqsim-reservoir-surface-coupling`
+  with an isolated, evidence-bound run per stable placement candidate. This
+  simple algebraic screening model is not a substitute for that coupled workflow.
 - The enterprise `well-production-routing-agent` for live-data, IPR + tubing,
   choke, and Beggs & Brills arrival modelling.
 

@@ -36,6 +36,21 @@ def cumulative(profile: dict[str, Any], days_per_year: float = 365.0) -> float:
     return sum(q * days_per_year for q in profile["oil_rate_Sm3_d"]) / 1e6
 
 
+def core_years(profile: dict[str, Any], fraction: float = 0.95) -> set[int]:
+    """Years that carry the first ``fraction`` of the cumulative oil.
+
+    The yearly rate test applies to these; the low-rate tail, where a well shuts in or re-opens on about 1 bar of THP,
+    is judged by the cumulative test only (a fixed-point loop on shut-in timing does not settle on a rate tolerance).
+    """
+    pairs = sorted(zip(profile["years"], profile["oil_rate_Sm3_d"]))
+    total, acc, core = sum(q for _, q in pairs), 0.0, set()
+    for year, q in pairs:
+        if acc < fraction * total:
+            core.add(year)
+        acc += q
+    return core or {pairs[0][0]}
+
+
 def relax_constraints(
     previous: dict[str, Any], new: dict[str, Any], weight: float = 0.5
 ) -> dict[str, Any]:
@@ -73,11 +88,13 @@ class CouplingLoop:
         rate_tol_Sm3d: float = 50.0,
         cum_tol: float = 0.01,
         max_iter: int = 4,
+        core_fraction: float = 0.95,
     ):
         self.root = Path(root)
         self.rate_tol = rate_tol_Sm3d
         self.cum_tol = cum_tol
         self.max_iter = max_iter
+        self.core_fraction = core_fraction
         self.ledger_path = self.root / "coupling_ledger.json"
 
     def ledger(self) -> dict[str, Any]:
@@ -125,13 +142,21 @@ class CouplingLoop:
                 abs(q - by_year.get(y, 0.0))
                 for y, q in zip(cur["years"], cur["oil_rate_Sm3_d"])
             )
+            core = core_years(cur, self.core_fraction)
+            dq_core = max(
+                abs(q - by_year.get(y, 0.0))
+                for y, q in zip(cur["years"], cur["oil_rate_Sm3_d"])
+                if y in core
+            )
             c0 = cumulative(prev)
             dc = (entry["cum_oil_MSm3"] - c0) / c0 if c0 else 0.0
             sc = self._dir(k - 1) / CONSTRAINTS_NAME
-            converged = dq < self.rate_tol and abs(dc) < self.cum_tol
+            converged = dq_core < self.rate_tol and abs(dc) < self.cum_tol
             entry.update(
                 {
                     "max_rate_change_Sm3d": dq,
+                    "max_rate_change_core_Sm3d": dq_core,
+                    "core_years": [min(core), max(core)],
                     "cum_change": dc,
                     "constraints_sha256": _sha(sc) if sc.exists() else None,
                     "status": (

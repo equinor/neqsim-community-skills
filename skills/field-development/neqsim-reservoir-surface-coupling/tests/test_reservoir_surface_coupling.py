@@ -88,3 +88,26 @@ def test_relaxation_damps_thp_and_lift():
     assert out["alq_Sm3d"]["P2"] == [1.5e5] * 3
     with pytest.raises(ValueError):
         relax_constraints(constraints(), constraints(), weight=0.0)
+
+
+def test_tail_does_not_block_convergence(tmp_path):
+    years = list(range(2030, 2040))
+    base = [2000.0] * 6 + [800.0, 300.0, 0.0, 0.0]
+    tail = [2000.0] * 6 + [810.0, 0.0, 250.0, 0.0]
+
+    def prof(r, rid):
+        return {
+            "years": years,
+            "oil_rate_Sm3_d": r,
+            "water_cut": [0.1] * 10,
+            "avg_pressure_bara": [150.0] * 10,
+            "run_id": rid,
+        }
+
+    loop = CouplingLoop(tmp_path, rate_tol_Sm3d=50.0, cum_tol=0.01)
+    loop.add_profile(0, prof(base, "a"))
+    loop.add_profile(1, prof(tail, "b"))
+    entry = loop.check(1)
+    assert entry["max_rate_change_Sm3d"] == 300.0
+    assert entry["max_rate_change_core_Sm3d"] == 10.0
+    assert entry["status"] == "converged"

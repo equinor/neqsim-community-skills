@@ -700,7 +700,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-reservoir-surface-coupling
-    version: "0.1.0"
+    version: "0.2.0"
     description: "Couples a reservoir-simulator agent (OPM Flow/Eclipse) and a NeqSim surface model in a fixed-point loop: surface THP/lift/rate constraints per year, reservoir profile under them, repeat until they agree; downstream NeqSim calculations read only the converged profile. USE WHEN: a tie-back or field-development study combines reservoir simulation with surface hydraulics, or two agents would otherwise hand off one-way with an assumed BHP floor."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

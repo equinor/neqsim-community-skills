@@ -1,7 +1,7 @@
 ---
 name: neqsim-reservoir-surface-coupling
 calculation_basis: "screening"
-version: "0.1.0"
+version: "0.2.0"
 description: "Couples a reservoir-simulator agent (OPM Flow/Eclipse) and a NeqSim surface model in a fixed-point loop: surface THP/lift/rate constraints per year, reservoir profile under them, repeat until they agree; downstream NeqSim calculations read only the converged profile. USE WHEN: a tie-back or field-development study combines reservoir simulation with surface hydraulics, or two agents would otherwise hand off one-way with an assumed BHP floor."
 last_verified: "2026-12-10"
 requires:
@@ -64,7 +64,9 @@ converged/reservoir_profile.json   the only profile downstream calculations use 
    year's rate is not deliverable, it gives the THP/lift of the maximum deliverable rate - not the reservoir's rate.
 4. **Reservoir answer.** The reservoir re-runs under constraints k with the VFP table (THP-controlled wells) and
    returns profile k+1 (`add_profile(k+1, ...)`).
-5. **Convergence.** `check(k+1)`: stop when max |Δq| < 50 Sm3/d and |Δcum| < 1 % (defaults), else repeat; use
+5. **Convergence.** `check(k+1)`: stop when max |Δq| < 50 Sm3/d over the core years (those carrying 95 % of the
+   cumulative oil) and |Δcum| < 1 % (defaults), else repeat. The low-rate tail, where a well shuts in or re-opens on
+   about 1 bar of THP, is judged by the cumulative test only - it does not settle on a rate tolerance. Use
    `relax_constraints(prev, new, 0.5)` if THP or lift oscillate between iterations. Typical: 2-3 iterations.
 6. **Publish and consume.** `publish(k)`; every downstream calculation (host utilisation, flow assurance, emissions,
    economics) calls `load_profile(root)`, which has no fallback to a memo, hand-typed or rescaled profile.

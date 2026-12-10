@@ -56,7 +56,11 @@ converged/reservoir_profile.json   the only profile downstream calculations use 
 1. **Same fluid, same VFP.** Build the black-oil tables and the VFP table from one NeqSim fluid; the reservoir deck and
    the surface model must not use different fluids.
 2. **Iteration 0.** Reservoir free run with an engineering BHP floor; `CouplingLoop.add_profile(0, ...)`.
-3. **Surface answer.** The NeqSim optimiser takes profile k and returns constraints k (`add_constraints(k, ...)`). If a
+3. **Surface answer.** The NeqSim optimiser takes profile k and returns constraints k (`add_constraints(k, ...)`). Inside
+   NeqSim, represent the reservoir state of run k with `ReservoirStateProxy` (pressure, water cut, GOR, PI versus
+   cumulative) bound to each well by `ReservoirStateWellBinding`, and solve wells plus network with
+   `FieldWellNetworkCoupler`; when the proxy reports `isOutsideValidity()` or the surface strategy changes, that is the
+   signal for the next reservoir run (this loop). If a
    year's rate is not deliverable, it gives the THP/lift of the maximum deliverable rate - not the reservoir's rate.
 4. **Reservoir answer.** The reservoir re-runs under constraints k with the VFP table (THP-controlled wells) and
    returns profile k+1 (`add_profile(k+1, ...)`).
@@ -110,7 +114,10 @@ profile = load_profile("step2_analysis/coupling")   # the only input for downstr
 - `neqsim.process.util.optimizer.EclipseVFPExporter` - VFPPROD tables for the reservoir deck.
 - `neqsim.blackoil.BlackOilConverter`, `neqsim.blackoil.io.EclipseEOSExporter` - PVTO/PVDG/PVTW from the same EOS fluid.
 - `neqsim.thermo.util.readwrite.EclipseFluidReadWrite` - E300 fluid shared with the reservoir side.
-- This skill orchestrates and records; the calculations run in NeqSim and the reservoir simulator.
+- `neqsim.process.fielddevelopment.hybrid.ReservoirStateProxy` and `ReservoirStateWellBinding` - reservoir state from one
+  simulator run applied to NeqSim wells (inner layer of the loop; `isOutsideValidity()` triggers the next run).
+- `neqsim.process.equipment.network.FieldWellNetworkCoupler` - well deliverability coupled to the canonical field network.
+- This skill is the outer loop: it orchestrates and records the re-runs; the calculations run in NeqSim and the reservoir simulator.
 
 ## References
 

@@ -1,7 +1,7 @@
 ---
 name: neqsim-fluid-quality-check
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.0.1"
 description: "Public checks for fluid composition quality before NeqSim simulation. USE WHEN: a task needs mole fraction sum checks, negative fraction checks, required component checks, or water/CO2/H2S flags."
 last_verified: "2026-05-31"
 requires:
@@ -110,3 +110,12 @@ In Python the same classes are reachable through the `neqsim` package (for examp
 - NeqSim repository: https://github.com/equinor/neqsim
 - NeqSim Skills Guide: https://github.com/equinor/neqsim/blob/master/docs/integration/skills_guide.md
 - Public thermodynamics and PVT texts for general composition quality principles.
+
+## Preserve component identity during import
+
+Reject repeated keys before converting a table or JSON object into a mapping.
+The checker rejects blank names, boolean fractions and collisions after case,
+whitespace, hyphen and underscore normalization. For example, supplying both
+`Methane` and ` methane ` could previously overwrite a fraction and make an
+invalid feed appear normalized. Resolve such collisions against the original
+source. The checker does not infer chemical equivalence from distinct aliases.

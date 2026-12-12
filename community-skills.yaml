@@ -91,7 +91,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-fluid-quality-check
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Public checks for fluid composition quality before NeqSim simulation. USE WHEN: a task needs mole fraction sum checks, negative fraction checks, required component checks, or water/CO2/H2S flags."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

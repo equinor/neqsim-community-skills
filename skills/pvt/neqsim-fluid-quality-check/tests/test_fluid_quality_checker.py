@@ -35,3 +35,21 @@ def test_checker_reports_negative_and_missing_components() -> None:
 def test_checker_rejects_empty_composition() -> None:
     with pytest.raises(ValueError, match="composition"):
         FluidQualityChecker().check({})
+
+
+@pytest.mark.parametrize(
+    "composition",
+    [
+        {"Methane": 0.2, " methane ": 0.9, "water": 0.1},
+        {"n-butane": 0.4, "N_BUTANE": 0.1, "methane": 0.9},
+        {"methane": 0.9, "  ": 0.1},
+    ],
+)
+def test_reject_ambiguous_input_before_flash(composition: dict[str, float]) -> None:
+    with pytest.raises(ValueError):
+        FluidQualityChecker().check(composition)
+
+
+def test_reject_boolean_fraction() -> None:
+    with pytest.raises(TypeError, match="numeric"):
+        FluidQualityChecker().check({"methane": True})

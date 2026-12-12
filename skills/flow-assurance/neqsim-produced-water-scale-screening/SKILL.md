@@ -98,6 +98,31 @@ If the optional `neqsim` Python package is available, the result records that
 fact so an agent can recommend moving to validated NeqSim scale workflows. If
 not, the example still runs with the public screening logic.
 
+### Silica handoff to NeqSim
+
+The Python `ScaleScreener` does **not** screen silica. NeqSim 3.30.0 provides
+`SilicaScaleSaturation` for an activity-based screen of amorphous silica,
+chalcedony and quartz. Supply H4SiO4 and water activities from a separately
+qualified aqueous speciation model; total dissolved silicon is not H4SiO4
+activity. For example, with illustrative logarithmic activities at 25 C:
+
+```python
+from neqsim import jneqsim
+
+silica = jneqsim.pvtsimulation.flowassurance.SilicaScaleSaturation
+log_k = silica.log10DissolutionConstantAtOneAtmosphere(
+    silica.Mineral.AMORPHOUS, 298.15
+)
+si = silica.saturationIndex(-3.0, 0.0, log_k)
+print(si)  # approximately -0.339
+```
+
+The reference equilibrium constants are for 1 atm and 25-100 C. For elevated
+pressure, use a qualified pressure-corrected log K at the same temperature and
+pressure as the activities. The native calculation does not determine aqueous
+speciation, precipitation amount, deposition rate or inhibitor dose. An SI
+above zero indicates supersaturation, not a predicted deposit.
+
 ## Validation Checklist
 
 - [ ] Exactly one of `ions_mg_l`, `preset`, or `tds_mg_l` is provided.
@@ -106,6 +131,7 @@ not, the example still runs with the public screening logic.
 - [ ] pH is supplied when calcite screening is required.
 - [ ] Ionic-strength validity warning is heeded for concentrated brines.
 - [ ] Saturation indices are not used as inhibitor doses, deposition rates, or operating limits.
+- [ ] Silica activities and equilibrium constants have a qualified, matching temperature and pressure basis.
 - [ ] Real scale work is redirected to validated NeqSim electrolyte-CPA methods and qualified review.
 
 ## Common Mistakes
@@ -121,6 +147,7 @@ not, the example still runs with the public screening logic.
 
 - No electrolyte-EOS or Pitzer activity model is performed in this skill.
 - Solubility products are fixed at 25 degC; no temperature or pressure dependence.
+- The Python screening and mixing sweep do not calculate silica saturation.
 - No kinetics, supersaturation ageing, or deposition modelling.
 - No proprietary scale models, inhibitor correlations, or company operating limits.
 - Not suitable for scale-management design, inhibitor selection, or operating-limit decisions.
@@ -136,6 +163,7 @@ the NeqSim Java library that a qualified engineer should use for design-grade wo
 - `neqsim.process.chemistry.scale.ElectrolyteScaleCalculator` — activity-corrected saturation index (CaCO3, BaSO4, CaSO4, SrSO4) from ion mg/L.
 - `neqsim.process.chemistry.scale.ScaleKinetics` — induction time and reaction-vs-transport growth regime on top of a saturation index.
 - `neqsim.process.chemistry.scale.BrineMixingScaleEvaluator` — mixing-fraction sweep for incompatible brines (worst mineral and mixing fraction).
+- `neqsim.pvtsimulation.flowassurance.SilicaScaleSaturation` — activity-based silica saturation using externally supplied speciation, available in NeqSim 3.30.0 and later.
 - `neqsim.process.corrosion.PipeSegmentIntegrity` — coupled per-segment CO2 corrosion + CaCO3 scale profile along a `PipeBeggsAndBrills` line (locate worst corrosion/scale segments).
 
 In Python the same classes are reachable through the `neqsim` package (for
@@ -144,6 +172,7 @@ example `from neqsim import jneqsim`).
 ## References
 
 - NeqSim repository: https://github.com/equinor/neqsim
+- NeqSim 3.30.0 silica example: https://github.com/equinor/neqsim/tree/v3.30.0/examples/produced-water-compatibility
 - NeqSim Skills Guide: https://github.com/equinor/neqsim/blob/master/docs/integration/skills_guide.md
 - NORSOK M-001 (materials selection) and ISO 15156 / NACE MR0175 (sour service) for the corrosion-flag context.
 - Public oilfield-scale literature on barite/celestite/calcite saturation for background.

@@ -17,6 +17,11 @@ and informational CO2/H2S corrosion flags.
 > design-grade results, build the fluid with `ProducedWaterFluidBuilder` and run
 > `ThermodynamicOperations.checkScalePotential` on the electrolyte-CPA system.
 
+Silica is not included in the Python screening or mixing sweep. NeqSim 3.30.0
+offers an activity-based silica saturation calculation using independently
+qualified H4SiO4 and water activities. See `SKILL.md` for the handoff and its
+temperature, pressure and precipitation limitations.
+
 ## Install / test
 
 ```bash

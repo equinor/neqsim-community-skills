@@ -41,9 +41,16 @@ class FluidQualityChecker:
         if not composition:
             raise ValueError("composition must contain at least one component")
 
-        normalized = {
-            self._normalize_name(name): value for name, value in composition.items()
-        }
+        normalized: dict[str, float] = {}
+        for original_name, value in composition.items():
+            name = self._normalize_name(original_name)
+            if not name:
+                raise ValueError("component name must not be empty")
+            if name in normalized:
+                raise ValueError(f"duplicate normalized component: {name}")
+            if isinstance(value, bool):
+                raise TypeError(f"fraction for {name} must be numeric")
+            normalized[name] = value
         for name, value in normalized.items():
             if not isfinite(value):
                 raise ValueError(f"fraction for {name} must be finite")

@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import struct
+from html import escape
 from pathlib import Path
 
 import numpy as np
@@ -238,10 +239,12 @@ def export_html(
     template = (Path(__file__).parent / "viewer_template.html").read_text(
         encoding="utf-8"
     )
-    html = template.replace(
-        "/*SCENE_DATA*/null", json.dumps(data, separators=(",", ":"))
-    )
-    html = html.replace("<!--TITLE-->", data["title"].replace("<", "&lt;"))
+    # The title is HTML text. The scene is JSON inside an inline script.
+    # Encode angle brackets before inserting any user-provided labels.
+    payload = json.dumps(data, separators=(",", ":"), allow_nan=False)
+    payload = payload.replace("<", r"\u003c").replace(">", r"\u003e")
+    html = template.replace("/*SCENE_DATA*/null", payload, 1)
+    html = html.replace("<!--TITLE-->", escape(data["title"]), 1)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(html, encoding="utf-8")

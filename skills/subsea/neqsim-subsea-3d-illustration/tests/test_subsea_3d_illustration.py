@@ -288,6 +288,20 @@ def test_exports_are_self_contained(scene_spec, tmp_path):
     assert obj.count("\no ") >= 5
 
 
+def test_viewer_preserves_engineering_text(scene_spec, tmp_path):
+    scene = build_subsea_scene(scene_spec(), equipment_scale="auto")
+    title = "Åsgard A & B < 5 bar"
+    note = "Keep <!--TITLE--> and </script> as plain text"
+    viewer = export_html(scene, tmp_path / "field.html", title, note)
+    markup = viewer.read_text(encoding="utf-8")
+    assert "<title>Åsgard A &amp; B &lt; 5 bar</title>" in markup
+    raw = markup.split("const DATA = ", 1)[1].split(";\n", 1)[0]
+    assert "<" not in raw
+    data = json.loads(raw)
+    assert data["title"] == title
+    assert data["note"] == note
+
+
 def test_layout_nodes_convert_to_a_scene_specification():
     nodes = [
         {"name": "HOST", "x": 0.0, "y": 0.0, "water_depth_m": 320.0, "kind": "host"},

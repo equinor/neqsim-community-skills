@@ -8,3 +8,5 @@ build/
 dist/
 htmlcov/
 .coverage
+# Generated example pictures
+skills/**/examples/output/

@@ -57,6 +57,7 @@ Representative skills include:
 | [skills/process/teg-dehydration-modeling](skills/process/teg-dehydration-modeling) | `neqsim-teg-dehydration-modeling` | Runnable NeqSim TEG dehydration flowsheet guidance |
 | [skills/safety/vacuum-collapse-screening](skills/safety/vacuum-collapse-screening) | `neqsim-vacuum-collapse-screening` | Public cooldown and external-pressure screening for blocked-in vessels |
 | [skills/subsea/subsea-layout-geometry](skills/subsea/subsea-layout-geometry) | `neqsim-subsea-layout-geometry` | Public subsea layout geometry and step-out screening |
+| [skills/subsea/subsea-3d-illustration](skills/subsea/subsea-3d-illustration) | `neqsim-subsea-3d-illustration` | Deterministic 3D illustrations of subsea systems with design-data panels and a picture quality check |
 | [skills/environment/energy-emissions-screening](skills/environment/energy-emissions-screening) | `neqsim-energy-emissions-screening` | Field-life energy and CO2-equivalent emissions screening |
 
 These skills are intentionally simple and public. They are suitable for learning, testing agent workflows, and demonstrating repository structure. They are not design tools.

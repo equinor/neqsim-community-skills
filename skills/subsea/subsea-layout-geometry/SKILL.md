@@ -2,7 +2,7 @@
 name: neqsim-subsea-layout-geometry
 version: "0.2.0"
 description: "Educational subsea field-layout geometry screening from supplied coordinates. USE WHEN: a task needs public, screening-level step-out distances, tie-back lengths, a node-to-node distance matrix, or a schematic plan-view illustration for wells, manifolds, templates, and a host from a subsea map before detailed routing and hydraulic design."
-last_verified: "2026-06-14"
+last_verified: "2026-12-12"
 requires:
   python_packages: []
   java_packages: []
@@ -96,6 +96,8 @@ fig = plot_subsea_layout(
 )
 ```
 
+For a 3D picture of the same layout (field overview, drill-centre views, equipment close-ups, interactive viewer), pass the same node list to `scene_from_layout` in the `neqsim-subsea-3d-illustration` skill.
+
 With no `flowlines`, the renderer draws a dashed star tie-back from the host to every other node and labels each line with the horizontal step-out distance in km, consistent with the numeric `SubseaLayoutModel` result. Cartesian coordinates are shown in km with an equal aspect ratio; geographic coordinates are shown directly in degrees (longitude/latitude).
 
 ## Validation Checklist
@@ -136,5 +138,5 @@ In Python these classes are reachable through the `neqsim` package (for example 
 
 - NeqSim: https://github.com/equinor/neqsim
 - NeqSim Community Skills: https://github.com/equinor/neqsim-community-skills
-- Related community skills: `pipe-route-profile`, `bathymetry-profile-screening`, `step-out-screening`, `field-layout-import`
+- Related community skills: `pipe-route-profile`, `bathymetry-profile-screening`, `step-out-screening`, `field-layout-import`, `subsea-3d-illustration`
 - Great-circle (haversine) distance on a spherical Earth is a standard public geodesy relation.

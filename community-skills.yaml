@@ -352,6 +352,15 @@ skills:
     tags: [subsea, field-development, layout, step-out, illustration, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-subsea-3d-illustration
+    version: "0.1.0"
+    description: "Deterministic 3D illustrations of subsea production systems: field overviews, true-scale drill-centre views and annotated equipment close-ups rendered from a plain scene specification, with design-data panels, an interactive HTML viewer, glTF/OBJ export and a fail-closed picture quality report. USE WHEN: a task needs a good-looking, reproducible 3D picture of subsea equipment (Christmas trees, manifolds, templates, PLETs, jumpers, flowlines, risers, umbilicals, FPSO or platform) for a report, study or presentation, especially to show NeqSim design results on the equipment they belong to."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/subsea-3d-illustration/SKILL.md"
+    tags: [subsea, illustration, 3d, visualization, surf, field-development, reporting]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-pipe-route-profile
     version: "0.1.0"
     description: "Educational pipe-route length and elevation-profile screening from supplied waypoints. USE WHEN: a task needs a public, screening-level flowline or riser route length, segment list, and seabed elevation profile from a subsea map before detailed pressure-drop and flow assurance design."

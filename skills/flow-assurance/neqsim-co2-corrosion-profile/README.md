@@ -29,6 +29,13 @@ or from a checkout:
 python -m pip install -e "skills/flow-assurance/neqsim-co2-corrosion-profile[neqsim]"
 ```
 
+The NeqSim extra requires version 3.30.0 or later. Adiabatic pipeline profiles
+also check the loaded Java engine version: 3.29.0 lacks the gravitational
+energy fix, and unknown or development version strings cannot establish that
+the fix is present. Such versions are rejected rather than returning an
+incorrect profile. Supplied profiles and the heat-transfer-specified pipeline
+path are not subject to this new runtime check.
+
 ## Quick Start
 
 ```bash
@@ -213,7 +220,9 @@ python -m pytest skills/flow-assurance/neqsim-co2-corrosion-profile/tests
 - `test_study.py` checks the profile logic with an analytic chemistry stand-in
   (no Java).
 - `test_neqsim_integration.py` runs the NeqSim pipeline, chemistry, dense phase
-  and materials review. It is skipped without `neqsim`.
+  and materials review. It is CI-safe and skipped without `neqsim`. Run it
+  separately with `python -m pytest -m ci skills/flow-assurance/neqsim-co2-corrosion-profile/tests/test_neqsim_integration.py`.
+  No live service tests are required for these local calculations.
 
 ## Public Scope
 

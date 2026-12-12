@@ -457,13 +457,13 @@ skills:
     min_neqsim_version: "3.29.0"
 
   - name: neqsim-co2-corrosion-profile
-    version: "0.2.0"
+    version: "0.2.1"
     description: "CO2 corrosion along a flowline with NeqSim: Beggs-Brill or own profile, CPA-flash free water and acid gas, M-506 pH, NORSOK M-506 Rev. 2 rate with glycol correction and inhibitor availability, wall loss vs allowance, top-of-line condensation screen, H2S regime and ISO 15156 region, dense-phase CO2, NeqSim materials review. USE WHEN: screening internal corrosion, allowance or carbon steel vs CRA for a flowline, tie-in or CO2 line."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/flow-assurance/neqsim-co2-corrosion-profile/SKILL.md"
     tags: [flow-assurance, corrosion, co2, norsok-m-506, materials, norsok-m-001, ccs, flowline, integrity]
-    min_neqsim_version: "3.29.0"
+    min_neqsim_version: "3.30.0"
 
   - name: neqsim-fluid-commingling-compatibility
     version: "0.3.0"

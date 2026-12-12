@@ -1,7 +1,7 @@
 ---
 name: neqsim-co2-corrosion-profile
 calculation_basis: "hybrid"
-version: "0.2.0"
+version: "0.2.1"
 description: "CO2 corrosion along a flowline with NeqSim: Beggs-Brill or own profile, CPA-flash free water and acid gas, M-506 pH, NORSOK M-506 Rev. 2 rate with glycol correction and inhibitor availability, wall loss vs allowance, top-of-line condensation screen, H2S regime and ISO 15156 region, dense-phase CO2, NeqSim materials review. USE WHEN: screening internal corrosion, allowance or carbon steel vs CRA for a flowline, tie-in or CO2 line."
 last_verified: "2026-11-22"
 requires:
@@ -84,7 +84,9 @@ materials review.
 
 1. **Profile.** NeqSim `PipeBeggsAndBrills` gives pressure, temperature,
    mixture velocity, density and viscosity per increment (SRK-CPA fluid), or
-   the user supplies the stations.
+   the user supplies the stations. Adiabatic profiles require a released
+   NeqSim engine version 3.30.0 or later; unknown and development versions
+   are rejected because the gravitational energy fix cannot be verified.
 2. **Water and acid gas.** At each station an SRK-CPA (Statoil) flash gives
    the phases; the aqueous phase is the liquid with more than 50 mol % water.
    Gas CO2/H2S come from the gas phase; with no gas phase the CO2 fugacity is

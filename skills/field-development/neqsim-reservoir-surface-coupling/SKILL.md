@@ -154,3 +154,28 @@ profile = load_profile("step2_analysis/coupling")   # the only input for downstr
   simulator. SPE Computer Applications 9(3), 88-92.
 - Ghorayeb, K., Holmes, J., Torrens, R., Grewal, B. (2003). A general purpose controller for coupling multiple reservoir
   simulations and surface facility networks. SPE 79702.
+
+## Annual OPM replay
+
+Use `reservoir_surface_coupling.summary.read_summary(path, run_id)` for metric
+field exports. Pass a pathlib Path. Supply one observation per year in this order.
+
+```csv
+year,FOPR_Sm3_d,FWPR_Sm3_d,FGPR_Sm3_d,FPR_bara
+2030,7500,2500,900000,210
+2031,6100,3900,810000,186
+```
+
+Record sampling convention, standard conditions, deck digest and simulator version.
+For annual averages, integrate rates over time before computing water cut.
+No liquid gives an undefined cut. Preserve the gas rate independently of oil.
+Use `replay_summary(path, run_id, solve_year)` with an explicit project adapter.
+It receives year, oil_rate_Sm3_d, water_rate_Sm3_d, gas_rate_Sm3_d,
+water_cut and avg_pressure_bara. Allocate rates to active wells using measured
+splits or a documented inflow model. Never use FPR as wellhead pressure.
+Run tubing, choke, gathering lines and host with a consistent fluid and datum.
+Return converged, arrival_bara, arrival_C, hydrate_margin_C and wax_margin_C.
+Use the minimum local fluid temperature minus the local onset along the route
+for each margin. Raise ValueError with the constraint and location on infeasibility.
+Keep failed years in the ledger. A successful replay alone cannot establish
+two-way convergence. Use the fixed-point loop above before releasing a forecast.

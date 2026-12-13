@@ -28,3 +28,25 @@ The adapter replaces the annual rows. Add measured annual hydrate_C and wax_C
 thresholds to the new rows if required. Treat zero production as shut-in. Check
 each year's status, available pressure and arrival conditions. This one-way
 screen does not establish convergence of reservoir and surface constraints.
+
+## Subsea network study
+
+With a NeqSim build supporting thermal arrival export, run these commands
+from the skill directory. Use a new filename and output folder for each study.
+
+```sh
+python examples/network_study.py network.json
+python examples/network_study.py network.json --run base
+dot -Tsvg base/routing.dot -o base/routing.svg
+```
+
+The illustrative level network assumes two identical gas wellhead pressures,
+a shared SRK fluid, linear choke openings and Darcy-Weisbach pipe hydraulics.
+Edit a copy of network.json to set Choke B opening_percent to zero for shut-in.
+Review signed rates, convergence, fallback warnings and thermal assumptions
+before appending a train to arrival.json at the Arrival feed. The fixed hydrate
+and wax thresholds are placeholders for testing margin reporting. They have
+no predictive significance for this dry synthetic gas. For a long study, use
+streamSimulation with action=startWellNetwork and network set to the saved
+object. Review fallbackReason on each element. The drawing shows topology
+only. The host feed is a one-way snapshot.

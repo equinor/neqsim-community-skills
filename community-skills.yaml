@@ -6,7 +6,7 @@
 # To publish a skill, submit the corresponding entry to the main NeqSim repo.
 
 catalog_version: "1.0"
-last_updated: "2026-12-10"
+last_updated: "2026-12-13"
 trust: community
 
 skills:
@@ -1424,3 +1424,48 @@ skills:
     path: "skills/visualization/neqsim-engineering-3d-illustration/SKILL.md"
     tags: [visualization, 3d, illustration, pyvista, cadquery, openscad, blender, openfoam, dexpi, p-and-id, tie-in, step, stl, separator, pipeline, piping, valves, layout, reporting]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-flowsheet-optimization
+    version: "0.1.0"
+    description: "Optimize a constrained flowsheet. USE WHEN: asked to select separator pressures, reboiler duty or compressor stages under export limits."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-flowsheet-optimization/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-gor-rate-sweep
+    version: "0.1.0"
+    description: "Map utilization across rate and GOR. USE WHEN: asked to sweep producing gas/oil ratio and throughput to find a capacity boundary."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-gor-rate-sweep/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-debottlenecking-options
+    version: "0.1.0"
+    description: "Screen debottlenecking options. USE WHEN: asked to compare replacement and parallel equipment at a production constraint."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-debottlenecking-options/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-export-product-check
+    version: "0.1.0"
+    description: "Check oil and gas export limits. USE WHEN: asked to check TVP, RVP, cricondentherm, CO2 or gas dew points against a contract."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-export-product-check/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-screening-plot-plan
+    version: "0.1.0"
+    description: "Draw a scaled screening plot plan. USE WHEN: asked to turn equipment dimensions into a to-scale layout with line sizing."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-screening-plot-plan/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"

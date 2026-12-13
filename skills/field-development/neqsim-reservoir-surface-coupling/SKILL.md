@@ -179,3 +179,35 @@ Use the minimum local fluid temperature minus the local onset along the route
 for each margin. Raise ValueError with the constraint and location on infeasibility.
 Keep failed years in the ledger. A successful replay alone cannot establish
 two-way convergence. Use the fixed-point loop above before releasing a forecast.
+
+## Three-well tieback and two-stage separation
+
+Run `examples/tieback.py` with a prepared NeqSim Python environment and this
+package on the import path. The optional live route uses JPype and a NeqSim
+build with RecombinationFluidFactory, TwoFluidPipe cell-face geometry and
+coldest-section cooldown. The CSV importer itself has no JVM dependency.
+
+The example recombines stock-tank oil, gas and water for three producing
+wells. Supply a dedicated factory with the full component union, including
+water. The workflow sets OIL, WCT and GOR on that factory. Supply the common
+wellhead pressure and temperature, each stock-tank oil rate in Sm³/day,
+surface GOR in Sm³/Sm³, and cut as a fraction of surface liquids. Use the
+NeqSim-Colab oil-well performance and SURF notebooks as starting points
+for a calibrated well model when a specified wellhead is inadequate.
+
+The model mixes feeds, solves a two-fluid line and riser, throttles to HP
+and LP separation, recompresses LP gas to HP pressure and pumps HP water.
+LP water is reported separately. Section pressures are cell values.
+Arrival pressure comes from the outlet. The two can differ on a steep riser.
+Inspect the mass residual and every failed case before ranking alternatives.
+The sweep replaces each well's cut with a common scenario value. Use None
+to keep individual cuts. The rate factor scales oil at constant GOR and cut.
+
+Use only as screening. Label synthetic inputs assumed and store measured,
+tuned, fitted and independently checked inputs separately with source and
+revision. Record the fluid basis, engine revision and complete case JSON.
+The sample uses assumed constant wax and hydrate onsets and an analytical
+coldest-section cooldown in hours. It cannot establish transient restart
+limits. A missing vendor NPSHr requires review. A high discharge flag calls
+for staged compression and intercooling review. Neither calculation certifies
+equipment suitability. A converged hydraulic case can still violate limits.

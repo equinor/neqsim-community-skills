@@ -90,6 +90,22 @@ def forecast_request(path: Path, run_id: str, model: dict) -> dict:
     if model.get("wellType", "oil") != "oil":
         raise ValueError("Only oil wells are supported")
     profile = read_summary(path, run_id)
+    controls = {}
+    for entry in model.get("years", []):
+        selected = {
+            k: entry[k] for k in ("liftHead_bar", "hydrate_C", "wax_C") if k in entry
+        }
+        if not selected:
+            continue
+        year = entry.get("year")
+        if year not in profile["years"] or year in controls:
+            raise ValueError(f"Unmatched or duplicate annual controls for {year}")
+        for key, value in selected.items():
+            if type(value) not in (float, int) or not math.isfinite(value):
+                raise ValueError(f"Invalid {key} in {year}")
+            if (key == "liftHead_bar" and value < 0) or value <= -273.15:
+                raise ValueError(f"Out of range {key} in {year}")
+        controls[year] = selected
     rows = []
     for index, year in enumerate(profile["years"]):
         oil = profile["oil_rate_Sm3_d"][index]
@@ -108,9 +124,59 @@ def forecast_request(path: Path, run_id: str, model: dict) -> dict:
                 "oil_Sm3d": oil,
                 "waterCut": cut,
                 "GOR": gor,
+                **controls.get(year, {}),
             }
         )
     return {
         "source": {"run_id": run_id, "sha256": profile["sha256"]},
         "request": {**model, "action": "productionForecast", "years": rows},
     }
+
+
+def replay_forecast(path: Path, run_id: str, model: dict, run_reservoir) -> dict:
+    """Run one annual CSV through a JSON-in/JSON-out NeqSim ReservoirRunner."""
+    import json
+
+    handoff = forecast_request(path, run_id, model)
+    request = handoff["request"]
+    response = json.loads(str(run_reservoir(json.dumps(request, allow_nan=False))))
+    if response.get("status") not in ("success", "partial"):
+        raise ValueError(f"Reservoir calculation failed: {response}")
+    rows = response.get("years")
+    if not isinstance(rows, list) or len(rows) != len(request["years"]):
+        raise ValueError("Missing forecast rows")
+    for case, row in zip(request["years"], rows, strict=True):
+        if any(row.get(k) != v for k, v in case.items()):
+            raise ValueError(f"Forecast input mismatch in {case['year']}")
+        status = row.get("status")
+        if status in ("shut_in", "unresolved") and any(
+            key in row for key in ("arrival_bara", "arrival_C", "pressureMargin_bar")
+        ):
+            raise ValueError("Stale delivery results")
+        if not case["oil_Sm3d"]:
+            if status != "shut_in":
+                raise ValueError("Expected shut-in for zero production")
+        elif status in ("feasible", "infeasible"):
+            if status == "infeasible" and not row.get("limitingElement"):
+                raise ValueError("Missing limiting element")
+            if status == "feasible" or "arrival_bara" in row:
+                _check_delivery(case, row)
+        elif status != "unresolved" or response["status"] != "partial":
+            raise ValueError(f"Unexpected hydraulic status in {case['year']}")
+    return {**handoff, "response": response}
+
+
+def _check_delivery(case: dict, row: dict) -> None:
+    """Reject incomplete delivery results and inconsistent pressure margins."""
+    keys = ["arrival_bara", "arrival_C", "pressureMargin_bar"]
+    for key in ("hydrate", "wax"):
+        if f"{key}_C" in case:
+            keys.append(f"arrival{key.title()}Margin_C")
+    for key in keys:
+        value = row.get(key)
+        if type(value) not in (float, int) or not math.isfinite(value):
+            raise ValueError(f"Missing or invalid {key}")
+    if row["arrival_bara"] <= 0 or row["arrival_C"] <= -273.15:
+        raise ValueError("Invalid arrival conditions")
+    if (row["pressureMargin_bar"] >= 0) != (row["status"] == "feasible"):
+        raise ValueError("Inconsistent pressure margin")

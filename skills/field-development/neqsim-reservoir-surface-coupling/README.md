@@ -24,10 +24,27 @@ Path("request.json").write_text(json.dumps(handoff["request"], allow_nan=False))
 ```
 
 Send request.json to runReservoir and retain handoff["source"] with the response.
-The adapter replaces the annual rows. Add measured annual hydrate_C and wax_C
-thresholds to the new rows if required. Treat zero production as shut-in. Check
+The CSV supplies rates and pressures. The adapter retains liftHead_bar,
+hydrate_C and wax_C from model rows matched by year. Unmatched or duplicate
+control years fail validation. Remove example controls before using field data. Treat zero production as shut-in. Check
 each year's status, available pressure and arrival conditions. This one-way
 screen does not establish convergence of reservoir and surface constraints.
+
+For direct Java replay with a compatible NeqSim JVM, keep the full request,
+source digest and checked response together. A partial response retains
+unresolved years. An infeasible target can have calculated arrival conditions
+at the required pressure even if the reservoir cannot deliver that pressure.
+
+```python
+from neqsim import jneqsim
+from reservoir_surface_coupling.summary import replay_forecast
+
+study = replay_forecast(
+    Path("annual.csv"), "case-07", model, jneqsim.mcp.runners.ReservoirRunner.run
+)
+for row in study["response"]["years"]:
+    print(row["year"], row["status"], row.get("limitingElement"))
+```
 
 ## Subsea network study
 

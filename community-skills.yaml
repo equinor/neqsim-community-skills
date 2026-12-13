@@ -1469,3 +1469,12 @@ skills:
     path: "skills/process/neqsim-screening-plot-plan/SKILL.md"
     tags: [process, screening]
     min_neqsim_version: "3.31.0"
+
+  - name: neqsim-lab-report-to-e300
+    version: "0.1.0"
+    description: "Build and audit a characterized oil from a laboratory report. USE WHEN: tuning Pedersen cuts against a single flash, checking held-out properties and round-tripping E300."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-lab-report-to-e300/SKILL.md"
+    tags: [pvt, characterization, regression, e300]
+    min_neqsim_version: "3.31.0"

@@ -1406,3 +1406,21 @@ skills:
     path: "skills/process/neqsim-anp-regulatory-framework/SKILL.md"
     tags: [regulation, anp, brazil, compliance, gas-quality, flaring, measurement, offshore-safety]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-subsea-3d-illustration
+    version: "0.1.0"
+    description: "Create labelled field views, drill-centre views, equipment close-ups and offline HTML or GLB models with quality reports. USE WHEN: illustrating a subsea layout, a four-well NeqSim design or a tie-back study with traceable dimensions, units and scale."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-subsea-3d-illustration/SKILL.md"
+    tags: [subsea, illustration, 3d, visualization, surf, field-development, reporting]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-engineering-3d-illustration
+    version: "0.1.0"
+    description: "Build 3D scenes from NeqSim equipment, process models, DEXPI, layouts or solved OpenFOAM fields. USE WHEN: illustrating vessels, routes, process areas, tie-in changes or simulation results with traceable data, scale notes, PyVista, CAD or Blender."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/visualization/neqsim-engineering-3d-illustration/SKILL.md"
+    tags: [visualization, 3d, illustration, pyvista, cadquery, openscad, blender, openfoam, dexpi, p-and-id, tie-in, step, stl, separator, pipeline, piping, valves, layout, reporting]
+    min_neqsim_version: "3.7.0"

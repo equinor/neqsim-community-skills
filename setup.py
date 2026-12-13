@@ -42,4 +42,9 @@ def discover_packages():
 PACKAGES, PACKAGE_DIR = discover_packages()
 
 if __name__ == "__main__":
-    setup(packages=PACKAGES, package_dir=PACKAGE_DIR, include_package_data=True)
+    setup(
+        packages=PACKAGES,
+        package_dir=PACKAGE_DIR,
+        include_package_data=True,
+        package_data={"subsea_3d_illustration": ["viewer_template.html"]},
+    )

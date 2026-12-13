@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neqsim-skill-pseudocomponent-split-characterization"
-version = "1.0.0"
-description = "Public plus-fraction gamma split, lumping split factor, and delumping helpers for NeqSim community fluid characterization."
+version = "1.1.0"
+description = "Heavy-end assay QC, Pedersen and Whitson PVT study preparation, gamma splitting, lumping and delumping."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

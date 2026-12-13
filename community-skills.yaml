@@ -91,8 +91,8 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-fluid-quality-check
-    version: "1.0.0"
-    description: "Public checks for fluid composition quality before NeqSim simulation. USE WHEN: a task needs mole fraction sum checks, negative fraction checks, required component checks, or water/CO2/H2S flags."
+    version: "1.1.0"
+    description: "Public composition checks and contaminated petroleum PVT sample triage. USE WHEN: checking mole fractions, missing components, water/CO2/H2S flags, oil-based mud filtrate or known contaminant subtraction with uncertainty bounds."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/pvt/neqsim-fluid-quality-check/SKILL.md"
@@ -154,8 +154,8 @@ skills:
     min_neqsim_version: "3.29.0"
 
   - name: neqsim-pseudocomponent-split-characterization
-    version: "1.0.0"
-    description: "Public plus-fraction (C7+) characterization by a controllable split factor: Whitson gamma split, lumping and delumping split factors, and the universal Paraffinic-Aromatic heavy-lump split factor S. USE WHEN: splitting a heavy end with one adjustable factor, computing a delumping factor from a reference fluid, reconstructing a detailed composition from a lumped one, or splitting lumps into P/A copies before rigorous NeqSim characterization."
+    version: "1.1.0"
+    description: "USE WHEN: Pedersen or Whitson gamma plus-fraction characterization from laboratory PVT studies, heavy-end QC, contamination review and fluid reports via NeqSim. Also screening splits, lumping, delumping and universal paraffinic-aromatic split factors."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/pvt/neqsim-pseudocomponent-split-characterization/SKILL.md"

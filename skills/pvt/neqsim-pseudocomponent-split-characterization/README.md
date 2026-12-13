@@ -1,5 +1,9 @@
 # Pseudocomponent Split-Factor Characterization (community skill)
 
+For measured PVT reports use the [detailed laboratory route](SKILL.md#detailed-laboratory-route).
+`prepare_lab_study` requires the NeqSim study toolkit, an explicit Pedersen or
+Whitson selection, and reviewed samples. `audit_heavy_end` also works offline.
+
 Public, dependency-free building blocks for plus-fraction (C7+) characterization
 driven by a single controllable split factor:
 

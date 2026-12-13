@@ -241,3 +241,11 @@ In Python these classes are reachable through the `neqsim` package
 - NeqSim repository: https://github.com/equinor/neqsim
 - NeqSim Skills Guide: https://github.com/equinor/neqsim/blob/master/docs/integration/skills_guide.md
 - Eclipse 300 / PVTsim Nova compositional EOS keyword documentation (vendor manuals).
+
+## Reservoir temperature and cut mapping
+
+Use EclipseFluidReadWrite.write(fluid, "case.e300", reservoirTempC) or
+toE300String(fluid, reservoirTempC). Without temperature the Java writer
+uses 100 °C. Recheck RTEMP and BIC after import. Map internal C10-17_PC to
+C10-17 by range. For calibration and held-out evidence use
+neqsim-lab-report-to-e300 before transferring a tuned fluid.

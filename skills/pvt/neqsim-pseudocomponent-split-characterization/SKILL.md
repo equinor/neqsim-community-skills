@@ -1,9 +1,9 @@
 ---
 name: neqsim-pseudocomponent-split-characterization
 calculation_basis: "screening"
-version: "1.0.0"
-description: "Public plus-fraction (C7+) characterization by a controllable split factor: Whitson gamma split, lumping and delumping split factors, and the universal Paraffinic-Aromatic heavy-lump split factor S. USE WHEN: splitting a heavy end with one adjustable factor, computing a delumping factor from a reference fluid, reconstructing a detailed composition from a lumped one, or splitting lumps into P/A copies before rigorous NeqSim characterization."
-last_verified: "2026-07-14"
+version: "1.1.0"
+description: "USE WHEN: Pedersen or Whitson gamma plus-fraction characterization from laboratory PVT studies, heavy-end QC, contamination review and fluid reports via NeqSim. Also screening splits, lumping, delumping and universal paraffinic-aromatic split factors."
+last_verified: "2026-12-13"
 requires:
   python_packages: []
   java_packages: []
@@ -12,6 +12,124 @@ requires:
 ---
 
 # Pseudocomponent Split-Factor Characterization
+
+## Detailed laboratory route
+
+Use with `fluid-characterization-agent` and `neqsim-fluid-quality-check`.
+The local checks are screening; the optional detailed route needs the NeqSim
+PVT study toolkit with the selected split, Java and report dependencies.
+Do not substitute the standalone gamma helper for the Java EOS workflow.
+
+1. **Freeze evidence.** Start with `neqsim pvt-study --init study_inputs`.
+   Transcribe each bottle, test and composition from its source, including
+   revision, page/table, units, uncertainties, raw totals, sampling depth,
+   transfer and opening conditions. Cross-check OCR against original tables.
+   Resolve dry/wet, mass/mole, gauge/absolute, standard conditions and
+   whether a row is an individual cut or a cumulative plus. Check reservoir
+   state versus sampling pressure, bubble/dew point, replicate analyses and
+   observed phase loss. Never normalize away a missing component.
+2. **Admit samples individually.** Apply the contamination skill before
+   recombination. Record `contamination_review` on each sample with
+   `disposition: clean`, `evidence` and `reviewer` only after documented
+   review. A reviewed derived case uses `reviewed_correction` and requires
+   additional source references `correction_record`, `cut_property_review`
+   and `independent_check`. The gate checks documentation, not its truth.
+   Retain raw, low, nominal and high as separate records, not blended
+   bounds. Never use contaminated observations as clean fitting targets.
+   For unresolved samples issue a QC-only report: intended use, source
+   register, conflicting evidence, failed checks, missing tests and exact
+   release conditions. No inferred clean EOS.
+3. **Recombine on the lab basis** [3]. Match concurrent gas/liquid samples
+   and separator P/T. Convert measured phase volumes to moles with their
+   own reference densities and molar masses (gas Z on the reported basis).
+   Verify component and mass closure, recomputed GOR and flash back to
+   separator compositions. Keep adjusted ratios distinct from observations.
+   Use `pvt_separator_mass` and `pvt_dle_mass` audits where applicable.
+4. **Resolve the assay before tuning** [1-3]. Keep measured light ends and
+   ordered TBP cuts; split only the unresolved terminal plus. Compare the
+   entire TBP + plus block with independently reported bulk values for the
+   same range. For mole fractions z, molecular weights M and cut densities
+   d, use sum(z M)/sum(z) and sum(z M)/sum(z M/d); the latter assumes
+   additive reference volumes, not live-oil density. Check cut continuity,
+   carbon-number trends, outliers and density reference temperature.
+5. **Specify one method** in `fluid.characterization`. Keep the EOS and TBP
+   property correlation separate from the distribution model:
+
+   - `plus_fraction_model: Pedersen` [1]: exponential mole numbers by
+     carbon number, log-carbon-number density trend. Inspect the transition
+     from the last measured cut and conservation of plus moles, mass and
+     reference volume. Do not provide gamma settings.
+   - `plus_fraction_model: Whitson Gamma Model` [2]: specify `gamma_alpha`
+     (positive shape) and `gamma_eta_g_mol` (positive lower MW below the
+     plus mean). Use the measured cut boundary and fit shape to independent
+     extended GC/TBP bin totals when available; compare integrated bin
+     fractions on the measured basis, not point densities. A mean alone
+     cannot identify both parameters. Document any assumed shape, vary it
+     in separate cases and label the result conditional. Never conflate
+     an exponential gamma in MW with Pedersen in carbon number.
+
+   Record `lumps`, EOS, volume correction, viscosity method and mixing
+   rule. Compare a finer slate with the delivery slate at identical test
+   points before regression; reject material lumping drift. Inspect the
+   actual split/model audit; a missing plus is not a performed split.
+6. **Test then calibrate** [3]. Predeclare data roles, uncertainty, weights,
+   physical bounds and absolute acceptance limits before seeing residuals.
+   Replay the actual CCE, oil DLE or condensate CVD, separator stages and
+   viscosity at reported conditions. Check saturation separately, CCE
+   continuity/compressibility, DLE Rs and Bo trends, CVD withdrawal and
+   dropout basis, gas Z, densities and stage yields. Keep unsupported
+   observations in a separate comparison table, never relabel them.
+   The study runner fits only bounded constant symmetric BIPs to CCE
+   relative volume. Preserve the untuned baseline and reserve complete
+   independent experiments; no splitting rows or selecting a method on
+   the final holdout. Use `study.mode: simulation_only` without an eligible
+   fit and holdout, and make no calibrated-model claim.
+7. **Report and verify.** Run the gated study below. Show scope and verdict
+   first, sample decisions, changes from raw analyses, uncertainty cases,
+   source-to-lump mapping, measured/baseline/fitted curves and signed
+   residuals with units by experiment and role, largest deviations and
+   bound hits. State the validity range and gaps. Inspect the rendered
+   report for clipped tables, labels and missing phases. Require successful
+   validation and fresh-process E300 replay, full parameters and BIP matrix,
+   model ID and qualified review before handover. A failed run is diagnostic.
+
+### Executing the lab gate
+
+Run `python -m pseudocomponent_split.study study.yaml --out NEW_CASE` with
+the selected interpreter. Use a new directory for each run. Add this top-level
+record to the study (illustrative values only; replace with lab evidence):
+
+```yaml
+bulk_assay:
+  reference_basis: "C7+ at 15 C and 1.01325 bara"
+  targets:
+    mole_fraction: {value: 0.27, tolerance: 0.001, source: "GC table 1"}
+    molar_mass_kg_mol: {value: 0.157, tolerance: 0.002, source: "Table 2"}
+    density_g_cm3: {value: 0.804, tolerance: 0.005, source: "Table 3"}
+```
+
+Each sample needs the review fields above. The command writes a QC-only
+`sample_review.html` and exits nonzero on a sample/assay gate error, or
+saves `reviewed_input.json` and runs the strict study in `study/`. Later
+simulation, regression and export failures retain the toolkit diagnostics.
+
+Use the selected toolkit interpreter. Supply the actual density basis and
+independent bulk measurements as `targets` keyed by `mole_fraction`,
+`molar_mass_kg_mol` and `density_g_cm3`, each with `value`, absolute
+`tolerance` and `source`. Missing bulk checks require a written `assay_review`
+on the modeled sample; a failing check blocks modeling. The gate returns
+a copy with the audit in the sample register. Save that copy with the
+case inputs; calling the core CLI alone does not run this community gate.
+
+```python
+from pseudocomponent_split import prepare_lab_study
+from pvt_study import load_study, run_pipeline
+
+case = prepare_lab_study(load_study(path), reference_basis=basis, targets=targets)
+summary = run_pipeline(case, out_dir, strict=True)
+```
+
+## Standalone screening route
 
 Use this skill to represent a reservoir fluid with a **small, controllable
 number of adjustable factors** instead of building a bespoke characterization
@@ -229,7 +347,14 @@ In Python these are reachable through the `neqsim` package (for example
 
 ## References
 
-- Whitson, C.H., Brulé, M.R. (2000). *Phase Behavior*, SPE Monograph 20.
+1. Pedersen, Thomassen and Fredenslund (1984), *Thermodynamics of petroleum
+   mixtures containing heavy hydrocarbons*, [part 1](https://doi.org/10.1021/i200024a027)
+   and [part 2](https://doi.org/10.1021/i200026a027). The Java implementation
+   defines the actual correlation and supported cut range.
+2. Whitson (1983), [Characterizing Hydrocarbon Plus Fractions](https://doi.org/10.2118/12233-PA).
+3. Whitson and Brule (2000), *Phase Behavior*, SPE Monograph 20, sampling,
+   fluid analysis and laboratory experiments. The admission and holdout
+   rules above are workflow safeguards, not universal literature tolerances.
 - Pedersen, K.S., Christensen, P.L., Shaikh, J.A. (2015). *Phase Behavior of
   Petroleum Reservoir Fluids*, 2nd ed.
 - NeqSim: https://github.com/equinor/neqsim

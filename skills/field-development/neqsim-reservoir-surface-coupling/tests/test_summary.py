@@ -41,3 +41,23 @@ def test_duplicate_year(tmp_path):
     path.write_text(HEADER + "2030,75,25,900,210\n" * 2)
     with pytest.raises(ValueError, match="increasing"):
         read_summary(path, "test")
+
+
+def test_forecast_request(tmp_path):
+    from reservoir_surface_coupling.summary import forecast_request
+
+    path = tmp_path / "annual.csv"
+    path.write_text(HEADER + "2030,75,25,900,210\n2031,0,0,0,200\n")
+    model = {"wellCount": 4, "years": []}
+    payload = forecast_request(path, "replay", model)
+    assert model["years"] == []
+    assert payload["source"]["sha256"] == read_summary(path, "replay")["sha256"]
+    assert payload["request"]["action"] == "productionForecast"
+    first, last = payload["request"]["years"]
+    assert first["GOR"] == 12
+    assert first["waterCut"] == 0.25
+    assert first["reservoir_bara"] == 210
+    assert last["oil_Sm3d"] == last["GOR"] == 0
+    path.write_text(HEADER + "2030,0,10,200,210\n")
+    with pytest.raises(ValueError, match="non-oil"):
+        forecast_request(path, "gas", model)

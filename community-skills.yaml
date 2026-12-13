@@ -1478,3 +1478,30 @@ skills:
     path: "skills/pvt/neqsim-lab-report-to-e300/SKILL.md"
     tags: [pvt, characterization, regression, e300]
     min_neqsim_version: "3.31.0"
+
+  - name: neqsim-flowline-solids-study
+    version: "0.1.0"
+    description: "Screen wax and hydrate margins along a measured or simulated flowline. USE WHEN: asked to compare live and flashed oil WAT, hydrate inhibition and cold spots."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-flowline-solids-study/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-water-mixing-scale-study
+    version: "0.1.0"
+    description: "Connect measured water chemistry to scale screening along the process. USE WHEN: asked to screen produced and injection water mixtures for precipitation over pressure and temperature profiles."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-water-mixing-scale-study/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-process-model-lifecycle
+    version: "0.1.0"
+    description: "Build, save, reload and verify a process model. USE WHEN: asked to extend a flowsheet step by step and prove replay before a utilization sweep."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-process-model-lifecycle/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"

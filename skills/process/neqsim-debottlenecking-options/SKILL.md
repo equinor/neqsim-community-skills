@@ -22,6 +22,12 @@ min_neqsim_version: "3.31.0"
 3. Repeat turndown, design and one-unit-out cases with frozen candidate sizes. Check new downstream limits, product quality, power and mass closure.
 4. Tabulate incremental installed cost, tie-ins, outage, annual utilities, incremental saleable rate and uncertainty. Normalize each quote by the target/base cost indices and location factors exactly once. Label currency, year and source. Exclude sunk equipment and rank feasible options only.
 
-## Evidence to include
+## Study evidence
 
-Target NeqSim 3.31.0 or newer. Record the actual engine and plugin versions, input revision, cases executed, checks passed and failed, and assumptions with units and sources. Separate confirmed inputs from screening assumptions. This procedure has been checked structurally only. A user case requires its own numerical validation.
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit. These procedures target 3.31.0 or newer. Manifest validation does not validate engineering predictions.

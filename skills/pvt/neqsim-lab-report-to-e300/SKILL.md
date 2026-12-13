@@ -34,3 +34,13 @@ Write the deck with explicit RTEMP. Reimport into a fresh system. Check PR varia
 ## Public check case
 
 [PROLAB 93.104, printed page 5](https://manual.pvt.whitson.com/files/Volve-PVT-Data/01-PVT-data/1993-PROLAB-15-9-19SR-PL037.pdf) reports Volve TS-29-06, 106 °C, 273.8 bara, single-flash GOR 159.1, Bo 1.505, bubble and stock densities 701 and 883 kg/m³, gas gravity 0.885 and C10+ 320 g/mol. Record assumptions for missing cut densities. Target version 3.31.0. Manifest checks alone do not qualify a regression.
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit. These procedures target 3.31.0 or newer. Manifest validation does not validate engineering predictions.

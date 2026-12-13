@@ -22,6 +22,12 @@ min_neqsim_version: "3.31.0"
 3. For dry CO₂ use 100 × zCO2 / (1 − zWater) mol% only on the specified gas sample. Reject a zero dry denominator. Check the envelope branch and finite results. Treat unresolved values as unknown.
 4. Return one row per stream and method with value, unit, limit, signed margin (upper limit minus value or value minus lower limit) and pass/fail/unknown. A missing required value prevents overall acceptance.
 
-## Evidence to include
+## Study evidence
 
-Target NeqSim 3.31.0 or newer. Record the actual engine and plugin versions, input revision, cases executed, checks passed and failed, and assumptions with units and sources. Separate confirmed inputs from screening assumptions. This procedure has been checked structurally only. A user case requires its own numerical validation.
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit. These procedures target 3.31.0 or newer. Manifest validation does not validate engineering predictions.

@@ -15,7 +15,21 @@ min_neqsim_version: "3.31.0"
 
 # Map utilization across rate and GOR
 
-## Workflow
+## When to Use
+
+Use this workflow when asked to sweep producing gas/oil ratio and throughput to find a capacity boundary.
+
+## Inputs
+
+Stock conditions, phase feeds, GOR grid, water cut and rated capacities.
+
+## Outputs
+
+Utilization map and constraint crossings with basis and units.
+
+## Engineering Method
+
+
 
 1. Fix stock-tank separation conditions, gas standard conditions, water cut and phase compositions. Define GOR as standard gas m³ per stock-tank oil m³. Recombine the characterized phases at each target oil rate and gas rate = GOR × oil rate. Check achieved GOR by flashing back to the reference conditions.
 2. Size once at the design case. Freeze ratings and geometry across the grid. Run each point with runProcess, inspect truncation and join utilizationSnapshot to bottleneckRanking by area and tag. Never rescale capacity to the new flow.
@@ -31,3 +45,38 @@ Before calculation, ask for missing decision-critical limits and inputs. Record 
 | Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
 
 Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit. These procedures target 3.31.0 or newer. Manifest validation does not validate engineering predictions.
+
+## Python Usage Pattern
+
+Record the executed case alongside its provenance. Supply the actual result
+and evidence dictionary from the steps above.
+
+```python
+import json
+
+def study_record(result, evidence):
+    for key in ("engine", "workflow_commit", "assumptions", "checks"):
+        if key not in evidence:
+            raise ValueError(key)
+    return json.dumps({"workflow": "neqsim-gor-rate-sweep",
+                       "result": result, "evidence": evidence}, allow_nan=False)
+```
+
+## Validation Checklist
+
+- Confirm case identity, units and the stated input basis.
+- Reproduce a baseline and compare one changed input with a fresh run.
+- Flag missing or non-finite values, binding limits and failed calculations.
+
+## Common Mistakes
+
+Resizing equipment at every point can invalidate this study.
+
+## Limitations
+
+This advisory workflow requires a qualified model and independent verification
+for the intended service. Do not use unchecked assumptions for final design.
+
+## References
+
+- [NeqSim ProcessAutomation](https://github.com/equinor/neqsim/blob/master/src/main/java/neqsim/process/automation/ProcessAutomation.java)

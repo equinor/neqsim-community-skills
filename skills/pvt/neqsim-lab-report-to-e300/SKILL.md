@@ -15,6 +15,21 @@ min_neqsim_version: "3.31.0"
 
 # From a lab bottle to an E300 fluid
 
+## When to Use
+
+Use this workflow when tuning Pedersen cuts against a single flash, checking held-out properties and round-tripping E300.
+
+## Inputs
+
+Report page, bottle, composition and cuts, units, targets and bounds.
+
+## Outputs
+
+Baseline and fitted residuals, holdouts, E300 and replay differences.
+
+## Engineering Method
+
+
 ## Confirm the basis before fitting
 
 Record report, page, bottle ID, sampling conditions, reservoir temperature, pressure basis and standard conditions. Keep single flash separate from differential liberation and multistage separator results. Check recombined mole percent sums to 100 within reporting precision. Stop on unidentified omissions. Keep lab measurements, inferred TBP densities and fit parameters in distinct columns.
@@ -44,3 +59,38 @@ Before calculation, ask for missing decision-critical limits and inputs. Record 
 | Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
 
 Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit. These procedures target 3.31.0 or newer. Manifest validation does not validate engineering predictions.
+
+## Python Usage Pattern
+
+Record the executed case alongside its provenance. Supply the actual result
+and evidence dictionary from the steps above.
+
+```python
+import json
+
+def study_record(result, evidence):
+    for key in ("engine", "workflow_commit", "assumptions", "checks"):
+        if key not in evidence:
+            raise ValueError(key)
+    return json.dumps({"workflow": "neqsim-lab-report-to-e300",
+                       "result": result, "evidence": evidence}, allow_nan=False)
+```
+
+## Validation Checklist
+
+- Confirm case identity, units and the stated input basis.
+- Reproduce a baseline and compare one changed input with a fresh run.
+- Flag missing or non-finite values, binding limits and failed calculations.
+
+## Common Mistakes
+
+Reporting a fitted effective mass as a measured value can invalidate this study.
+
+## Limitations
+
+This advisory workflow requires a qualified model and independent verification
+for the intended service. Do not use unchecked assumptions for final design.
+
+## References
+
+- [NeqSim EclipseFluidReadWrite](https://github.com/equinor/neqsim/blob/master/src/main/java/neqsim/thermo/util/readwrite/EclipseFluidReadWrite.java)

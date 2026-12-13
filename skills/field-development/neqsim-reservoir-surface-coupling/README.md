@@ -67,3 +67,18 @@ no predictive significance for this dry synthetic gas. For a long study, use
 streamSimulation with action=startWellNetwork and network set to the saved
 object. Review fallbackReason on each element. The drawing shows topology
 only. The host feed is a one-way snapshot.
+
+## Check the public METRIC export with OPM
+
+Run the core fixture `src/test/resources/reservoir/metric-coupling.json`
+through runReservoir. Save the decoded JSON response as response.json.
+From the skill directory, use the optional OPM Python parser on this trusted
+fixture only. The check assumes its pressure grid and well controls.
+
+```sh
+uv run --no-project --with opm==2026.10 python examples/check_metric_export.py response.json
+```
+
+The check adds RUNSPEC and TABDIMS context, reads the PVT and schedule
+records and checks both VFP table references. A full Flow simulation
+requires a reservoir grid, initial conditions, wells and a schedule.

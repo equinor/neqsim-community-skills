@@ -154,3 +154,60 @@ profile = load_profile("step2_analysis/coupling")   # the only input for downstr
   simulator. SPE Computer Applications 9(3), 88-92.
 - Ghorayeb, K., Holmes, J., Torrens, R., Grewal, B. (2003). A general purpose controller for coupling multiple reservoir
   simulations and surface facility networks. SPE 79702.
+
+## Annual OPM replay
+
+Use `reservoir_surface_coupling.summary.read_summary(path, run_id)` for metric
+field exports. Pass a pathlib Path. Supply one observation per year in this order.
+
+```csv
+year,FOPR_Sm3_d,FWPR_Sm3_d,FGPR_Sm3_d,FPR_bara
+2030,7500,2500,900000,210
+2031,6100,3900,810000,186
+```
+
+Record sampling convention, standard conditions, deck digest and simulator version.
+For annual averages, integrate rates over time before computing water cut.
+No liquid gives an undefined cut. Preserve the gas rate independently of oil.
+Use `replay_summary(path, run_id, solve_year)` with an explicit project adapter.
+It receives year, oil_rate_Sm3_d, water_rate_Sm3_d, gas_rate_Sm3_d,
+water_cut and avg_pressure_bara. Allocate rates to active wells using measured
+splits or a documented inflow model. Never use FPR as wellhead pressure.
+Run tubing, choke, gathering lines and host with a consistent fluid and datum.
+Return converged, arrival_bara, arrival_C, hydrate_margin_C and wax_margin_C.
+Use the minimum local fluid temperature minus the local onset along the route
+for each margin. Raise ValueError with the constraint and location on infeasibility.
+Keep failed years in the ledger. A successful replay alone cannot establish
+two-way convergence. Use the fixed-point loop above before releasing a forecast.
+
+## Three-well tieback and two-stage separation
+
+Run `examples/tieback.py` with a prepared NeqSim Python environment and this
+package on the import path. The optional live route uses JPype and a NeqSim
+build with RecombinationFluidFactory, TwoFluidPipe cell-face geometry and
+coldest-section cooldown. The CSV importer itself has no JVM dependency.
+
+The example recombines stock-tank oil, gas and water for three producing
+wells. Supply a dedicated factory with the full component union, including
+water. The workflow sets OIL, WCT and GOR on that factory. Supply the common
+wellhead pressure and temperature, each stock-tank oil rate in Sm³/day,
+surface GOR in Sm³/Sm³, and cut as a fraction of surface liquids. Use the
+NeqSim-Colab oil-well performance and SURF notebooks as starting points
+for a calibrated well model when a specified wellhead is inadequate.
+
+The model mixes feeds, solves a two-fluid line and riser, throttles to HP
+and LP separation, recompresses LP gas to HP pressure and pumps HP water.
+LP water is reported separately. Section pressures are cell values.
+Arrival pressure comes from the outlet. The two can differ on a steep riser.
+Inspect the mass residual and every failed case before ranking alternatives.
+The sweep replaces each well's cut with a common scenario value. Use None
+to keep individual cuts. The rate factor scales oil at constant GOR and cut.
+
+Use only as screening. Label synthetic inputs assumed and store measured,
+tuned, fitted and independently checked inputs separately with source and
+revision. Record the fluid basis, engine revision and complete case JSON.
+The sample uses assumed constant wax and hydrate onsets and an analytical
+coldest-section cooldown in hours. It cannot establish transient restart
+limits. A missing vendor NPSHr requires review. A high discharge flag calls
+for staged compression and intercooling review. Neither calculation certifies
+equipment suitability. A converged hydraulic case can still violate limits.

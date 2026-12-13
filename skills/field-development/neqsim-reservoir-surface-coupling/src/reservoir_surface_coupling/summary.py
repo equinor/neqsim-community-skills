@@ -81,3 +81,36 @@ def replay_summary(path: Path, run_id: str, solve_year) -> dict:
         else:
             results.append({"input": case, "status": "solved", "output": result})
     return {"profile": profile, "replay": results}
+
+
+def forecast_request(path: Path, run_id: str, model: dict) -> dict:
+    """Map an annual field summary to equal oil wells sharing a single tieback."""
+    if model.get("action", "productionForecast") != "productionForecast":
+        raise ValueError("Expected a productionForecast model")
+    if model.get("wellType", "oil") != "oil":
+        raise ValueError("Only oil wells are supported")
+    profile = read_summary(path, run_id)
+    rows = []
+    for index, year in enumerate(profile["years"]):
+        oil = profile["oil_rate_Sm3_d"][index]
+        gas = profile["gas_rate_Sm3_d"][index]
+        water = profile["water_rate_Sm3_d"][index]
+        if not oil and (water or gas):
+            raise ValueError(f"Cannot express non-oil production in {year} as GOR")
+        gor = gas / oil if oil else 0.0
+        cut = profile["water_cut"][index] or 0.0
+        if not math.isfinite(gor) or cut >= 1 or not math.isfinite(oil + water):
+            raise ValueError(f"Unrepresentable phase ratios in {year}")
+        rows.append(
+            {
+                "year": year,
+                "reservoir_bara": profile["avg_pressure_bara"][index],
+                "oil_Sm3d": oil,
+                "waterCut": cut,
+                "GOR": gor,
+            }
+        )
+    return {
+        "source": {"run_id": run_id, "sha256": profile["sha256"]},
+        "request": {**model, "action": "productionForecast", "years": rows},
+    }

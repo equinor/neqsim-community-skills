@@ -6,7 +6,7 @@
 # To publish a skill, submit the corresponding entry to the main NeqSim repo.
 
 catalog_version: "1.0"
-last_updated: "2026-12-13"
+last_updated: "2026-12-15"
 trust: community
 
 skills:
@@ -1074,6 +1074,15 @@ skills:
     path: "skills/safety/neqsim-jet-fire-radiation-screening/SKILL.md"
     tags: [safety, jet-fire, radiation, thermal, screening, education]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-labyrinth-seal-study
+    version: "0.1.0"
+    description: "Prepare compressor labyrinth seal XML for a NeqSim leakage study. USE WHEN: converting gauge pressure, radial clearance and gas composition, checking the requested EOS and rotation, or separating a process labyrinth from a meter or dry gas seal."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-labyrinth-seal-study/SKILL.md"
+    tags: [process, compressor, labyrinth, seal, leakage, xml]
+    min_neqsim_version: "3.27.0"
 
   - name: neqsim-dry-gas-seal-screening
     version: "1.0.0"

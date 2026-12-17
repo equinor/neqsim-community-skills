@@ -1,9 +1,9 @@
 ---
 name: neqsim-pvt-regression-characterization-factor
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Public weighted multi-target regression of a split/characterization factor against measured PVT and separator data (saturation pressure, GOR, stock-tank-oil density, formation volume factor). USE WHEN: a task must calibrate one heavy-end characterization factor so a fluid model reproduces several measured PVT/separator quantities at once, with per-target weights and residual reporting, before rigorous NeqSim EOS regression."
-last_verified: "2026-07-14"
+last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
@@ -64,6 +64,24 @@ Typical targets and units:
 | Gas-oil ratio | `GOR` | Sm³/Sm³ |
 | Stock-tank-oil density | `rho_STO` | kg/m³ |
 | Oil formation volume factor | `Bo` | m³/Sm³ |
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit.
+
+Before fitting, agree on target weights, factor bounds and the hold-out set.
+Keep independent checks out of `targets`. Report any factor at its bound
+and the signed residuals before and after fitting, including checks that worsened.
+
+Include the completed register in the report. Record “not run” for an
+unused engine and “unknown” for an unavailable revision. Package availability
+alone does not establish which calculation ran.
 
 ## Python Usage Pattern
 

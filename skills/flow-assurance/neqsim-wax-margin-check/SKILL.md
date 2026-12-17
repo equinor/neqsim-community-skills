@@ -1,9 +1,9 @@
 ---
 name: neqsim-wax-margin-check
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational wax operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a wax appearance temperature and should be directed to validated NeqSim methods for real calculations."
-last_verified: "2026-05-31"
+last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
@@ -40,6 +40,24 @@ Use this skill for a quick, public check of whether a process or pipeline operat
 The placeholder method computes the wax margin as `operating_temperature - wax_appearance_temperature`. A non-positive margin means the operating point is at or below the wax appearance temperature and is flagged `high`. A small positive margin below `min_margin` is flagged `watch`. A larger margin is flagged `ok`.
 
 This is not a wax thermodynamic or deposition model. The wax appearance temperature must come from a validated NeqSim wax calculation or a public lab measurement with a defined fluid composition and operating envelope.
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit.
+
+Confirm the sample, wax appearance temperature source and required margin.
+Record any fitted wax parameters. A measurement used to tune the onset
+cannot also verify the prediction. Identify the 5 °C default if used.
+
+Include the completed register in the report. Record “not run” for an
+unused engine and “unknown” for an unavailable revision. Package availability
+alone does not establish which calculation ran.
 
 ## Python Usage Pattern
 

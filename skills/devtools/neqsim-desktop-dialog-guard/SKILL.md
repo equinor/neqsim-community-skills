@@ -7,7 +7,7 @@ last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
-  env: ["Windows (the guard is a no-op elsewhere)", "psutil optional (child processes)"]
+  env: ["Windows (the guard is a no-op elsewhere)"]
   network: []
 ---
 

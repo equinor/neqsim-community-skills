@@ -13,7 +13,6 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=7.4"]
-children = ["psutil>=5.9"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

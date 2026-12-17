@@ -117,7 +117,11 @@ def pids_by_image(*names: str) -> list[int]:
         return []
     wanted = {n.lower() for n in names}
     out = subprocess.run(
-        ["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, check=False
+        ["tasklist", "/FO", "CSV", "/NH"],
+        capture_output=True,
+        text=True,
+        check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ).stdout
     pids = []
     for line in out.splitlines():
@@ -140,6 +144,52 @@ def pid_of_window(hwnd: int) -> int | None:
     pid = wintypes.DWORD()
     ctypes.windll.user32.GetWindowThreadProcessId(int(hwnd), ctypes.byref(pid))
     return pid.value or None
+
+
+def _descendants(pids: set[int]) -> set[int]:
+    """Return all descendant PIDs of ``pids`` (Toolhelp32 snapshot, no extra packages)."""
+    if os.name != "nt" or not pids:
+        return set()
+    import ctypes
+    from ctypes import wintypes
+
+    class ProcessEntry32(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = kernel32.CreateToolhelp32Snapshot(0x00000002, 0)  # TH32CS_SNAPPROCESS
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        return set()
+    parent: dict[int, list[int]] = {}
+    try:
+        entry = ProcessEntry32()
+        entry.dwSize = ctypes.sizeof(ProcessEntry32)
+        ok = kernel32.Process32FirstW(snap, ctypes.byref(entry))
+        while ok:
+            parent.setdefault(entry.th32ParentProcessID, []).append(entry.th32ProcessID)
+            ok = kernel32.Process32NextW(snap, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snap)
+    found: set[int] = set()
+    stack = list(pids)
+    while stack:
+        for child in parent.get(stack.pop(), []):
+            if child not in found and child not in pids:
+                found.add(child)
+                stack.append(child)
+    return found
 
 
 class DialogGuard(threading.Thread):
@@ -202,17 +252,7 @@ class DialogGuard(threading.Thread):
         else:
             pids = set(self.target)
         if self.include_children:
-            try:
-                import psutil
-            except ImportError:
-                return pids
-            for p in list(pids):
-                try:
-                    pids.update(
-                        c.pid for c in psutil.Process(p).children(recursive=True)
-                    )
-                except psutil.Error:
-                    continue  # the process ended between two polls
+            pids |= _descendants(pids)
         return pids
 
     def report_lines(self) -> list[str]:

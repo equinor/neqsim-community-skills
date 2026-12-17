@@ -15,6 +15,9 @@ generated Windows PowerShell script executed with the 32-bit host
    from the first factor (start high and step down: a cold start at a low rate often fails);
 5. writes per-pipe results from the scenario ``SegRes`` collection and per-source results from
    ``SourceData`` after each converged solve.
+
+Dialogs of the Flare COM server are answered by ``desktop_dialog_guard`` (skill
+neqsim-desktop-dialog-guard) and listed in ``dialogs.txt`` in the output folder.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import csv
 import json
 import os
 import subprocess
+import warnings
 from dataclasses import asdict, dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -259,7 +263,10 @@ class FlareRunner:
         script.write_text(build_run_script(), encoding="utf-8")
         req_file = out / "_request.json"
         req_file.write_text(json.dumps(asdict(request), indent=1), encoding="utf-8")
-        proc = subprocess.run(
+        timeout = (
+            request.timeout_s * len(request.factors) * (request.max_substeps + 2) + 300
+        )
+        proc = subprocess.Popen(
             [
                 str(self.powershell),
                 "-NoProfile",
@@ -271,19 +278,51 @@ class FlareRunner:
                 "-RequestPath",
                 str(req_file),
             ],
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=request.timeout_s
-            * len(request.factors)
-            * (request.max_substeps + 2)
-            + 300,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            check=False,
         )
+        guard = _start_dialog_guard(proc.pid, out)
+        try:
+            _, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            _, stderr = proc.communicate()
+        finally:
+            if guard is not None:
+                guard.stop()
+                (out / "dialogs.txt").write_text(
+                    "\n".join(guard.report_lines()), encoding="utf-8"
+                )
         log = out / "run_log.csv"
         if not log.exists():
             raise RuntimeError(
-                f"UniSim Flare run failed (exit {proc.returncode}): {proc.stderr[-2000:]}"
+                f"UniSim Flare run failed (exit {proc.returncode}): {(stderr or '')[-2000:]}"
             )
         with open(log, newline="", encoding="utf-8-sig") as handle:
             return list(csv.DictReader(handle))
+
+
+def _start_dialog_guard(host_pid: int, out: Path):
+    """Answer UniSim Flare dialogs so a COM call cannot hang (skill neqsim-desktop-dialog-guard).
+
+    The Flare COM server (UniSimFlare.exe) is not a child of the PowerShell host, so it is
+    watched by image name. Returns None when the guard package is not installed.
+    """
+    try:
+        from desktop_dialog_guard import watch
+    except ImportError:
+        warnings.warn(
+            "desktop_dialog_guard is not installed: UniSim Flare dialogs are not answered "
+            "(install the neqsim-desktop-dialog-guard skill)",
+            stacklevel=3,
+        )
+        return None
+    return watch(
+        host_pid,
+        images=["UniSimFlare.exe"],
+        rules=[(r"save (the )?changes|do you want to save", ("No",))],
+        allowed_dirs=[str(out)],
+        name="FLARE",
+    )

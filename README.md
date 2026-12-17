@@ -57,7 +57,7 @@ The complete source of truth is [`community-skills.yaml`](community-skills.yaml)
 | Field development | [skills/field-development](skills/field-development) | 24 |
 | Flow assurance | [skills/flow-assurance](skills/flow-assurance) | 12 |
 | PVT | [skills/pvt](skills/pvt) | 9 |
-| Process | [skills/process](skills/process) | 35 |
+| Process | [skills/process](skills/process) | 48 |
 | Reporting | [skills/reporting](skills/reporting) | 5 |
 | Safety | [skills/safety](skills/safety) | 12 |
 | Subsea | [skills/subsea](skills/subsea) | 19 |
@@ -69,6 +69,7 @@ Representative skills include:
 | --- | --- | --- |
 | [skills/devtools/neqsim-skill-maintenance](skills/devtools/neqsim-skill-maintenance) | `neqsim-skill-maintenance` | Dependency-aware maintenance of one skill per PR |
 | [skills/devtools/neqsim-plugin-status](skills/devtools/neqsim-plugin-status) | `neqsim-plugin-status` | Privacy-conscious plugin version and settings status |
+| [skills/process/neqsim-labyrinth-seal-study](skills/process/neqsim-labyrinth-seal-study) | `neqsim-labyrinth-seal-study` | Compressor seal XML inputs, unit conversion and checks before leakage calculations |
 | [skills/process/neqsim-separator-modelling](skills/process/neqsim-separator-modelling) | `neqsim-separator-modelling` | Educational gas/liquid separator screening indicators |
 | [skills/pvt/neqsim-e300-fluid-io](skills/pvt/neqsim-e300-fluid-io) | `neqsim-e300-fluid-io` | Eclipse E300 fluid import/export and public water-parameter handling |
 | [skills/flow-assurance/neqsim-produced-water-scale-screening](skills/flow-assurance/neqsim-produced-water-scale-screening) | `neqsim-produced-water-scale-screening` | Public produced-water brine builder and scale screening |

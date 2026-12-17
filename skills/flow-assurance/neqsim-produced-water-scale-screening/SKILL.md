@@ -1,9 +1,9 @@
 ---
 name: neqsim-produced-water-scale-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
-last_verified: "2026-06-02"
+last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
@@ -72,6 +72,24 @@ waters on a volume basis and reports the worst-case SI per mineral. Risk bands:
 This is not a Pitzer or electrolyte-EOS model. Solubility products are fixed at
 25 degC, and the Davies model is only valid up to roughly 0.5 mol/kg, so indices
 for concentrated brines are indicative only.
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit.
+
+Confirm the water analysis, sample conditions and mixing basis. Mark a preset
+or a NaCl estimate from total dissolved solids as assumed. Identify the source
+of in-situ pH or list calcite as unchecked when pH is missing.
+
+Include the completed register in the report. Record “not run” for an
+unused engine and “unknown” for an unavailable revision. Package availability
+alone does not establish which calculation ran.
 
 ## Python Usage Pattern
 

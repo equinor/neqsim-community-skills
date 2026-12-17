@@ -1,9 +1,9 @@
 ---
 name: neqsim-hydrate-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational hydrate risk screening placeholder with public assumptions. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
-last_verified: "2026-05-31"
+last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
@@ -39,6 +39,24 @@ Use this skill for a quick, public hydrate-risk screening example. It is intenti
 The placeholder method estimates a simple pressure-dependent boundary and compares operating temperature to that boundary. If water is absent, risk is reported as low with an assumption note. If water is present, low margin gives higher risk.
 
 This is not a thermodynamic hydrate model. Real hydrate calculations should use validated NeqSim methods with a defined fluid composition, water content, inhibitor basis, and operating envelope.
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit.
+
+Confirm the pressure basis and whether water can be present. If water presence
+is unknown, keep both scenarios separate. Label the placeholder boundary as
+a screening assumption. It cannot serve as an independent equilibrium check.
+
+Include the completed register in the report. Record “not run” for an
+unused engine and “unknown” for an unavailable revision. Package availability
+alone does not establish which calculation ran.
 
 ## Python Usage Pattern
 

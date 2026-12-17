@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neqsim-skill-pvt-regression-characterization-factor"
-version = "1.0.0"
+version = "1.1.0"
 description = "Public weighted multi-target regression of a split/characterization factor against measured PVT and separator data for NeqSim community workflows."
 readme = "README.md"
 requires-python = ">=3.11"

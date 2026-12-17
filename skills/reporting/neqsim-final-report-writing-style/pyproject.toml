@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neqsim-skill-final-report-writing-style"
-version = "1.0.0"
+version = "1.1.0"
 description = "Final-document routing for the NeqSim community writing styles."
 readme = "README.md"
 requires-python = ">=3.11"

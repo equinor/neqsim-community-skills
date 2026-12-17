@@ -47,7 +47,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-final-report-writing-style
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Select and apply prose_english or standard_engineering_english only when generating a final engineering report or summary. USE WHEN: the reporting step is ready to compose final narrative content, or the user explicitly requests either writing style for a generated document. Do not activate during analysis, working notes, ordinary chat, code generation, or source extraction."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -181,7 +181,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pvt-regression-characterization-factor
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Public weighted multi-target regression of a split/characterization factor against measured PVT and separator data (saturation pressure, GOR, stock-tank-oil density, formation volume factor). USE WHEN: a task must calibrate one heavy-end characterization factor so a fluid model reproduces several measured PVT/separator quantities at once, with per-target weights and residual reporting, before rigorous NeqSim EOS regression."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -190,7 +190,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-hydrate-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational hydrate risk screening placeholder with public assumptions. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -439,7 +439,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-hydrate-margin-check
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational hydrate operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a hydrate equilibrium temperature and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -484,7 +484,7 @@ skills:
     min_neqsim_version: "3.29.0"
 
   - name: neqsim-wax-margin-check
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational wax operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a wax appearance temperature and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -493,7 +493,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-produced-water-scale-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

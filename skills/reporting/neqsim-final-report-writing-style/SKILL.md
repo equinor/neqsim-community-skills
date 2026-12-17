@@ -1,7 +1,7 @@
 ---
 name: neqsim-final-report-writing-style
 calculation_basis: "advisory"
-version: "1.0.0"
+version: "1.1.0"
 description: "Select and apply prose_english or standard_engineering_english only when generating a final engineering report or summary. USE WHEN: the reporting step is ready to compose final narrative content, or the user explicitly requests either writing style for a generated document. Do not activate during analysis, working notes, ordinary chat, code generation, or source extraction."
 last_verified: "2026-09-11"
 required_skills:
@@ -88,6 +88,19 @@ Selection guide:
 | Procedures, checklists, warnings, cautions, and limits | `standard_engineering_english` |
 | Mixed final report | `prose_english` primary, controlled section overrides |
 | Explicit ASD-STE100 deliverable | Full ASD-STE100 workflow, not these condensed skills |
+
+### Preserve the study evidence
+
+When a study supplies an evidence register, keep it in the report or a
+referenced appendix. Preserve units, source dates, measured and assumed
+inputs, tuned and fitted values, and which observations were held out.
+Keep binding limits, failed cases, exclusions, the NeqSim version, input
+revision and pinned workflow commit with the results. If several cases
+share a register, identify the rows that change by case.
+
+Flag missing provenance for the study owner. Never infer a measurement
+from a default or describe a fit target as an independent check. Keep
+unknowns visible in summaries that rely on them.
 
 ## Python Usage Pattern
 

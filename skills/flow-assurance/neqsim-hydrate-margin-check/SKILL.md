@@ -1,9 +1,9 @@
 ---
 name: neqsim-hydrate-margin-check
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational hydrate operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a hydrate equilibrium temperature and should be directed to validated NeqSim methods for real calculations."
-last_verified: "2026-05-31"
+last_verified: "2026-12-17"
 requires:
   python_packages: []
   java_packages: []
@@ -40,6 +40,24 @@ Use this skill for a quick, public check of whether a process or pipeline operat
 The placeholder method computes the hydrate margin as `operating_temperature - hydrate_equilibrium_temperature`. A non-positive margin means the operating point is inside the hydrate region and is flagged `high`. A small positive margin below `min_margin` is flagged `watch`. A larger margin is flagged `ok`.
 
 This is not a thermodynamic hydrate model. The hydrate equilibrium temperature must come from a validated NeqSim hydrate calculation with a defined fluid composition, water content, inhibitor basis, and operating envelope.
+
+## Study evidence
+
+Before calculation, ask for missing decision-critical limits and inputs. Record approved screening assumptions separately. Complete this table for each result.
+
+| Quantity and unit | Value or range | Source, page and date | Status | Used in fit | Check and residual |
+| --- | --- | --- | --- | --- | --- |
+| Input or observation | Value | Source | measured, assumed, tuned, fitted or checked | yes/no | signed error or unknown |
+
+Record actual NeqSim version, pinned workflow commit, input revision, tested cases, binding bounds, failed cases, unresolved checks and work excluded. A held-out observation must not be used in the fit.
+
+Confirm the minimum margin and the pressure, fluid and inhibitor basis of the
+supplied equilibrium temperature. Identify the limiting operating point.
+Label the 3 °C default as assumed unless the study specifies it.
+
+Include the completed register in the report. Record “not run” for an
+unused engine and “unknown” for an unavailable revision. Package availability
+alone does not establish which calculation ran.
 
 ## Python Usage Pattern
 

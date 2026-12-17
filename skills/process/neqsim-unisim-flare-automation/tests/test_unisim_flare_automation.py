@@ -14,6 +14,7 @@ from unisim_flare_automation import (
     nps_outside_diameter_mm,
     rate_limit_inputs,
 )
+from unisim_flare_automation import runner as runner_module
 
 EDGES = [
     {
@@ -149,16 +150,35 @@ def test_runner_uses_hidden_32bit_host(
     ps.write_text("")
     calls = {}
 
-    def fake_run(cmd, **kwargs):
-        calls["cmd"] = cmd
-        calls["kwargs"] = kwargs
-        _write_csv(
-            tmp_path / "out" / "run_log.csv",
-            [{"factor": "1.0", "done": "True", "solve_s": "12.0"}],
-        )
-        return subprocess.CompletedProcess(cmd, 0, "", "")
+    class FakePopen:
+        pid = 4242
+        returncode = 0
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+        def __init__(self, cmd, **kwargs):
+            calls["cmd"] = cmd
+            calls["kwargs"] = kwargs
+            _write_csv(
+                tmp_path / "out" / "run_log.csv",
+                [{"factor": "1.0", "done": "True", "solve_s": "12.0"}],
+            )
+
+        def communicate(self, timeout=None):
+            calls["timeout"] = timeout
+            return "", ""
+
+    class FakeGuard:
+        def stop(self):
+            calls["guard_stopped"] = True
+
+        def report_lines(self):
+            return ["FLARE DIALOG answered (info): 'Solved' -> OK"]
+
+    def fake_guard(pid, out):
+        calls["guard_pid"] = pid
+        return FakeGuard()
+
+    monkeypatch.setattr(subprocess, "Popen", FakePopen)
+    monkeypatch.setattr(runner_module, "_start_dialog_guard", fake_guard)
     req = FlareRunRequest(
         project=str(tmp_path / "p.usf"), output_dir=str(tmp_path / "out"), factors=[1.0]
     )
@@ -169,6 +189,8 @@ def test_runner_uses_hidden_32bit_host(
         subprocess, "CREATE_NO_WINDOW", 0
     )
     assert (tmp_path / "out" / "_request.json").exists()
+    assert calls["guard_pid"] == 4242 and calls["guard_stopped"]
+    assert "answered" in (tmp_path / "out" / "dialogs.txt").read_text(encoding="utf-8")
 
 
 def test_request_validation() -> None:

@@ -1,7 +1,7 @@
 ---
 name: neqsim-unisim-flare-automation
 calculation_basis: "hybrid"
-version: "1.3.0"
+version: "1.4.0"
 description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
 last_verified: "2026-12-01"
 requires:
@@ -50,6 +50,10 @@ Written by `FlareRunner.run` to the output folder:
   source sound power level, inlet-line loss, total and static back pressure and the allowable back
   pressure.
 - `run_log.csv`: factor, converged flag, solve time.
+- `dialogs.txt`: every UniSim Flare dialog the guard answered or left for the user (skill
+  `neqsim-desktop-dialog-guard`, installed with `pip install -e skills/devtools/neqsim-desktop-dialog-guard`).
+  Without that package the run still works but warns that dialogs are not answered; a dialog then
+  blocks the COM call until the time limit.
 
 `rate_limit_inputs(run_dir)` reduces these to the arrays for `PsvFlareRateLimit`, and
 `to_neqsim(inputs)` builds the Java object when NeqSim is installed.
@@ -236,6 +240,7 @@ raises its Mach number. For a Mach criterion a model with too high losses is not
 | Built-up back pressure larger than the total gauge pressure | Superimposed pressure extrapolated below atmospheric | Pass `superimposed_bara` from a solve with the other sources alone (1.2.0 also clamps the fit) |
 | The pipe from the knock-out drum to the tip governs at the main-header Mach limit | It was classed as a main header | Confirm its limit and set `mach_drum_to_tip` |
 | Control-valve Cv 15.6 % too high | IEC mass-flow equation with N6 = 27.3 (which gives Cv with kg/h, bar, kg/m3) multiplied by 1.156 again | Use NeqSim `ControlValveSizing_IEC_60534.sizeControlValveGas`, or 31.6 for Kv |
+| Run hangs until the time limit, no output | A UniSim Flare dialog blocks the COM call | Install `neqsim-desktop-dialog-guard`; read `dialogs.txt`; an escalated dialog (Cancel/No) means that step did not run |
 | A stopped run keeps a CPU core busy | The 32-bit PowerShell child is still solving | Stop that `powershell` process by its id before starting a new run |
 
 ## Limitations

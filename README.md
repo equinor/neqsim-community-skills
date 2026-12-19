@@ -69,6 +69,7 @@ Representative skills include:
 | --- | --- | --- |
 | [skills/devtools/neqsim-skill-maintenance](skills/devtools/neqsim-skill-maintenance) | `neqsim-skill-maintenance` | Dependency-aware maintenance of one skill per PR |
 | [skills/devtools/neqsim-plugin-status](skills/devtools/neqsim-plugin-status) | `neqsim-plugin-status` | Privacy-conscious plugin version and settings status |
+| [skills/process/neqsim-compressor-train](skills/process/neqsim-compressor-train) | `neqsim-compressor-train` | Common shaft, cold recycle, native map checks and gas turbine load |
 | [skills/process/neqsim-labyrinth-seal-study](skills/process/neqsim-labyrinth-seal-study) | `neqsim-labyrinth-seal-study` | Compressor seal XML inputs, unit conversion and checks before leakage calculations |
 | [skills/process/neqsim-separator-modelling](skills/process/neqsim-separator-modelling) | `neqsim-separator-modelling` | Educational gas/liquid separator screening indicators |
 | [skills/pvt/neqsim-e300-fluid-io](skills/pvt/neqsim-e300-fluid-io) | `neqsim-e300-fluid-io` | Eclipse E300 fluid import/export and public water-parameter handling |

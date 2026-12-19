@@ -3,7 +3,7 @@ name: neqsim-dynamic-process-preparation
 calculation_basis: "neqsim-java"
 version: "1.0.0"
 description: "Prepare NeqSim ProcessSystem and ProcessModel flowsheets for dynamic simulation, including equipment holdup, mechanical-design, and volume-readiness checks. USE WHEN: a task needs to convert a steady-state NeqSim process into a dynamic-ready model before runTransient calculations."
-last_verified: "2026-06-25"
+last_verified: "2026-12-19"
 requires:
   python_packages: []
   java_packages: []
@@ -40,6 +40,49 @@ Use this skill when an agent must prepare a NeqSim `ProcessSystem` or multi-area
 - `warnings`: missing information or setup gaps that should be fixed before transient calculations.
 
 ## Engineering Method
+
+### Dynamic-ready JSON and equipment lists
+
+API review: NeqSim 3.32.0, 2026-12-19. The planning helper below does not
+apply the following settings. Check the actual equipment after building.
+
+1. For dynamic-ready JSON, use `solve-process` then `dynamic-process-preparation-agent`.
+   Supply `fluid` and ordered `process` to MCP `runProcess`. For global sizing use
+   top-level `autoSizing: {"enabled":true,"preserveExplicit":true,"safetyFactor":1.10}`
+   (illustrative factor); inspect sized, preserved and failed counts. Do not combine
+   global sizing with individual chart generation. Direct Java instead accepts
+   `JsonProcessBuilder.buildAndRun(String)` (JPype `JString` of serialized JSON).
+   Check `isSuccess()`, obtain `getProcessSystem()`, then call
+   `ProcessSystem.autoSizeEquipment()` only where automatic sizing is intended.
+   Rerun and check the affected dimensions and capacities.
+2. For explicit groups use **arrays under `equipmentDesign`**, each item with
+   `unitNames` matching equipment names. `separatorSizing` takes `innerDiameterM`,
+   `tanTanLengthM` and `designPressureBara`; `valveSizingGroups` takes `installedCv`
+   and `normalOpeningPercent`; `compressorSizing` takes `ratedShaftPowerMW`;
+   `coolerSizing` takes `normalOutletTemperatureDegC` and `maxDesignDutyMWEach`.
+   Read back each group's applied properties; unknown keys can have no effect.
+3. For an equipment list from JSON use `mechanical-design` and
+   `neqsim-equipment-cost-estimation`. Specify utility supply and return conditions
+   for **each heater and cooler** before estimating exchanger area. For example,
+   `Cooler.setUtilitySupplyTemperature(double, String)` takes a value and unit.
+   Check positive terminal approaches and compare area with duty divided by
+   overall heat-transfer coefficient and corrected log-mean temperature difference.
+   Hand-check pressure-wall thickness against the selected code, material stress,
+   joint efficiency and allowance. `EquipmentList` takes `setRevision(String, String)`,
+   `setEstimateClass(EstimateClass.CLASS_4)` (example, not an integer),
+   `excludeModelUnit(String, String)` with a reason and `writeXlsx(OutputStream)`
+   with a caller-closed Java stream. `EstimateClass` is in `neqsim.process.costestimation`.
+4. For ESD / HP trips use `control-system` with `neqsim-dynamic-simulation` then
+   `process-study-report`. Set valve `properties.cv`, outlet paths, initial openings,
+   volumes and levels. For a chartless compressor set
+   `properties.transientCalculationMode` to `QUASI_STEADY`; this is not surge physics.
+   For mapped trains see [neqsim-compressor-train](../neqsim-compressor-train/SKILL.md).
+   MCP `runDynamic` reads `controlPhilosophy` in the process definition:
+   supply `loops`, `pressureProtection` and `recordEquipment` as applicable.
+   Check loop tags, measurement sources, actuators, direction and initial outputs.
+   Run an undisturbed hold first, reject drift or nonphysical inventory, then
+   check the trip sequence, valve travel and peak pressure against design pressure.
+   Repeat with a smaller step; a passed tool gate alone does not establish safety.
 
 The Python class `DynamicProcessPreparationModel` is a public planning and validation helper. It does not run NeqSim itself. It checks that a dynamic-ready NeqSim workflow has the minimum metadata needed to initialize dynamic equipment and points the user to the NeqSim APIs that should do the real work.
 

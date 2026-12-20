@@ -47,6 +47,11 @@ For this multi-skill repository, each skill is cataloged by a path such as `skil
 
 ## Skill Catalog
 
+[Onshore pipeline design study](skills/process/neqsim-onshore-pipeline-design/SKILL.md) organizes
+route evidence and scenarios across location class, hydrotest, restraint, B31 design, fracture and
+route checks. It is an advisory workflow around runtime-discovered native Java capabilities;
+source factors, failed checks, specialist referrals and review status remain explicit.
+
 The complete source of truth is [`community-skills.yaml`](community-skills.yaml). The catalog covers these public domains:
 
 | Domain | Folder | Skills |
@@ -57,7 +62,7 @@ The complete source of truth is [`community-skills.yaml`](community-skills.yaml)
 | Field development | [skills/field-development](skills/field-development) | 24 |
 | Flow assurance | [skills/flow-assurance](skills/flow-assurance) | 12 |
 | PVT | [skills/pvt](skills/pvt) | 9 |
-| Process | [skills/process](skills/process) | 48 |
+| Process | [skills/process](skills/process) | 49 |
 | Reporting | [skills/reporting](skills/reporting) | 5 |
 | Safety | [skills/safety](skills/safety) | 12 |
 | Subsea | [skills/subsea](skills/subsea) | 19 |

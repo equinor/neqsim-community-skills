@@ -6,10 +6,18 @@
 # To publish a skill, submit the corresponding entry to the main NeqSim repo.
 
 catalog_version: "1.0"
-last_updated: "2026-12-15"
+last_updated: "2026-12-20"
 trust: community
 
 skills:
+  - name: neqsim-onshore-pipeline-design
+    version: "0.1.0"
+    description: "Organize source-labelled onshore route inputs, design scenarios, native NeqSim calculation evidence and specialist handoffs. USE WHEN: an onshore gas or liquid pipeline study needs location classes, B31.4/B31.8 design, hydrotest sections, buried restraint, fracture screening or crossing, buoyancy and upheaval checks."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-onshore-pipeline-design/SKILL.md"
+    tags: [onshore, pipeline, route, b31, hydrotest, restraint, fracture, engineering-evidence]
+
   - name: neqsim-plugin-status
     version: "0.1.0"
     description: "Report installed and GitHub NeqSim plugin versions alongside common setup settings, without disclosing secrets. USE WHEN: a user asks which NeqSim plugins are installed, whether they are current, or for a concise plugin and settings status."

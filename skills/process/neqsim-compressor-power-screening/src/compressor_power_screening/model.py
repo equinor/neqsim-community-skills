@@ -5,6 +5,8 @@ from importlib.util import find_spec
 from math import isfinite
 
 _UNIVERSAL_GAS_CONSTANT = 8.314  # J/(mol K)
+# Colder than LNG boil-off gas (about 113 K); a lower number is a Celsius value.
+_MIN_SUCTION_TEMPERATURE_K = 100.0
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,11 @@ class CompressorPowerModel:
         if discharge_pressure <= suction_pressure:
             raise ValueError("discharge_pressure must be greater than suction_pressure")
         self._require_positive("suction_temperature", suction_temperature)
+        if suction_temperature < _MIN_SUCTION_TEMPERATURE_K:
+            raise ValueError(
+                f"suction_temperature must be in kelvin; {suction_temperature:g} K is "
+                "colder than any gas compressor suction. Add 273.15 to a Celsius value."
+            )
         self._require_positive("mass_flow", mass_flow)
         self._require_positive("molecular_weight", molecular_weight)
         if specific_heat_ratio <= 1.0:

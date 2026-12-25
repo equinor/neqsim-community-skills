@@ -9,16 +9,24 @@ electrolyte-CPA fluid for rigorous scale evaluation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib.util import find_spec
 from math import isfinite
 
 from .chemistry import (
     ION_MOLAR_MASS,
     NEQSIM_BUILDER_IONS,
+    carbonate_alkalinity,
     charge_balance_error_pct,
     ionic_strength,
     molality_map,
+)
+from .pitzer import brine_activity
+
+_CLOSED_MIX_NOTE = (
+    "Mixed pH is for a closed system: alkalinity and dissolved carbon are conserved, with "
+    "no gas phase and no pressure drop. CO2 that leaves the water raises pH and calcite "
+    "risk. Equilibrium constants are for 25 degC."
 )
 
 #: Representative public water compositions in mg/L. Seawater follows the
@@ -113,7 +121,7 @@ class ProducedWaterBuilder:
             tds_mg_l: Total dissolved solids in mg/L, modelled as pure NaCl.
             temperature_c: Temperature in degrees Celsius.
             pressure_bara: Pressure in bara.
-            ph: Optional in-situ pH.
+            ph: Optional in-situ pH, between 0 and 14.
             name: Label for the sample.
 
         Returns:
@@ -122,6 +130,8 @@ class ProducedWaterBuilder:
         Raises:
             ValueError: If the inputs are missing, ambiguous, or non-finite.
         """
+        if ph is not None and not (isfinite(ph) and 0.0 <= ph <= 14.0):
+            raise ValueError("ph must be between 0 and 14.")
         provided = [x for x in (ions_mg_l, preset, tds_mg_l) if x is not None]
         if len(provided) != 1:
             raise ValueError("Provide exactly one of ions_mg_l, preset, or tds_mg_l.")
@@ -207,7 +217,10 @@ class ProducedWaterBuilder:
         fraction_a: float,
         name: str | None = None,
     ) -> ProducedWater:
-        """Linearly blend two waters on a volume basis.
+        """Blend two waters on a volume basis.
+
+        Ions mix linearly. pH does not: it is solved from the mixed alkalinity and total
+        dissolved carbon.
 
         Args:
             water_a: First water.
@@ -229,18 +242,44 @@ class ProducedWaterBuilder:
             mixed[ion] = fraction_a * water_a.ions_mg_l.get(
                 ion, 0.0
             ) + fraction_b * water_b.ions_mg_l.get(ion, 0.0)
-        ph = None
-        if water_a.ph is not None and water_b.ph is not None:
-            ph = fraction_a * water_a.ph + fraction_b * water_b.ph
         label = name or f"mix_{fraction_a:.2f}A_{fraction_b:.2f}B"
-        return self.build(
+        blend = self.build(
             ions_mg_l=mixed,
             temperature_c=fraction_a * water_a.temperature_c
             + fraction_b * water_b.temperature_c,
             pressure_bara=fraction_a * water_a.pressure_bara
             + fraction_b * water_b.pressure_bara,
-            ph=ph,
             name=label,
+        )
+        if fraction_a in (0.0, 1.0):
+            return replace(blend, ph=(water_a if fraction_a else water_b).ph)
+        ph = self._mixed_ph(water_a, water_b, fraction_a, blend)
+        if ph is None:
+            return blend
+        return replace(blend, ph=ph, warnings=(*blend.warnings, _CLOSED_MIX_NOTE))
+
+    @staticmethod
+    def _mixed_ph(
+        water_a: ProducedWater,
+        water_b: ProducedWater,
+        fraction_a: float,
+        blend: ProducedWater,
+    ) -> float | None:
+        """pH of a closed mix, or ``None`` without pH or bicarbonate to solve it from."""
+        if (
+            water_a.ph is None
+            or water_b.ph is None
+            or carbonate_alkalinity(blend.molality) <= 0.0
+        ):
+            return None
+        total_carbon = 0.0
+        for water, share in ((water_a, fraction_a), (water_b, 1.0 - fraction_a)):
+            carbon = brine_activity(water.molality).carbonate(
+                carbonate_alkalinity(water.molality), water.ph
+            )[1]
+            total_carbon += share * carbon
+        return brine_activity(blend.molality).ph_from_carbon(
+            carbonate_alkalinity(blend.molality), total_carbon
         )
 
     @staticmethod

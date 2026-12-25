@@ -124,3 +124,29 @@ def test_dry_gas_needs_no_meg():
     )
     assert rep.results["lean_meg_kg_h"] == 0.0
     assert {f.code for f in rep.findings} == {"no-inhibition-needed"}
+
+
+def test_rich_meg_above_70_wt_pct_is_still_a_water_phase():
+    gas = {
+        "nitrogen": 0.01,
+        "CO2": 0.02,
+        "methane": 0.86,
+        "ethane": 0.06,
+        "propane": 0.03,
+        "n-butane": 0.015,
+        "water": 0.005,
+    }
+    cold = assess_meg_loop(
+        WellStream(gas, flow_rate=5.0),
+        HydrateDesign(
+            pressure_bara=120.0, min_temperature_c=-25.0, arrival_pressure_bara=70.0
+        ),
+        Regeneration(lean_alternatives=()),
+    )
+    r = cold.results
+    lean_meg_kg_d = r["lean_meg_kg_h"] * 24.0 * 0.9
+
+    assert r["rich_meg_wt_pct"] == pytest.approx(75.5, abs=1.0)
+    assert 0.0 < r["meg_loss_kg_d"] < 0.01 * lean_meg_kg_d
+    assert r["reboiler_duty_kw"] > 0.0
+    assert "high-rich-meg" in {f.code for f in cold.findings}

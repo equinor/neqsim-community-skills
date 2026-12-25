@@ -99,8 +99,8 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-separator-modelling
-    version: "1.0.0"
-    description: "Educational separator screening indicators for gas load, residence time, and capacity warnings. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
+    version: "2.0.0"
+    description: "Educational separator screening with the Souders-Brown gas limit and liquid residence time for a given vessel size, or the needed diameter when the size is unknown. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/process/neqsim-separator-modelling/SKILL.md"
@@ -135,7 +135,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-e300-fluid-io
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Read, write, and add water to Eclipse E300 fluid files for NeqSim. USE WHEN: a task needs to load an E300 file into a NeqSim fluid, write a NeqSim fluid to E300, or add water to a fluid or E300 file with the public PVTsim water parameters (volume shift 0.084004, parachor 10.0, kij 0.5)."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -198,8 +198,8 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-hydrate-screening
-    version: "1.1.0"
-    description: "Educational hydrate risk screening placeholder with public assumptions. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
+    version: "2.0.0"
+    description: "Educational hydrate risk screening for natural gas: a public boundary for 20 to 200 bara, or the NeqSim SRK-CPA hydrate temperature when a composition is given. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/flow-assurance/neqsim-hydrate-screening/SKILL.md"
@@ -420,7 +420,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-compressor-antisurge-recycle
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Anti-surge recycle for centrifugal compressors in NeqSim: chart generation, AntiSurgeRecycleCalculator, dynamic AntiSurgeController, CompressorAntiSurgeApplication binding, MinimumSpeedRecycleControllerStructure split-range control, speed-solve convergence and recycle power/CO2 savings. USE WHEN: a task must protect a compressor from surge with a recycle loop, coordinate speed and recycle at minimum speed, or value avoided recycle."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -456,7 +456,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-meg-loop
-    version: "0.1.1"
+    version: "0.1.2"
     description: "MEG hydrate-inhibition loop screening with NeqSim (SRK-CPA): lean MEG rate to meet a hydrate margin at the design pressure and coldest temperature, rich MEG and Hammerschmidt cross-check, MEG losses, regeneration water, reboiler temperature and duty, salt build-up and reclaimer slipstream, and lean-quality trade-off. USE WHEN: sizing MEG injection or regeneration for a gas tie-back."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -501,7 +501,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-produced-water-scale-screening
-    version: "1.1.0"
+    version: "2.0.0"
     description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -510,7 +510,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-surf-cooldown-screening
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Educational SURF flowline/riser cooldown and no-touch-time screening placeholder with public assumptions. USE WHEN: a task needs a quick, public estimate of how long an insulated subsea flowline stays above its hydrate formation temperature after shutdown, and should be directed to validated NeqSim methods for real cooldown and hydrate calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -519,7 +519,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pressure-drop-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational single-phase line pressure-drop screening against a recommended pressure-gradient guideline. USE WHEN: a task needs a public, screening-level Darcy-Weisbach pressure-drop estimate and a check against NORSOK P-002 / GPSA style line pressure-gradient guidelines before detailed hydraulic design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -645,7 +645,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-water-dewpoint-dehydration-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational gas water-content and dehydration screening using the public GPSA Bukacek saturated-water-content correlation. USE WHEN: a task needs a public, screening-level estimate of saturated water content in natural gas, a check against a sales-gas water spec, or a decision on whether a stated stream composition is already DEHYDRATED or merely cooled and knocked out (the saturation test), before detailed dehydration design or before asserting any hydrate/ice finding."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -672,7 +672,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-compressor-power-screening
-    version: "1.0.0"
+    version: "1.0.1"
     description: "Educational centrifugal-compressor power screening using the public polytropic-head equation (API 617 / API 619 style). USE WHEN: a task needs a public, screening-level estimate of polytropic head, discharge temperature, and gas power for a single compression stage before detailed compressor selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -824,7 +824,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-surf-field-layout-design
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Design a screening SURF field layout and host position from open map, bathymetry and licence data: drill centres, trees, templates, manifolds, riser bases, routed and sized flowlines, umbilicals and risers, GeoJSON export and a reservoir-to-host cutaway. USE WHEN: a layout must be designed, not screened - template count, host location, loop/single/daisy-chain architecture, line sizes, umbilical lengths, or a georeferenced hand-off to flow assurance, cost or NeqSim network models."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -913,7 +913,7 @@ skills:
     tags: [field-development, concept-selection, long-list, short-list, decision-matrix, mcda, robustness, screening, education]
     min_neqsim_version: "3.7.0"
   - name: neqsim-asset-value-npv-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational discounted-cash-flow (DCF) asset-value screening that builds a year-by-year net cash flow from revenue, OPEX, and a CAPEX schedule and returns NPV, IRR, and payback with a simple flat tax. USE WHEN: a task needs a public, screening-level NPV/IRR/payback before detailed NeqSim field-development economics or qualified commercial review."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

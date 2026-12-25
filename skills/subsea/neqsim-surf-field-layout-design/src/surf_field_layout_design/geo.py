@@ -87,7 +87,7 @@ def quadrant_bounds(quadrant: str | int) -> dict:
 
     North of 62 degN the quadrant label is the latitude of its southern edge
     followed by the longitude of its western edge, and the quadrant spans one
-    degree of latitude by two degrees of longitude.
+    degree of latitude by one degree of longitude.
     """
     text = str(quadrant).strip()
     if len(text) != 4 or not text.isdigit():
@@ -104,18 +104,18 @@ def quadrant_bounds(quadrant: str | int) -> dict:
         "south_latitude_deg": float(south),
         "north_latitude_deg": float(south + 1),
         "west_longitude_deg": float(west),
-        "east_longitude_deg": float(west + 2),
+        "east_longitude_deg": float(west + 1),
     }
 
 
 def block_bounds(designation: str, numbering: str = "row-major-from-northwest") -> dict:
     """Bounding box of a block such as ``"7324/8"``.
 
-    Each quadrant is divided into 12 blocks of 15 arc-minutes of latitude by 40
-    arc-minutes of longitude. The block numbering direction is a **documented
-    assumption** rather than a calculation: verify the resulting box against the
-    Norwegian Offshore Directorate FactMaps block layer before using it for
-    anything but orientation.
+    Each quadrant is divided into 12 blocks of 15 arc-minutes of latitude by 20
+    arc-minutes of longitude, numbered row by row from the north-west corner. This
+    agrees with the Norwegian Offshore Directorate FactMaps block layer for 7324/8,
+    7325/7 and 6507/7 within 0.01 degrees (the official grid is in ED50). Confirm
+    other blocks against that layer before using the box for anything but orientation.
     """
     if numbering != "row-major-from-northwest":
         raise ValueError("only 'row-major-from-northwest' numbering is implemented")
@@ -132,7 +132,7 @@ def block_bounds(designation: str, numbering: str = "row-major-from-northwest") 
     column = index % BLOCK_COLUMNS  # 0 is the westernmost column
 
     latitude_step = 1.0 / BLOCK_ROWS
-    longitude_step = 2.0 / BLOCK_COLUMNS
+    longitude_step = 1.0 / BLOCK_COLUMNS
     north = quadrant["north_latitude_deg"] - row * latitude_step
     west = quadrant["west_longitude_deg"] + column * longitude_step
     return {

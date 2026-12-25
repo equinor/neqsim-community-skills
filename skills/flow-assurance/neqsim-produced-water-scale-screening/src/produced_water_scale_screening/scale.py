@@ -1,7 +1,7 @@
 """Screening-level scale and corrosion indicators for produced water.
 
-The saturation indices computed here use public solubility products at 25 degC
-and the Davies activity model. They are intended to rank scaling tendency and
+The saturation indices computed here use public solubility products and the Pitzer
+activity model at 25 degC, up to an ionic strength of 6 mol/kg. They are intended to rank scaling tendency and
 flag water-mixing incompatibility, not to size scale inhibitor programs. Use
 the NeqSim ``ThermodynamicOperations.checkScalePotential`` routine on an
 electrolyte-CPA fluid for design-grade results.
@@ -10,15 +10,15 @@ electrolyte-CPA fluid for design-grade results.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from math import log10
 
 from .builder import ProducedWater, ProducedWaterBuilder
-from .chemistry import (
-    DAVIES_A,
-    K2_CARBONIC,
-    KSP_25C,
-    SCALE_IONS,
-    davies_activity_coefficient,
+from .chemistry import SCALE_IONS, carbonate_alkalinity
+from .pitzer import (
+    LOG_KSP,
+    MAX_IONIC_STRENGTH,
+    BrineActivity,
+    brine_activity,
+    saturation_index,
 )
 
 #: Saturation-index risk band thresholds.
@@ -70,6 +70,7 @@ class MixIncompatibility:
         worst_saturation_index: Highest saturation index across the sweep.
         risk: Risk band at the worst point.
         profile: Tuple of (fraction_a, saturation_index) sample points.
+        warnings: Screening warnings, each with the range of ``fraction_a`` it covers.
     """
 
     salt: str
@@ -77,6 +78,7 @@ class MixIncompatibility:
     worst_saturation_index: float | None
     risk: str
     profile: tuple[tuple[float, float | None], ...]
+    warnings: tuple[str, ...] = field(default_factory=tuple)
 
 
 def _risk_band(si: float | None) -> str:
@@ -112,24 +114,29 @@ class ScaleScreener:
         Returns:
             A :class:`ScaleScreening` summary.
         """
-        warnings: list[str] = []
+        warnings = list(water.warnings)
         if abs(water.temperature_c - 25.0) > 5.0:
             warnings.append(
                 "Screening Ksp values are referenced to 25 degC; rerun with "
                 "NeqSim checkScalePotential for temperature dependence."
             )
-        if water.ionic_strength_mol_kg > 0.7:
-            warnings.append(
-                "Ionic strength exceeds the Davies model validity range "
-                "(~0.5 mol/kg); indices are indicative only."
+        if water.ionic_strength_mol_kg > MAX_IONIC_STRENGTH:
+            reason = (
+                f"Ionic strength {water.ionic_strength_mol_kg:.1f} mol/kg is above the "
+                f"{MAX_IONIC_STRENGTH:g} mol/kg range of the activity model; use NeqSim "
+                "checkScalePotential."
             )
-
-        gamma2 = davies_activity_coefficient(2, water.ionic_strength_mol_kg)
-        results: list[ScaleResult] = []
-
-        for salt in ("BaSO4", "SrSO4", "CaSO4"):
-            results.append(self._sulfate_scale(salt, water, gamma2))
-        results.append(self._calcite_scale(water, gamma2, warnings))
+            warnings.append(reason)
+            results = [
+                ScaleResult(salt, None, "unknown", reason) for salt in SCALE_IONS
+            ]
+        else:
+            activity = brine_activity(water.molality)
+            results = [
+                self._sulfate_scale(salt, water, activity)
+                for salt in ("BaSO4", "SrSO4", "CaSO4")
+            ]
+            results.append(self._calcite_scale(water, activity))
 
         return ScaleScreening(
             water_name=water.name,
@@ -168,13 +175,20 @@ class ScaleScreener:
             salt: [] for salt in SCALE_IONS
         }
 
+        warned_at: dict[str, list[float]] = {}
         for fraction_a in fractions:
             blend = self._builder.mix(water_a, water_b, fraction_a)
             screening = self.screen(blend)
+            for warning in screening.warnings:
+                warned_at.setdefault(warning, []).append(fraction_a)
             by_salt = {r.salt: r.saturation_index for r in screening.results}
             for salt in SCALE_IONS:
                 profiles[salt].append((fraction_a, by_salt.get(salt)))
 
+        warnings = tuple(
+            f"fraction_a {min(at):.2f} to {max(at):.2f}: {warning}"
+            for warning, at in warned_at.items()
+        )
         out: list[MixIncompatibility] = []
         for salt, profile in profiles.items():
             valued = [(f, si) for f, si in profile if si is not None]
@@ -190,6 +204,7 @@ class ScaleScreener:
                     worst_saturation_index=worst_si,
                     risk=risk,
                     profile=tuple(profile),
+                    warnings=warnings,
                 )
             )
         return tuple(out)
@@ -235,13 +250,15 @@ class ScaleScreener:
         return tuple(flags)
 
     @staticmethod
-    def _sulfate_scale(salt: str, water: ProducedWater, gamma2: float) -> ScaleResult:
+    def _sulfate_scale(
+        salt: str, water: ProducedWater, activity: BrineActivity
+    ) -> ScaleResult:
         """Compute the saturation index for a divalent sulfate scale.
 
         Args:
             salt: Mineral name (``BaSO4``, ``SrSO4`` or ``CaSO4``).
             water: The produced water.
-            gamma2: Divalent-ion activity coefficient.
+            activity: Activity coefficients of the water.
 
         Returns:
             A :class:`ScaleResult`.
@@ -256,47 +273,55 @@ class ScaleScreener:
                 risk="unknown",
                 note=f"Missing {cation} or {anion}; cannot evaluate {salt}.",
             )
-        iap = (gamma2 * m_cat) * (gamma2 * m_an)
-        si = log10(iap / KSP_25C[salt])
+        iap = activity.gamma[cation] * m_cat * activity.gamma[anion] * m_an
+        if salt == "CaSO4":  # gypsum holds two water molecules
+            iap *= activity.water_activity**2
+        si = saturation_index(salt, iap)
         return ScaleResult(
             salt=salt,
             saturation_index=si,
             risk=_risk_band(si),
-            note=f"SI=log10(IAP/Ksp); Ksp(25C)={KSP_25C[salt]:.2e}.",
+            note=f"SI=log10(IAP/Ksp), Pitzer model; log10 Ksp(25C)={LOG_KSP[salt]}.",
         )
 
     @staticmethod
-    def _calcite_scale(
-        water: ProducedWater, gamma2: float, warnings: list[str]
-    ) -> ScaleResult:
+    def _calcite_scale(water: ProducedWater, activity: BrineActivity) -> ScaleResult:
         """Compute the calcite saturation index from pH and bicarbonate.
 
         Args:
             water: The produced water.
-            gamma2: Divalent-ion activity coefficient.
-            warnings: Mutable warning list to append to.
+            activity: Activity coefficients of the water.
 
         Returns:
             A :class:`ScaleResult`.
         """
         m_ca = water.molality.get("Ca++", 0.0)
-        m_hco3 = water.molality.get("HCO3-", 0.0)
-        if m_ca <= 0.0 or m_hco3 <= 0.0 or water.ph is None:
+        alkalinity = carbonate_alkalinity(water.molality)
+        if m_ca <= 0.0 or alkalinity <= 0.0 or water.ph is None:
             return ScaleResult(
                 salt="CaCO3",
                 saturation_index=None,
                 risk="unknown",
                 note="Requires Ca++, HCO3- and pH; supply pH to evaluate calcite.",
             )
-        h_plus = 10.0 ** (-water.ph)
-        # Carbonate from bicarbonate equilibrium: [CO3] = K2 [HCO3] / [H+].
-        m_co3 = K2_CARBONIC * m_hco3 / h_plus
-        iap = (gamma2 * m_ca) * (gamma2 * m_co3)
-        si = log10(iap / KSP_25C["CaCO3"])
-        _ = DAVIES_A  # keep activity model explicit for readers
+        hco3, _ = activity.carbonate(alkalinity, water.ph)
+        if hco3 <= 0.0:
+            return ScaleResult(
+                salt="CaCO3",
+                saturation_index=None,
+                risk="unknown",
+                note="The alkalinity is not consistent with the pH; check the analysis.",
+            )
+        iap = (
+            activity.gamma["Ca++"] * m_ca * activity.carbonate_activity(hco3, water.ph)
+        )
+        si = saturation_index("CaCO3", iap)
         return ScaleResult(
             salt="CaCO3",
             saturation_index=si,
             risk=_risk_band(si),
-            note="Calcite SI from pH-derived carbonate; 25 degC Ksp basis.",
+            note=(
+                "Calcite SI from pH and alkalinity (reported as bicarbonate), Pitzer "
+                "model, 25 degC."
+            ),
         )

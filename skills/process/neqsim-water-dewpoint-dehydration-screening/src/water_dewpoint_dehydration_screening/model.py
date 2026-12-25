@@ -14,13 +14,17 @@ class WaterDewpointResult:
     dehydration_warning: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    saturated_water_ppm_mol: float
+    saturated_water_mg_sm3: float
+    warnings: tuple[str, ...] = ()
 
 
 class WaterDewpointModel:
-    """Educational ideal-gas saturated water-content screening placeholder."""
+    """Saturated water content of sweet natural gas from the Bukacek correlation."""
 
     # Standard-volume basis: 1e6 scf / 379.49 scf-per-lbmol (60 F, 14.696 psia)
-    # multiplied by the molar mass of water (18.015 lb/lbmol).
+    # multiplied by the molar mass of water (18.015 lb/lbmol): the water content of
+    # pure steam, used to convert between lb/MMscf and mole fraction.
     _LB_WATER_PER_MMSCF_SATURATED = 1.0e6 / 379.49 * 18.015
     # Antoine constants for water vapour pressure (Stull), T in deg C, P in mmHg,
     # nominally valid for roughly 1-100 deg C.
@@ -28,6 +32,16 @@ class WaterDewpointModel:
     _ANTOINE_B = 1730.63
     _ANTOINE_C = 233.426
     _MMHG_PER_PSIA = 51.7149
+    # Bukacek: W = A * Psat / P + B, log10(B) = -3083.87 / (459.67 + T_F) + 6.69449.
+    _BUKACEK_A = 47484.0
+    _BUKACEK_B_SLOPE = -3083.87
+    _BUKACEK_B_OFFSET = 6.69449
+    _MAX_PRESSURE_BARA = 690.0
+    _MAX_TEMPERATURE_C = 238.0
+    _MIN_TEMPERATURE_K = 200.0
+    _MAX_ACID_GAS_FRACTION = 0.05
+    # mg water per Sm3 (15 C, 1.01325 bara) for 1 ppm(mol).
+    _MG_SM3_PER_PPM = 18.015 / 23.645
 
     def __init__(self, watch_threshold: float = 0.8) -> None:
         if not 0.0 < watch_threshold <= 1.0:
@@ -40,10 +54,27 @@ class WaterDewpointModel:
         pressure: float,
         temperature: float,
         water_spec: float = 7.0,
+        acid_gas_fraction: float = 0.0,
     ) -> WaterDewpointResult:
+        """Compare the saturated water content with a specification.
+
+        Args:
+            pressure: pressure in bar absolute.
+            temperature: temperature in kelvin.
+            water_spec: water specification in lb/MMscf.
+            acid_gas_fraction: mole fraction of CO2 plus H2S in the gas.
+        """
         self._require_positive("pressure", pressure)
         self._require_positive("temperature", temperature)
         self._require_positive("water_spec", water_spec)
+        if temperature < self._MIN_TEMPERATURE_K:
+            raise ValueError(
+                f"temperature must be in kelvin; {temperature:g} K is outside the method. "
+                "Add 273.15 to a Celsius value."
+            )
+        self._require_finite("acid_gas_fraction", acid_gas_fraction)
+        if not 0.0 <= acid_gas_fraction <= 1.0:
+            raise ValueError("acid_gas_fraction must be between 0 and 1")
 
         # Convert SI inputs to the field units used by the correlation.
         pressure_psia = pressure * 14.5038
@@ -55,13 +86,23 @@ class WaterDewpointModel:
         )
         psat_psia = psat_mmhg / self._MMHG_PER_PSIA
 
-        # Ideal-gas saturation: water mole fraction = Psat / P at equilibrium.
-        water_mole_fraction = min(psat_psia / pressure_psia, 1.0)
-        saturated = water_mole_fraction * self._LB_WATER_PER_MMSCF_SATURATED
+        rankine = temperature * 1.8
+        real_gas_term = 10.0 ** (
+            self._BUKACEK_B_SLOPE / rankine + self._BUKACEK_B_OFFSET
+        )
+        saturated = min(
+            self._BUKACEK_A * psat_psia / pressure_psia + real_gas_term,
+            self._LB_WATER_PER_MMSCF_SATURATED,
+        )
+        ppm = saturated / self._LB_WATER_PER_MMSCF_SATURATED * 1.0e6
+        warnings = self._range_warnings(pressure, temperature_c, acid_gas_fraction)
 
         spec_ratio = saturated / water_spec
         dehydration_required = saturated > water_spec
         warning = self._warning(spec_ratio, dehydration_required)
+        if warnings and warning == "ok":
+            # Outside its range the correlation cannot clear a gas.
+            warning = "watch"
 
         return WaterDewpointResult(
             saturated_water_content_lb_mmscf=round(saturated, 4),
@@ -72,13 +113,36 @@ class WaterDewpointModel:
             neqsim_available=find_spec("neqsim") is not None,
             assumptions=(
                 "Educational screening placeholder only.",
-                "Saturated water content uses ideal-gas saturation: y_water = Psat / P.",
+                "Saturated water content uses the Bukacek correlation: W = 47484 Psat / P + B.",
                 "Water vapour pressure from the Antoine equation (about 1-100 deg C).",
-                "Ideal-gas basis under-predicts real water content versus McKetta/CPA; screening only.",
+                "Lean sweet gas: 1 to 11 % above NeqSim SRK-CPA from 10 to 180 bara and 5 to 30 C.",
                 "No acid-gas, salinity, or hydrate-suppression corrections are included.",
                 "Move to validated NeqSim CPA water content and DehydrationTemplate, with qualified review.",
             ),
+            saturated_water_ppm_mol=round(ppm, 2),
+            saturated_water_mg_sm3=round(ppm * self._MG_SM3_PER_PPM, 2),
+            warnings=warnings,
         )
+
+    def _range_warnings(
+        self, pressure: float, temperature_c: float, acid_gas_fraction: float
+    ) -> tuple[str, ...]:
+        warnings = []
+        if temperature_c < 0.0:
+            warnings.append(
+                "Below 0 C the correlation describes supercooled water, not ice or hydrate."
+            )
+        if temperature_c > self._MAX_TEMPERATURE_C:
+            warnings.append("Above the temperature range of the correlation (238 C).")
+        if pressure > self._MAX_PRESSURE_BARA or pressure < 1.0:
+            warnings.append(
+                "Outside the pressure range of the correlation (1-690 bara)."
+            )
+        if acid_gas_fraction > self._MAX_ACID_GAS_FRACTION:
+            warnings.append(
+                "CO2 and H2S raise the water content above the sweet-gas value. Use NeqSim CPA."
+            )
+        return tuple(warnings)
 
     def _warning(self, spec_ratio: float, dehydration_required: bool) -> str:
         if dehydration_required:

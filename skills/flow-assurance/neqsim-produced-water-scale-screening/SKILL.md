@@ -1,9 +1,9 @@
 ---
 name: neqsim-produced-water-scale-screening
 calculation_basis: "screening"
-version: "1.1.0"
+version: "2.0.0"
 description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
-last_verified: "2026-12-17"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -31,12 +31,12 @@ real work.
 
 ## Inputs
 
-- `ions_mg_l`: explicit ion concentrations in mg/L (e.g. `Na+`, `Cl-`, `Ca++`, `Mg++`, `Ba++`, `Sr++`, `SO4--`, `HCO3-`).
+- `ions_mg_l`: explicit ion concentrations in mg/L (e.g. `Na+`, `Cl-`, `Ca++`, `Mg++`, `Ba++`, `Sr++`, `SO4--`, `HCO3-`). `HCO3-` is read as the alkalinity reported by the laboratory.
 - `preset`: one of `seawater`, `formation_water_high_ba`, `brackish`.
 - `tds_mg_l`: total dissolved solids in mg/L (modelled as pure NaCl).
 - `temperature_c`: temperature in C (default 25.0).
 - `pressure_bara`: pressure in bara (default 1.0).
-- `ph`: optional in-situ pH (required for calcite screening).
+- `ph`: optional in-situ pH, 0 to 14 (required for calcite screening).
 - For corrosion flags: `co2_mol_percent`, `h2s_mol_percent` of the associated gas.
 
 Exactly one of `ions_mg_l`, `preset`, or `tds_mg_l` must be supplied to `build`.
@@ -52,26 +52,36 @@ Exactly one of `ions_mg_l`, `preset`, or `tds_mg_l` must be supplied to `build`.
 - `ScaleResult.saturation_index`: `log10(IAP/Ksp)` per mineral; `>0` means supersaturation.
 - `ScaleResult.risk` / `MixIncompatibility.risk`: `low`, `moderate`, `high`, or `unknown`.
 - `MixIncompatibility.worst_fraction_a` / `worst_saturation_index`: worst blend point.
+- `MixIncompatibility.warnings`: the screening warnings, each with the range of `fraction_a` it covers.
 - `corrosion_flags`: human-readable CO2/H2S screening flags.
-- `warnings`: non-fatal screening warnings (charge balance, ionic-strength validity, unsupported ions).
+- `warnings`: non-fatal screening warnings (charge balance, temperature, ionic-strength range, closed-system pH, unsupported ions).
 
 ## Engineering Method
 
-Ion concentrations are converted to molality with public molar masses. Ionic
-strength is `I = 0.5 * sum(m_i * z_i^2)`. Activity coefficients use the Davies
-equation `log10(gamma) = -A * z^2 * (sqrt(I)/(1+sqrt(I)) - 0.3*I)` with
-`A = 0.509`. For each scale the saturation index is
-`SI = log10(IAP / Ksp)` where `IAP = (gamma*m_cation)*(gamma*m_anion)`, using
-public 25 degC solubility products (BaSO4 1.08e-10, SrSO4 3.44e-7, CaSO4 gypsum
-3.14e-5, CaCO3 calcite 3.36e-9). Carbonate is derived from bicarbonate and pH via
-`[CO3--] = K2 * [HCO3-] / [H+]` with `K2 = 4.69e-11`. The mixing sweep blends two
-waters on a volume basis and reports the worst-case SI per mineral. Risk bands:
-`SI >= 0.5` high, `SI >= 0.0` moderate, otherwise low; missing ions or pH give
+Ion concentrations are converted to molality with public molar masses. Activity
+coefficients and water activity come from the **Pitzer model** (Harvie, Moller and Weare
+1984) with the 25 degC parameters of the public-domain USGS PHREEQC database
+`pitzer.dat`. It covers seawater and concentrated brines up to an ionic strength of
+6 mol/kg; above that every risk is `unknown`. The saturation index is
+`SI = log10(IAP / Ksp)` with `log10 Ksp` of -9.844 (barite), -6.658 (celestite), -4.601
+(gypsum, with the water activity squared) and -8.501 (calcite). The carbonate activity
+follows from the bicarbonate activity and pH.
+
+pH does not mix linearly. The mixing sweep blends ions on a volume basis, conserves
+alkalinity and total dissolved carbon, and solves for the pH of the closed mix. There is
+no gas phase and no pressure drop: CO2 that leaves the water raises both pH and calcite
+risk.
+
+Risk bands: `SI >= 0.5` high, `SI >= 0.0` moderate, otherwise low; missing ions or pH give
 `unknown`.
 
-This is not a Pitzer or electrolyte-EOS model. Solubility products are fixed at
-25 degC, and the Davies model is only valid up to roughly 0.5 mol/kg, so indices
-for concentrated brines are indicative only.
+Checked 2026-12-25 against PHREEQC 3 (phreeqpython 1.6.2): with `pitzer.dat`, mixed pH
+within 0.002 and calcite, barite and celestite within 0.01 for ten formation water and
+seawater mixes and evaporated seawater; with `phreeqc.dat`, calcite within 0.13 for the same mixes. Gypsum
+in evaporated seawater reaches saturation between 2.8 and 3.5 times, as published.
+
+This is not an electrolyte equation of state. Use NeqSim for other temperatures and
+pressures.
 
 ## Study evidence
 
@@ -147,7 +157,7 @@ above zero indicates supersaturation, not a predicted deposit.
 - [ ] Ion concentrations are finite and non-negative.
 - [ ] Charge balance error is reviewed (warned above 10%).
 - [ ] pH is supplied when calcite screening is required.
-- [ ] Ionic-strength validity warning is heeded for concentrated brines.
+- [ ] Results above 6 mol/kg ionic strength are `unknown` and rerun with NeqSim.
 - [ ] Saturation indices are not used as inhibitor doses, deposition rates, or operating limits.
 - [ ] Silica activities and equilibrium constants have a qualified, matching temperature and pressure basis.
 - [ ] Real scale work is redirected to validated NeqSim electrolyte-CPA methods and qualified review.
@@ -158,13 +168,15 @@ above zero indicates supersaturation, not a predicted deposit.
 | --- | --- | --- |
 | Calcite always `unknown` | pH not supplied | Provide in-situ pH so `[CO3--]` can be derived |
 | BaSO4 `unknown` for a single water | No sulfate (or no barium) present | Use the mixing sweep with a sulfate-bearing water |
-| SI looks too low for a strong brine | Davies model beyond validity (`I > 0.5`) | Treat as indicative; rerun with NeqSim `checkScalePotential` |
+| All risks `unknown` for a strong brine | Ionic strength above 6 mol/kg | Rerun with NeqSim `checkScalePotential` |
+| Mixed pH is close to the pH of the CO2-rich water | Correct: alkalinity and dissolved carbon mix, pH does not | Do not average pH by hand |
+| Calcite risk too low after a pressure drop | The mix is a closed system; CO2 that flashes off raises the pH | Rescreen with the pH after degassing |
 | Ion ignored | Unrecognized ion name | Use supported names (`Na+`, `Ca++`, `Ba++`, `SO4--`, ...) |
 
 ## Limitations
 
-- No electrolyte-EOS or Pitzer activity model is performed in this skill.
-- Solubility products are fixed at 25 degC; no temperature or pressure dependence.
+- Activity coefficients, equilibrium constants and solubility products are for 25 degC; no temperature or pressure dependence.
+- Concentrations in mg/L are used as mg per kg of water. The index is then about 0.05 too low at 150 g/L.
 - The Python screening and mixing sweep do not calculate silica saturation.
 - No kinetics, supersaturation ageing, or deposition modelling.
 - No proprietary scale models, inhibitor correlations, or company operating limits.

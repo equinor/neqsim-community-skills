@@ -67,3 +67,100 @@ def test_corrosion_flags_skip_without_gas() -> None:
 def test_mixing_requires_two_steps() -> None:
     with pytest.raises(ValueError):
         ScaleScreener().mixing_incompatibility(_formation_water(), _seawater(), steps=1)
+
+
+def _index(water, salt: str) -> tuple[float | None, str]:
+    result = next(r for r in ScaleScreener().screen(water).results if r.salt == salt)
+    return result.saturation_index, result.risk
+
+
+@pytest.mark.parametrize(
+    ("factor", "index", "risk"),
+    [
+        (1.0, -0.64, "low"),
+        (2.0, -0.27, "low"),
+        (2.8, 0.0, "low"),
+        (3.5, 0.1, "moderate"),
+    ],
+)
+def test_evaporated_seawater_reaches_gypsum_at_2_8_times(
+    factor: float, index: float, risk: str
+) -> None:
+    # Gypsum starts at about 2.8 times (Reiss et al., Minerals 2021, 11(2), 141).
+    ions = {
+        "Na+": 10780,
+        "K+": 399,
+        "Mg++": 1284,
+        "Ca++": 412,
+        "Cl-": 19350,
+        "SO4--": 2712,
+    }
+    water = ProducedWaterBuilder().build(
+        ions_mg_l={k: v * factor / (1.0 - 0.035 * factor) for k, v in ions.items()}
+    )
+
+    si, found = _index(water, "CaSO4")
+    assert si == pytest.approx(index, abs=0.1)
+    assert found == risk
+
+
+def test_salt_makes_gypsum_more_soluble() -> None:
+    def water(nacl: float):
+        ions = {"Ca++": 0.0152 * 40080, "SO4--": 0.0152 * 96070}
+        if nacl:
+            ions |= {"Na+": nacl * 22990, "Cl-": nacl * 35450}
+        return ProducedWaterBuilder().build(ions_mg_l=ions)
+
+    # 0.0152 mol/kg is the solubility of gypsum in pure water.
+    assert _index(water(0.0), "CaSO4")[0] == pytest.approx(0.0, abs=0.02)
+    assert [_index(water(m), "CaSO4")[1] for m in (0.5, 1.0, 2.0, 4.0)] == ["low"] * 4
+
+
+def test_above_the_model_range_the_risk_is_unknown() -> None:
+    water = ProducedWaterBuilder().build(
+        ions_mg_l={"Na+": 161000, "Cl-": 248000, "Ca++": 2000, "SO4--": 2000}
+    )
+    screening = ScaleScreener().screen(water)
+
+    assert {r.risk for r in screening.results} == {"unknown"}
+    assert any("above the 6 mol/kg" in w for w in screening.warnings)
+
+
+def test_mixes_undersaturated_in_calcite_are_low() -> None:
+    builder = ProducedWaterBuilder()
+    formation = builder.build(
+        ions_mg_l={
+            "Na+": 14000,
+            "Cl-": 23500,
+            "Ca++": 1100,
+            "Mg++": 180,
+            "HCO3-": 1100,
+            "K+": 250,
+        },
+        ph=5.8,
+    )
+    seawater = _seawater()
+
+    # PHREEQC: -0.53 (pitzer.dat) and -0.63 (phreeqc.dat).
+    si, risk = _index(builder.mix(formation, seawater, 0.5), "CaCO3")
+    assert si == pytest.approx(-0.58, abs=0.1)
+    assert risk == "low"
+    calcite = next(
+        r
+        for r in ScaleScreener().mixing_incompatibility(formation, seawater)
+        if r.salt == "CaCO3"
+    )
+    assert calcite.worst_fraction_a == 0.0
+    assert calcite.worst_saturation_index == pytest.approx(0.67, abs=0.1)
+
+
+def test_mixing_returns_the_screening_warnings_with_their_fractions() -> None:
+    hot = ProducedWaterBuilder().build(
+        preset="formation_water_high_ba", ph=6.5, temperature_c=85.0
+    )
+    results = ScaleScreener().mixing_incompatibility(hot, _seawater())
+
+    # The blend is more than 5 degC from 25 degC above a tenth of formation water.
+    temperature = [w for w in results[0].warnings if "25 degC; rerun" in w]
+    assert len(temperature) == 1
+    assert temperature[0].startswith("fraction_a 0.10 to 1.00")

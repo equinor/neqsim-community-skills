@@ -2,7 +2,7 @@
 
 Educational gas/liquid separator screening skill for public examples and agent guidance.
 
-This skill provides a simple Python `SeparatorModel` with placeholder indicators for gas load, liquid residence time, and capacity warning. It is intended for learning and workflow scaffolding only.
+This skill provides a simple Python `SeparatorModel` that compares the gas velocity with the Souders-Brown limit and the liquid residence time with a target for a given vessel size. Without a size it returns the needed diameter. It is intended for learning and workflow scaffolding only.
 
 ## Install
 

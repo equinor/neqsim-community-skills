@@ -349,6 +349,8 @@ class _Model:
     def arrival(
         self, lean_kg_s: float, lean_wt: float, design: HydrateDesign
     ) -> dict[str, float]:
+        """Free water, rich MEG and MEG loss; NaN when no water phase is found."""
+        meg_kg_s = lean_kg_s * lean_wt
         system = self.system(
             lean_kg_s,
             lean_wt,
@@ -358,6 +360,7 @@ class _Model:
         self.j.thermodynamicoperations.ThermodynamicOperations(system).TPflash()
         system.init(1)
         out = {"free_water_kg_s": 0.0, "rich_meg_wt": NAN, "meg_loss_kg_s": 0.0}
+        aqueous_meg = 0.0
         for i in range(system.getNumberOfPhases()):
             phase = system.getPhase(i)
             moles = float(phase.getNumberOfMolesInPhase())
@@ -367,13 +370,16 @@ class _Model:
                 if phase.hasComponent("MEG")
                 else 0.0
             )
-            if (water + meg) > 0 and water / max(
-                moles * float(phase.getMolarMass()), 1e-30
-            ) > 0.3:
+            phase_kg = max(moles * float(phase.getMolarMass()), 1e-30)
+            if (water + meg) / phase_kg > 0.5:
                 out["free_water_kg_s"] += water
-                out["rich_meg_wt"] = meg / (meg + water) if (meg + water) > 0 else 0.0
+                aqueous_meg += meg
             else:
                 out["meg_loss_kg_s"] += meg
+        if out["free_water_kg_s"] > 0.0:
+            out["rich_meg_wt"] = aqueous_meg / (aqueous_meg + out["free_water_kg_s"])
+        elif meg_kg_s > 0.0:
+            out["meg_loss_kg_s"] = NAN
         return out
 
 
@@ -446,6 +452,9 @@ def _case(
         case.update(rich_meg_wt_pct=NAN, reboiler_duty_kw=NAN)
         return case
     arrival = model.arrival(rate, lean_wt, design)
+    if rate > 0.0 and not math.isfinite(arrival["rich_meg_wt"]):
+        case.update(rich_meg_wt_pct=NAN, meg_loss_kg_d=NAN, reboiler_duty_kw=NAN)
+        return case
     rich_meg = rate * lean_wt
     rich_water = arrival["free_water_kg_s"]
     evaporated, reboiler_c, duty = _regeneration(rich_meg, rich_water, regen, lean_wt)
@@ -532,6 +541,17 @@ def _findings(report: MegReport) -> None:
         )
         return
     rich = r.get("rich_meg_wt_pct", NAN)
+    if not math.isfinite(rich):
+        f.append(
+            Finding(
+                "high",
+                "no-water-phase-at-arrival",
+                "No water-MEG phase was found at arrival conditions, so rich MEG, MEG loss "
+                "and reboiler duty are not calculated. Check the water content of the feed "
+                "and the arrival pressure and temperature.",
+            )
+        )
+        return
     ham = r.get("hammerschmidt_wt_pct", NAN)
     if math.isfinite(rich) and math.isfinite(ham) and abs(rich - ham) > 8.0:
         f.append(

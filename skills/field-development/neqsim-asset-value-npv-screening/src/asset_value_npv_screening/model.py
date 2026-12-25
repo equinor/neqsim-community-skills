@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib.util import find_spec
 from math import isfinite
+
+# Cumulative sums closer to zero than this (MUSD) count as zero.
+_ZERO_MUSD = 1.0e-9
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,8 @@ class AssetValueResult:
     value_warning: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    irr_warning: str | None = None
+    payback_note: str | None = None
 
 
 class AssetValueModel:
@@ -77,11 +82,11 @@ class AssetValueModel:
             running += cf
             cumulative.append(running)
 
-        payback_year = self._first_non_negative_year(cumulative)
-        discounted_payback_year = self._first_non_negative_year(
-            self._running_sum(discounted)
+        payback_year, payback_note = self._payback_year(cumulative, capex)
+        discounted_payback_year, _ = self._payback_year(
+            self._running_sum(discounted), capex
         )
-        irr = self._irr(net)
+        irr, irr_warning = self._irr(net, discount_rate_fraction)
 
         total_capex = sum(capex)
         total_revenue = sum(revenue)
@@ -108,9 +113,18 @@ class AssetValueModel:
                 "Tax is a flat rate applied only to positive operating profit (revenue - OPEX).",
                 "Cash flows are discounted at year-end; year 1 is the first discounting period.",
                 "No inflation, depreciation, uplift, ring-fencing, financing, or working capital is modelled.",
-                "IRR is the discount rate that zeroes NPV, found by bisection; it may be undefined.",
+                (
+                    "IRR is the discount rate that zeroes NPV, searched from 0 % up to 500 % "
+                    "and then from 0 % down to -90 %; see irr_warning."
+                ),
+                (
+                    "Payback is the first year the cumulative sum is back at zero after it "
+                    "was negative; None if the project ends with a negative sum."
+                ),
                 "Use NeqSim field-development DCF and MCP runFieldEconomics for real asset economics.",
             ),
+            irr_warning=irr_warning,
+            payback_note=payback_note,
         )
 
     @staticmethod
@@ -122,11 +136,23 @@ class AssetValueModel:
         return "ok"
 
     @staticmethod
-    def _first_non_negative_year(cumulative: Sequence[float]) -> int | None:
+    def _payback_year(
+        cumulative: Sequence[float], capex: Sequence[float]
+    ) -> tuple[int | None, str | None]:
+        """Return the payback year, or ``None`` and the reason."""
+        if cumulative[-1] < -_ZERO_MUSD:
+            return None, "never: the cumulative cash flow is negative at the end"
+        was_negative = False
         for t, value in enumerate(cumulative):
-            if value >= 0.0:
-                return t + 1
-        return None
+            if value < -_ZERO_MUSD:
+                was_negative = True
+            elif was_negative:
+                return t + 1, None
+        # Never negative: the first investment is repaid in the year it is made.
+        for t, spend in enumerate(capex):
+            if spend > 0.0:
+                return t + 1, None
+        return None, "no investment to pay back"
 
     @staticmethod
     def _running_sum(series: Sequence[float]) -> list[float]:
@@ -139,33 +165,52 @@ class AssetValueModel:
 
     @classmethod
     def _irr(
-        cls, net: Sequence[float], *, lower: float = -0.9, upper: float = 5.0
-    ) -> float | None:
+        cls, net: Sequence[float], discount_rate: float
+    ) -> tuple[float | None, str | None]:
+        """Return the IRR and a warning, or ``None`` and the reason.
+
+        A removal cost gives the NPV a second zero at a strongly negative rate, so
+        rates from zero and up are searched first.
+        """
+        if not (any(cf > 0.0 for cf in net) and any(cf < 0.0 for cf in net)):
+            return None, "undefined: the cash flow never changes sign"
+
         def npv_at(rate: float) -> float:
             return sum(cf / ((1.0 + rate) ** (t + 1)) for t, cf in enumerate(net))
 
-        f_lower = npv_at(lower)
-        f_upper = npv_at(upper)
-        if not (isfinite(f_lower) and isfinite(f_upper)):
-            return None
-        if f_lower == 0.0:
-            return lower
-        if f_upper == 0.0:
-            return upper
-        if (f_lower > 0.0) == (f_upper > 0.0):
-            # No sign change in the bracket; IRR not identifiable.
-            return None
-        for _ in range(200):
-            mid = 0.5 * (lower + upper)
-            f_mid = npv_at(mid)
-            if abs(f_mid) < 1.0e-9:
-                return mid
-            if (f_mid > 0.0) == (f_lower > 0.0):
-                lower = mid
-                f_lower = f_mid
-            else:
-                upper = mid
-        return 0.5 * (lower + upper)
+        positive = [i * 0.005 for i in range(201)] + [
+            1.0 + i * 0.02 for i in range(1, 201)
+        ]
+        negative = [-0.9 + i * 0.005 for i in range(181)]
+        for rates in (positive, negative):
+            roots = cls._roots(npv_at, rates)
+            if roots:
+                nearest = min(roots, key=lambda rate: abs(rate - discount_rate))
+                return nearest, "multiple" if len(roots) > 1 else None
+        return None, "undefined: NPV is not zero for any rate from -90 % to 500 %"
+
+    @staticmethod
+    def _roots(npv_at: Callable[[float], float], rates: Sequence[float]) -> list[float]:
+        """Zeros of ``npv_at`` found by bisection between neighbouring rates."""
+        roots = []
+        values = [npv_at(rate) for rate in rates]
+        for i in range(len(rates) - 1):
+            low, high, f_low = rates[i], rates[i + 1], values[i]
+            if f_low == 0.0:
+                roots.append(low)
+                continue
+            if values[i + 1] == 0.0 or (f_low > 0.0) == (values[i + 1] > 0.0):
+                continue
+            for _ in range(60):
+                mid = 0.5 * (low + high)
+                if (npv_at(mid) > 0.0) == (f_low > 0.0):
+                    low = mid
+                else:
+                    high = mid
+            roots.append(0.5 * (low + high))
+        if values[-1] == 0.0:
+            roots.append(rates[-1])
+        return roots
 
     @classmethod
     def _normalize_series(cls, name: str, series: Sequence[float]) -> list[float]:

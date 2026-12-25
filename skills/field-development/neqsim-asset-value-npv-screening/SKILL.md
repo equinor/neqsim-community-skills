@@ -1,9 +1,9 @@
 ---
 name: neqsim-asset-value-npv-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational discounted-cash-flow (DCF) asset-value screening that builds a year-by-year net cash flow from revenue, OPEX, and a CAPEX schedule and returns NPV, IRR, and payback with a simple flat tax. USE WHEN: a task needs a public, screening-level NPV/IRR/payback before detailed NeqSim field-development economics or qualified commercial review."
-last_verified: "2026-06-24"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -40,8 +40,10 @@ field-development DCF utilities and the NeqSim MCP `runFieldEconomics` workflow.
 - `discounted_cash_flow_musd`: per-year discounted cash flow.
 - `cumulative_cash_flow_musd`: running (undiscounted) cumulative cash flow.
 - `npv_musd`: net present value.
-- `irr_fraction`: internal rate of return (or `None` if not identifiable).
-- `payback_year` / `discounted_payback_year`: first year cumulative turns non-negative.
+- `irr_fraction`: internal rate of return, or `None` with the reason in `irr_warning`.
+- `irr_warning`: `None`, `multiple` (several solutions, the one nearest the discount rate is given), or why there is none.
+- `payback_year` / `discounted_payback_year`: first year the cumulative sum is back at zero after it was negative. `None` when the project ends with a negative sum.
+- `payback_note`: why there is no payback year.
 - `total_capex_musd` / `total_revenue_musd`: roll-up totals.
 - `value_warning`: `ok` (NPV>0), `watch` (NPV=0), or `high` (NPV<0).
 - `neqsim_available`: whether the optional NeqSim package is importable.
@@ -53,8 +55,10 @@ For each year, operating profit is `revenue - OPEX`; tax is
 `tax_rate * max(0, operating profit)`; net cash flow is
 `operating profit - tax - CAPEX`. NPV discounts each net cash flow at year-end:
 `NPV = sum(CF_t / (1 + r)^t)` for `t = 1..N`. IRR is the rate that zeroes NPV,
-found by bisection over a wide bracket (returns `None` when there is no sign
-change). Payback is the first year cumulative cash flow becomes non-negative.
+searched from 0 % up to 500 % first and then from 0 % down to -90 %. A removal cost at
+the end gives a second solution far below zero, which is not reported when there is a
+solution above zero. Payback is the first year the cumulative cash flow is back at zero
+after it was negative; years without cash flow before the investment do not count.
 
 This skill models no inflation, depreciation, uplift, ring-fencing, financing,
 or working capital. It is a placeholder that must be replaced by validated NeqSim
@@ -108,6 +112,7 @@ validated NeqSim economics evaluation and qualified commercial review.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Unrealistic result | Inputs outside the screening range | Keep inputs within the stated bounds |
+| IRR is `None` or `multiple` | The cash flow never changes sign, or changes sign more than once | Read `irr_warning`; decide on NPV |
 | Misused for design | Screening output taken as final | Escalate to validated NeqSim models |
 
 ## Limitations

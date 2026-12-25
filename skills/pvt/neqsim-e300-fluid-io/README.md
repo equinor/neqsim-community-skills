@@ -9,7 +9,9 @@ This community skill provides:
   editing the E300 keyword format.
 - Water addition using the public PVTsim water parameters (volume shift
   0.084004, parachor 10.0, binary interaction parameter 0.5 against all
-  components), reproducing a PVTsim `*_water.e300` file.
+  components) and the `OMEGAA` of the deck's equation of state.
+- Conversion of FIELD decks to METRIC. Keywords that are not interpreted, such as
+  `LBCCOEF`, are kept.
 - A NeqSim bridge that wraps `EclipseFluidReadWrite` to load E300 files into
   rigorous NeqSim fluids, add water, and export fluids back to E300.
 

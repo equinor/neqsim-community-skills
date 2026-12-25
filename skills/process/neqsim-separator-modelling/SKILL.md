@@ -1,9 +1,9 @@
 ---
 name: neqsim-separator-modelling
 calculation_basis: "screening"
-version: "1.0.0"
-description: "Educational separator screening indicators for gas load, residence time, and capacity warnings. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
-last_verified: "2026-05-31"
+version: "2.0.0"
+description: "Educational separator screening with the Souders-Brown gas limit and liquid residence time for a given vessel size, or the needed diameter when the size is unknown. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -23,27 +23,35 @@ Use this skill for public, educational gas/liquid separator screening examples. 
 
 ## Inputs
 
-- `gas_flow`: gas volumetric flow rate in a consistent public unit, default examples use m3/h.
-- `liquid_flow`: liquid volumetric flow rate in the same time basis, default examples use m3/h.
-- `pressure`: operating pressure in bar.
-- `temperature`: operating temperature in C.
+- `gas_flow`: gas flow at operating conditions in m3/h.
+- `liquid_flow`: liquid flow at operating conditions in m3/h.
+- `pressure`: operating pressure in bar (checked, not used in the result).
+- `temperature`: operating temperature in C (checked, not used in the result).
 - `gas_density`: gas density in kg/m3.
-- `liquid_density`: liquid density in kg/m3.
+- `liquid_density`: liquid density in kg/m3. It must be higher than the gas density.
+- `inner_diameter`: vessel inner diameter in m. **Ask for it.** Without it there is no utilization.
+- `length`: tangent-to-tangent length or height in m, used for the liquid volume.
+- `orientation`: `"vertical"` (default) or `"horizontal"`.
+- `liquid_level_fraction`: liquid height over vessel height (vertical, default 0.3) or over diameter (horizontal, default 0.5).
+- `k_factor`: Souders-Brown K in m/s, default 0.107 for a vertical vessel with a mesh pad. Use the K of the installed internals when it is known.
 
 ## Outputs
 
-- `gas_load_indicator`: dimensionless screening load where values above 1.0 indicate high gas load for the placeholder basis.
-- `residence_time_indicator`: dimensionless screening residence indicator where values below 1.0 indicate low liquid residence time for the placeholder basis.
-- `capacity_warning`: `ok`, `watch`, or `high`.
+- `gas_load_indicator`: gas velocity over the Souders-Brown limit. Above 1.0 the vessel is too small. `None` without a vessel size.
+- `residence_time_indicator`: liquid residence time over the target. Below 1.0 the time is too short. `None` when the liquid volume is unknown.
+- `capacity_warning`: `ok`, `watch`, `high`, or `not-evaluated`. `ok` needs both indicators.
+- `required_diameter_m`: inner diameter where the gas load is 1.0.
+- `gas_velocity_m_s`, `max_gas_velocity_m_s`, `residence_time_minutes`: the values behind the indicators.
+- `messages`: what is missing.
 - `assumptions`: public assumptions used by the placeholder model.
 
 ## Engineering Method
 
-The Python class `SeparatorModel` uses open placeholder calculations only:
+The Python class `SeparatorModel` uses open calculations only:
 
-- gas load indicator increases with gas flow and gas-density square root
-- liquid residence time is estimated from a configurable public holdup volume and liquid flow
-- warnings are rule-based thresholds on the two indicators
+- the gas limit is `K * sqrt((rho_l - rho_g) / rho_g)` (Souders-Brown), and the gas area is the full cross section of a vertical vessel or the area above the liquid of a horizontal one
+- the liquid volume follows from diameter, length and level (heads are left out), or is given with `SeparatorModel(liquid_holdup_volume=...)`
+- warnings are thresholds on the two indicators: gas load 0.8 and 1.0, residence time ratio 1.0 and 0.75
 
 This is educational and screening-only logic. It is not a design standard, separator sizing method, vendor method, or replacement for a validated NeqSim process model.
 
@@ -60,9 +68,12 @@ result = model.evaluate(
     temperature=35.0,
     gas_density=18.0,
     liquid_density=720.0,
+    inner_diameter=3.0,
+    length=8.0,
 )
 
 print(result.capacity_warning)
+print(result.required_diameter_m)
 print(result.gas_load_indicator)
 print(result.residence_time_indicator)
 ```
@@ -81,7 +92,8 @@ If the optional `neqsim` Python package is available, the result records that fa
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Treating `gas_load_indicator` as a design K-factor | Placeholder model is not a sizing method | Use validated separator sizing methods and NeqSim process models for design |
+| No utilization in the result | Vessel size not given | Give `inner_diameter` and `length`; do not rank the separator against other units without them |
+| Treating the result as a design | K = 0.107 m/s is a typical value, not the value of the installed internals | Use validated separator sizing methods and NeqSim process models for design |
 | Unrealistic residence time | Liquid flow unit does not match the assumed basis | Keep flow and holdup units consistent |
 | Silent bad output | Negative flow or density was passed | Validate inputs and use the provided class checks |
 

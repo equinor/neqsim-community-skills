@@ -112,3 +112,22 @@ def test_well_findings_and_serialisation():
     } <= codes
     json.dumps(rep.to_dict(), allow_nan=False)
     assert "Fracture margin" in rep.to_markdown()
+
+
+def test_fracture_margin_uses_the_coldest_well():
+    from ccs_transport_chain.chain import _well_summary
+
+    well = InjectionWell(1000.0, 0.157, 100.0, fracture_pressure_bara=200.0)
+    design = {
+        "BHP_bara": 190.0,
+        "BHT_C": 20.0,
+        "BHP_no_heat_transfer_bara": 205.0,
+        "overall_heat_transfer_coefficient_W_m2K": 15.0,
+    }
+    new = _well_summary(design, well, True)
+    assert new["fracture_margin_bar"] == -5.0
+    assert new["injectivity_margin_bar"] == 90.0
+    assert new["heat_transfer_coefficient_w_m2k"] == 15.0
+    # Older NeqSim versions give only the design case.
+    old = _well_summary({"BHP_bara": 190.0, "BHT_C": 20.0}, well, True)
+    assert old["fracture_margin_bar"] == 10.0

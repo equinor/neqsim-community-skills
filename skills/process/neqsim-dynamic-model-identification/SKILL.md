@@ -1,9 +1,9 @@
 ---
 name: neqsim-dynamic-model-identification
 calculation_basis: "hybrid"
-version: "1.0.0"
+version: "1.1.0"
 description: "Dynamic model identification from plant data with equinor/TimeSeriesAnalysis, joined to NeqSim physics: gain, time constant and delay; PID tuning; closed-loop model and disturbance; NeqSim gains to check identified ones; physics residuals that separate equipment change from sensor fault; replay of identified models; move forecasts with backtest; advisory loop: plan, pace and verify production moves; usability gate. USE WHEN: root cause, control-loop or monitoring studies use historian data."
-last_verified: "2026-11-17"
+last_verified: "2026-12-26"
 requires:
   python_packages: [pythonnet, numpy, pandas, matplotlib, neqsim]
   java_packages: []
@@ -79,7 +79,7 @@ Verified on plant data: lube-oil return temperature against compressor speed in 
 
    `two_residual_diagnosis(power_flag, temperature_flag)` compares two independently measured signals:
    - both flagged means a physical change candidate, for example an efficiency loss;
-   - one flagged means a measurement or model candidate, for example a meter bias.
+   - one flagged means a measurement or model candidate, for example a meter bias. The label says which signal it is.
 
    The second signal must not be fitted.
 3. **Physics checks the identification.** `steady_gains(evaluate, base, steps)` gives NeqSim central-difference gains with a half-step convergence check. `compare_gains(identified["gains"], physics["gains"][output])` tests sign and size. A sign error or a ratio far from one points to one of:
@@ -105,7 +105,7 @@ To answer "what happens to output y if we move input u", without simulating the 
 - plant data for the timing.
 
 `dynamic_identification.step_prediction` provides:
-- `fit_step_dynamics`, `pooled_dynamics`: time constant and delay from past moves, with a signal-to-noise ratio per move;
+- `fit_step_dynamics`, `pooled_dynamics`: time constant and delay from past moves, with a signal-to-noise ratio per move. `at_range_end` marks a fit where the true value can be outside the tested range;
 - `hybrid_step_forecast`: `y(t) = y0 + dy_NeqSim * (1 - exp(-(t - delay)/tau))`;
 - `detect_steps`: isolated moves of one manipulated variable while the others stay quiet;
 - `score_forecast`: skill against persistence, the forecast "nothing changes".
@@ -149,7 +149,10 @@ The `dynamic_identification.advisory` module holds the pieces:
 4. **Unmeasured quality.** Where the quality is not measured (for example RVP without an analyser), use
    `linear_soft_sensor`: model sensitivities applied to the measured inputs (3rd-stage pressure and temperature).
    Re-anchor it daily.
-5. **Pace.** `schedule_moves` makes one step at a time, best value first. Steps are spaced by the identified settling
+5. **Pace.** `schedule_moves` makes one step at a time. Give it the same `gains`, `state` and `limits` as `plan_moves`:
+   each step is then the most valuable one that keeps **every limit after that step**, not only at the end. Moves that
+   make room come first. Do not carry out steps with `within_limits` False. Without the three inputs the limits are not
+   checked, and a warning says so. Steps are spaced by the identified settling
    time, `t95_s` from `identify_unit` or `response_time`.
 6. **Verify and learn.** After each step, compare forecast and measurement (`score_forecast`).
    - Identify a multi-input unit model on all data so far, with every moved lever as an input.

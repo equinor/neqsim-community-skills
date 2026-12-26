@@ -62,6 +62,9 @@ def fit_step_dynamics(
     """Fit gain, time constant and delay to one step window (step at ``t = 0``; negative times are the baseline).
 
     Grid search over ``tau`` and ``delay``; for each pair the step size is the least-squares value (or ``dy_fixed``).
+    By default ``tau`` goes from the sample interval to the length of the window, and ``delay`` from zero to a third of
+    the window (at most one hour), and the search is refined around the best pair. ``at_range_end`` is True when the
+    best ``tau`` is at either end of its range or the delay at the upper end: the true value can then be outside.
     Also returns the baseline noise and the signal-to-noise ratio ``|dy| / noise``: below about 3 the timing is not
     identifiable from this move. NaN samples are ignored.
     """
@@ -76,32 +79,62 @@ def fit_step_dynamics(
     after = ok & (t > 0)
     tt, dev = t[after], y[after] - y0
     span = float(tt.max()) if tt.size else 0.0
+    if tt.size < 3:
+        raise ValueError("need at least three valid samples after the step")
+    interval = float(np.median(np.diff(np.sort(tt))))
     taus = np.asarray(
-        list(taus_s) if taus_s is not None else np.geomspace(60.0, max(span, 600.0), 40)
+        list(taus_s)
+        if taus_s is not None
+        else np.geomspace(interval, max(span, 10.0 * interval), 40)
     )
     delays = np.asarray(
         list(delays_s)
         if delays_s is not None
-        else np.arange(0.0, min(span / 3.0, 3600.0) + 1.0, 300.0)
+        else np.linspace(0.0, min(span / 3.0, 3600.0), 25)
     )
-    best = None
-    for d in delays:
-        for tau in taus:
-            shape = fopdt_step(tt, 1.0, tau, d)
-            den = float(shape @ shape)
-            if den <= 0:
-                continue
-            dy = float(dy_fixed) if dy_fixed is not None else float(shape @ dev) / den
-            sse = float(np.sum((dev - dy * shape) ** 2))
-            if best is None or sse < best[0]:
-                best = (sse, dy, float(tau), float(d))
+
+    def search(tau_grid, delay_grid, best):
+        for d in delay_grid:
+            for tau in tau_grid:
+                shape = fopdt_step(tt, 1.0, tau, d)
+                den = float(shape @ shape)
+                if den <= 0:
+                    continue
+                size = (
+                    float(dy_fixed)
+                    if dy_fixed is not None
+                    else float(shape @ dev) / den
+                )
+                error = float(np.sum((dev - size * shape) ** 2))
+                if best is None or error < best[0]:
+                    best = (error, size, float(tau), float(d))
+        return best
+
+    best = search(taus, delays, None)
+    ratio = taus[1] / taus[0] if taus_s is None else 1.0
+    width = delays[1] - delays[0] if delays_s is None else 0.0
+    for _ in range(3):
+        if taus_s is not None and delays_s is not None:
+            break
+        near_tau = np.clip(
+            best[2] * np.geomspace(1.0 / ratio, ratio, 9), taus.min(), taus.max()
+        )
+        near_delay = np.clip(
+            best[3] + np.linspace(-width, width, 9), delays.min(), delays.max()
+        )
+        best = search(np.unique(near_tau), np.unique(near_delay), best)
+        ratio, width = ratio**0.25, width / 4.0
     sse, dy, tau, d = best
+    at_range_end = (
+        len(taus) > 1 and (tau <= taus.min() * 1.001 or tau >= taus.max() * 0.999)
+    ) or (len(delays) > 1 and d >= delays.max() * 0.999)
     sst = float(np.sum((dev - dev.mean()) ** 2)) or 1e-12
     return {
         "y0": y0,
         "dy": dy,
         "tau_s": tau,
         "delay_s": d,
+        "at_range_end": bool(at_range_end),
         "fit_pct": 100.0 * (1.0 - sse / sst),
         "noise_std": noise,
         "snr": abs(dy) / noise if noise > 0 else float("inf"),

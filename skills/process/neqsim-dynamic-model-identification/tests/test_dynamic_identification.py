@@ -390,3 +390,92 @@ def test_advisory_loop_plans_gates_and_paces_moves():
         0.566, {"P3": 0.86, "T3": 57.8}, {"P3": 0.26, "T3": -0.009}, meas
     )
     assert rvp.iloc[1] == pytest.approx(0.566 + 0.052)
+
+
+def test_schedule_keeps_the_limits_after_every_step():
+    pytest.importorskip("scipy")
+    from dynamic_identification.advisory import plan_moves, schedule_moves
+
+    # NeqSim-Colab issue 774: two well groups share a compressor at 96 % load, and the limit is 100 %.
+    gains = {"A": {"oil": 1.0, "load": 1.0}, "B": {"oil": 0.6, "load": 2.0}}
+    state = {"load": 96.0, "oil": 1000.0}
+    plan = plan_moves(
+        gains, state, {"oil": 1.0}, {"load": 100.0}, {"A": (-10, 20), "B": (-8, 8)}
+    )
+    value = {"A": 1.0, "B": 0.6}
+    steps = schedule_moves(
+        plan["moves"],
+        value,
+        5.0,
+        1800.0,
+        gains=gains,
+        state=state,
+        limits={"load": 100.0},
+    )
+    assert max(s["state"]["load"] for s in steps) <= 100.0 + 1e-6
+    assert all(s["within_limits"] for s in steps)
+    for lever, move in plan["moves"].items():
+        assert sum(s["step"] for s in steps if s["lever"] == lever) == pytest.approx(
+            move
+        )
+    assert steps[-1]["state"]["oil"] == pytest.approx(1015.2)
+    assert steps[0]["lever"] == "B" and steps[1]["time_s"] == pytest.approx(1800.0)
+
+    # Over the limit from the start: no step makes it worse.
+    steps = schedule_moves(
+        {"A": 5.0, "B": -5.0},
+        value,
+        5.0,
+        1.0,
+        gains=gains,
+        state={"load": 104.0, "oil": 0.0},
+        limits={"load": 100.0},
+    )
+    assert [s["lever"] for s in steps] == ["B", "A"]
+
+    # Each move alone breaks one of two limits: the steps are marked.
+    crossed = {"A": {"x": 1.0, "y": -1.0}, "B": {"x": -1.0, "y": 1.0}}
+    steps = schedule_moves(
+        {"A": 1.0, "B": 1.0},
+        value,
+        5.0,
+        1.0,
+        gains=crossed,
+        state={"x": 10.0, "y": 10.0},
+        limits={"x": 10.0, "y": 10.0},
+    )
+    assert len(steps) == 2 and not any(s["within_limits"] for s in steps)
+    with pytest.warns(UserWarning, match="did not check the limits"):
+        schedule_moves({"A": 1.0}, value, 5.0, 1.0)
+
+
+def test_secondary_flag_alone_has_its_own_label():
+    from dynamic_identification.neqsim_bridge import two_residual_diagnosis
+
+    labels = two_residual_diagnosis(
+        [False, False, True, True], [True, False, True, False]
+    )
+    assert "secondary only" in labels[0] and len(set(labels)) == 4
+    assert (
+        "secondary only" in two_residual_diagnosis([False], [True], ("a", "b", "c"))[0]
+    )
+
+
+def test_fast_and_slow_steps_are_fitted():
+    from dynamic_identification.step_prediction import fit_step_dynamics
+
+    def response(tau, delay, interval, end):
+        t = np.arange(-60.0 * interval, end, interval)
+        y = 100.0 + np.where(
+            t > delay, 8.0 * (1 - np.exp(-np.clip(t - delay, 0, None) / tau)), 0.0
+        )
+        return t, y + np.random.default_rng(1).normal(0, 0.2, len(t))
+
+    for tau, delay, interval, end in ((20, 10, 1, 300), (900, 300, 60, 14400)):
+        fit = fit_step_dynamics(*response(tau, delay, interval, end))
+        assert fit["tau_s"] == pytest.approx(tau, rel=0.2)
+        assert fit["delay_s"] == pytest.approx(delay, rel=0.2)
+        assert fit["dy"] == pytest.approx(8.0, rel=0.02)
+        assert not fit["at_range_end"]
+    t, y = response(20, 10, 1, 300)
+    assert fit_step_dynamics(t, y, taus_s=[60, 120], delays_s=[0.0])["at_range_end"]

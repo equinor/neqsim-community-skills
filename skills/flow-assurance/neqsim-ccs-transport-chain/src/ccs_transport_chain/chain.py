@@ -253,6 +253,15 @@ class ChainReport:
             w = self.well
             lines.append(f"- Bottom-hole pressure: {fmt(w['bhp_bara'])} bara")
             lines.append(f"- Bottom-hole temperature: {fmt(w['bht_c'])} C")
+            if math.isfinite(w.get("heat_transfer_coefficient_w_m2k", NAN)):
+                lines.append(
+                    f"- Highest bottom-hole pressure, with a cold well: "
+                    f"{fmt(w['highest_bhp_bara'])} bara (used for the fracture margin)"
+                )
+                lines.append(
+                    f"- Overall heat transfer coefficient: "
+                    f"{fmt(w['heat_transfer_coefficient_w_m2k'])} W/m2K"
+                )
             lines.append(
                 f"- Injectivity margin: {fmt(w['injectivity_margin_bar'])} bar"
             )
@@ -430,6 +439,42 @@ def _java_to_python(value: Any) -> Any:
         return {"true": True, "false": False}.get(text, text)
 
 
+def _well_summary(
+    design: dict[str, Any], well: InjectionWell, safe: bool
+) -> dict[str, Any]:
+    """Margins from the design case of the analyzer.
+
+    A cold well (no heat from the formation) has the heaviest column. NeqSim
+    versions that report it give the highest pressure for the fracture margin.
+    """
+    bhp = float(design.get("BHP_bara", NAN))
+    highest = max(
+        (
+            float(design[key])
+            for key in (
+                "BHP_bara",
+                "BHP_no_heat_transfer_bara",
+                "BHP_wall_at_formation_temperature_bara",
+            )
+            if design.get(key) is not None and math.isfinite(float(design[key]))
+        ),
+        default=NAN,
+    )
+    result = {
+        "bhp_bara": bhp,
+        "bht_c": float(design.get("BHT_C", NAN)),
+        "highest_bhp_bara": highest,
+        "heat_transfer_coefficient_w_m2k": float(
+            design.get("overall_heat_transfer_coefficient_W_m2K", NAN)
+        ),
+        "safe_to_operate": safe,
+        "injectivity_margin_bar": bhp - well.reservoir_pressure_bara,
+    }
+    if well.fracture_pressure_bara is not None:
+        result["fracture_margin_bar"] = well.fracture_pressure_bara - highest
+    return result
+
+
 def _well(stream: Co2Stream, arrival: Station, pipe: Co2Pipeline, well: InjectionWell):
     j = _j()
     analyzer = j.process.equipment.pipeline.CO2InjectionWellAnalyzer("injector")
@@ -451,16 +496,12 @@ def _well(stream: Co2Stream, arrival: Station, pipe: Co2Pipeline, well: Injectio
     analyzer.runFullAnalysis()
     raw = _java_to_python(analyzer.getResults())
     design = raw.get("design_case", {}) if isinstance(raw, dict) else {}
-    bhp = float(design.get("BHP_bara", NAN)) if isinstance(design, dict) else NAN
-    result = {
-        "bhp_bara": bhp,
-        "bht_c": float(design.get("BHT_C", NAN)) if isinstance(design, dict) else NAN,
-        "safe_to_operate": bool(analyzer.isSafeToOperate()),
-        "injectivity_margin_bar": bhp - well.reservoir_pressure_bara,
-        "analyzer": raw,
-    }
-    if well.fracture_pressure_bara is not None:
-        result["fracture_margin_bar"] = well.fracture_pressure_bara - bhp
+    result = _well_summary(
+        design if isinstance(design, dict) else {},
+        well,
+        bool(analyzer.isSafeToOperate()),
+    )
+    result["analyzer"] = raw
     return result
 
 
@@ -665,7 +706,7 @@ def _findings(report: ChainReport, stream: Co2Stream, limits: ChainLimits) -> No
                 Finding(
                     "high",
                     "above-fracture-pressure",
-                    f"Bottom-hole pressure exceeds the fracture pressure by {-fracture:.0f} bar: "
+                    f"Highest bottom-hole pressure exceeds the fracture pressure by {-fracture:.0f} bar: "
                     "the dense CO2 column adds a large static head. Choke the arrival "
                     "pressure at the wellhead (check Joule-Thomson cooling and two-phase "
                     "flow below the choke) or lower the pipeline operating pressure.",

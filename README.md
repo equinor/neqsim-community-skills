@@ -87,6 +87,7 @@ Representative skills include:
 | [skills/safety/neqsim-vacuum-collapse-screening](skills/safety/neqsim-vacuum-collapse-screening) | `neqsim-vacuum-collapse-screening` | Public cooldown and external-pressure screening for blocked-in vessels |
 | [skills/subsea/neqsim-subsea-3d-illustration](skills/subsea/neqsim-subsea-3d-illustration) | `neqsim-subsea-3d-illustration` | Four-well design, field views and annotated subsea equipment |
 | [skills/visualization/neqsim-engineering-3d-illustration](skills/visualization/neqsim-engineering-3d-illustration) | `neqsim-engineering-3d-illustration` | 3D process, equipment and solved-field illustrations |
+| [skills/process/neqsim-process-plant-3d-design](skills/process/neqsim-process-plant-3d-design) | `neqsim-process-plant-3d-design` | Modular 3D concept design from a NeqSim process model |
 | [skills/subsea/neqsim-subsea-layout-geometry](skills/subsea/neqsim-subsea-layout-geometry) | `neqsim-subsea-layout-geometry` | Public subsea layout geometry and step-out screening |
 | [skills/environment/neqsim-energy-emissions-screening](skills/environment/neqsim-energy-emissions-screening) | `neqsim-energy-emissions-screening` | Field-life energy and CO2-equivalent emissions screening |
 | [skills/reporting/neqsim-final-report-writing-style](skills/reporting/neqsim-final-report-writing-style) | `neqsim-final-report-writing-style` | Selects `prose_english` or `standard_engineering_english` for final reports only |

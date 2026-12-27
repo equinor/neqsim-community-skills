@@ -225,7 +225,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-depressurization-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational blowdown and depressurization screening with time-to-target and low-temperature flags. USE WHEN: a task needs a public, screening-level blowdown time indicator and auto-refrigeration low-temperature triage without proprietary blowdown design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

@@ -2,7 +2,7 @@
 
 Educational emergency depressurization (blowdown) screening skill for public examples and agent guidance.
 
-This skill provides a simple Python `DepressurizationModel` with placeholder indicators for blowdown time, a simplified cold-end temperature estimate, and a low-temperature flag. It is intended for learning and workflow scaffolding only.
+This skill provides a simple Python `DepressurizationModel` with a gas-only blowdown time and a low-temperature flag. Supply the initial choked rate in kg/h or set `rate_basis="average"` for a known interval mean. Supply mole fractions via `composition` for the optional NeqSim SRK endpoint. Liquid invalidates the time estimate. It is intended for learning and workflow scaffolding only.
 
 ## Install
 

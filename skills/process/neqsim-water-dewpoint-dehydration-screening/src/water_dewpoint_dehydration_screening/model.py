@@ -7,6 +7,12 @@ from math import isfinite
 
 @dataclass(frozen=True)
 class WaterDewpointResult:
+    """Screening estimate and its applicability status.
+
+    When dehydration_warning is "requires-cpa", the ratio and boolean are provisional
+    arithmetic comparisons only. Use a validated water-content model for the decision.
+    """
+
     saturated_water_content_lb_mmscf: float
     water_spec_lb_mmscf: float
     spec_ratio: float
@@ -36,6 +42,10 @@ class WaterDewpointModel:
     _BUKACEK_A = 47484.0
     _BUKACEK_B_SLOPE = -3083.87
     _BUKACEK_B_OFFSET = 6.69449
+    # Skill decision guard, based on the lean-gas comparison in Colab issue 964.
+    # The broader correlation range alone does not establish specification accuracy.
+    _MAX_SPEC_SCREEN_PRESSURE_BARA = 150.0
+    _MAX_SPEC_SCREEN_TEMPERATURE_C = 100.0
     _MAX_PRESSURE_BARA = 690.0
     _MAX_TEMPERATURE_C = 238.0
     _MIN_TEMPERATURE_K = 200.0
@@ -100,7 +110,12 @@ class WaterDewpointModel:
         spec_ratio = saturated / water_spec
         dehydration_required = saturated > water_spec
         warning = self._warning(spec_ratio, dehydration_required)
-        if warnings and warning == "ok":
+        if (
+            pressure > self._MAX_SPEC_SCREEN_PRESSURE_BARA
+            or temperature_c > self._MAX_SPEC_SCREEN_TEMPERATURE_C
+        ):
+            warning = "requires-cpa"
+        elif warnings and warning == "ok":
             # Outside its range the correlation cannot clear a gas.
             warning = "watch"
 
@@ -115,7 +130,7 @@ class WaterDewpointModel:
                 "Educational screening placeholder only.",
                 "Saturated water content uses the Bukacek correlation: W = 47484 Psat / P + B.",
                 "Water vapour pressure from the Antoine equation (about 1-100 deg C).",
-                "Lean sweet gas: 1 to 11 % above NeqSim SRK-CPA from 10 to 180 bara and 5 to 30 C.",
+                "Lean-gas comparisons are case-specific; dense gas may have more water than estimated.",
                 "No acid-gas, salinity, or hydrate-suppression corrections are included.",
                 "Move to validated NeqSim CPA water content and DehydrationTemplate, with qualified review.",
             ),
@@ -131,6 +146,17 @@ class WaterDewpointModel:
         if temperature_c < 0.0:
             warnings.append(
                 "Below 0 C the correlation describes supercooled water, not ice or hydrate."
+            )
+        if temperature_c > self._MAX_SPEC_SCREEN_TEMPERATURE_C:
+            warnings.append(
+                "Above 100 C the vapour-pressure fit is extrapolated. Use a validated "
+                "NeqSim CPA water content before deciding the specification."
+            )
+        if pressure > self._MAX_SPEC_SCREEN_PRESSURE_BARA:
+            warnings.append(
+                "Above 150 bara Bukacek can underestimate saturated water content; "
+                "the reported lean-gas shortfall grows at higher pressure. Use a "
+                "validated NeqSim CPA water content before deciding the specification."
             )
         if temperature_c > self._MAX_TEMPERATURE_C:
             warnings.append("Above the temperature range of the correlation (238 C).")

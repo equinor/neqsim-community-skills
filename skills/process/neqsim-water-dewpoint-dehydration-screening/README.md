@@ -22,6 +22,14 @@ python skills/process/neqsim-water-dewpoint-dehydration-screening/examples/basic
 python -m pytest skills/process/neqsim-water-dewpoint-dehydration-screening/tests
 ```
 
+## Screening applicability
+
+Above **150 bara** or **100 °C**, the result reports `requires-cpa`. The Bukacek value,
+spec ratio and dehydration boolean remain provisional estimates. Use validated NeqSim CPA
+water content before deciding whether the gas meets the specification. In the reported
+5 °C lean-gas case, Bukacek was lower than CPA by 17–18 % at 400–600 bara.
+See [Colab #964](https://github.com/EvenSol/NeqSim-Colab/issues/964) for the feed and replay.
+
 ## Public Scope
 
 The model does not contain proprietary dehydration designs, glycol data, or company gas specifications. For real calculations, use validated water-content methods (GPSA, rigorous thermodynamics), validated NeqSim CPA models, and qualified process engineering review.

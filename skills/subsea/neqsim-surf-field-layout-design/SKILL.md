@@ -1,9 +1,9 @@
 ---
 name: neqsim-surf-field-layout-design
 calculation_basis: "screening"
-version: "1.0.0"
+version: "2.0.0"
 description: "Design a screening SURF field layout and host position from open map, bathymetry and licence data: drill centres, trees, templates, manifolds, riser bases, routed and sized flowlines, umbilicals and risers, GeoJSON export and a reservoir-to-host cutaway. USE WHEN: a layout must be designed, not screened - template count, host location, loop/single/daisy-chain architecture, line sizes, umbilical lengths, or a georeferenced hand-off to flow assurance, cost or NeqSim network models."
-last_verified: "2026-09-04"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -155,11 +155,12 @@ Reproduce the attribution lines on any map you publish.
 
 ### Norwegian blocks
 
-`quadrant_bounds("7324")` returns the quadrant box, which is exact north of
-62 degN: the label is the latitude of the southern edge and the longitude of the
-western edge, spanning one degree by two. `block_bounds("7324/8")` divides that
-into twelve 15-by-40-arc-minute blocks — but the **numbering direction is a
-documented assumption**, not a calculation, and the returned dictionary says so.
+`quadrant_bounds("7324")` returns the quadrant box north of 62 degN: the label is the
+latitude of the southern edge and the longitude of the western edge, spanning one
+degree by one. `block_bounds("7324/8")` divides that into twelve 15-by-20-arc-minute
+blocks, numbered row by row from the north-west corner. The result is within 0.01
+degrees of the official Sodir outline for 7324/8, 7325/7 and 6507/7 (the official grid
+is in ED50). Confirm other blocks against the Sodir block layer.
 Take the real position from the open Sodir wellbore layer and use the block box
 only for orientation.
 
@@ -175,13 +176,14 @@ This is geometry, not a sweep study.
 
 **Host and riser base.** The host sits `host_offset_km` from the field centre on
 `host_bearing_deg`; the riser base PLEM sits `riser_base_offset_m` short of it on
-the reverse bearing. Riser length is the straight riser-base-to-host distance
-with a 25 % lazy-wave allowance.
+the reverse bearing. Riser length is the straight riser-base-to-host distance at the
+water depth of the host, with a 25 % lazy-wave allowance. There is one production riser
+per production line that starts at the riser base.
 
 **Architecture.** `dual_loop` runs two legs through the production drill centres
 in opposite order, giving a round-trip pigging loop. `single_line` gives one
-dedicated line per drill centre. `daisy_chain` runs one line through them all and
-is flagged as not round-trip piggable.
+dedicated line per drill centre. `daisy_chain` runs one line through them all, sized for
+the full rate over its whole length, and is flagged as not round-trip piggable.
 
 **Line sizing.** The smallest standard nominal size whose velocity stays under
 both the target velocity and the API RP 14E erosional velocity,

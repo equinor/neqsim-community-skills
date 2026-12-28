@@ -70,3 +70,63 @@ def test_invalid_inputs_raise() -> None:
         builder.build(ions_mg_l={"Na+": float("nan")})
     with pytest.raises(ValueError):
         builder.build(ions_mg_l={"Na+": -1.0})
+
+
+FORMATION = {
+    "Na+": 14000,
+    "Cl-": 23500,
+    "Ca++": 1100,
+    "Mg++": 180,
+    "HCO3-": 1100,
+    "K+": 250,
+}
+SEAWATER = {
+    "Na+": 10800,
+    "Cl-": 19400,
+    "Ca++": 410,
+    "Mg++": 1290,
+    "SO4--": 2710,
+    "HCO3-": 140,
+    "K+": 390,
+}
+
+
+@pytest.mark.parametrize(
+    ("formation_ph", "fraction", "phreeqc_ph"),
+    [(5.8, 0.8, 5.81), (5.8, 0.5, 5.84), (5.8, 0.2, 5.97), (6.5, 0.5, 6.55)],
+)
+def test_mixed_ph_agrees_with_phreeqc(
+    formation_ph: float, fraction: float, phreeqc_ph: float
+) -> None:
+    builder = ProducedWaterBuilder()
+    a = builder.build(ions_mg_l=FORMATION, ph=formation_ph)
+    b = builder.build(ions_mg_l=SEAWATER, ph=8.1)
+
+    blend = builder.mix(a, b, fraction)
+
+    # PHREEQC 3 with pitzer.dat; phreeqc.dat gives the same within 0.02.
+    assert blend.ph == pytest.approx(phreeqc_ph, abs=0.02)
+    assert any("closed system" in w for w in blend.warnings)
+
+
+def test_mix_keeps_the_ph_of_pure_and_equal_waters() -> None:
+    builder = ProducedWaterBuilder()
+    a = builder.build(ions_mg_l=FORMATION, ph=5.8)
+    b = builder.build(ions_mg_l=SEAWATER, ph=8.1)
+
+    assert builder.mix(a, b, 1.0).ph == 5.8
+    assert builder.mix(a, b, 0.0).ph == 8.1
+    assert builder.mix(a, a, 0.4).ph == pytest.approx(5.8, abs=1e-6)
+
+
+def test_mix_without_bicarbonate_has_no_ph() -> None:
+    builder = ProducedWaterBuilder()
+    a = builder.build(ions_mg_l={"Na+": 1000.0, "Cl-": 1542.0}, ph=5.0)
+
+    assert builder.mix(a, a, 0.5).ph is None
+
+
+@pytest.mark.parametrize("ph", [15.0, -3.0, float("nan")])
+def test_ph_outside_the_scale_is_refused(ph: float) -> None:
+    with pytest.raises(ValueError, match="ph must be between"):
+        ProducedWaterBuilder().build(preset="seawater", ph=ph)

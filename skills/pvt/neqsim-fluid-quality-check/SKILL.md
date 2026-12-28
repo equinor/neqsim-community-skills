@@ -26,7 +26,7 @@ Use this skill to check whether a public fluid composition is well-formed before
 
 ## Inputs
 
-- `composition`: mapping of component name to mole fraction.
+- `composition`: mapping of component name to a finite numeric mole fraction. Supply each component once. Names are compared case-insensitively, with hyphens and underscores treated as spaces and repeated spaces collapsed. Aliases for water, CO2, and H2S are grouped. Duplicate names and boolean fractions raise `ValueError`. This checker does not verify names against the NeqSim component database.
 - `required_components`: optional sequence of components that must be present.
 - `tolerance`: acceptable absolute deviation from a total mole fraction of 1.0.
 

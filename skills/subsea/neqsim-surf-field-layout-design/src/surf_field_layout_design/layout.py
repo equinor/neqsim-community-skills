@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from math import ceil, cos, hypot, pi, radians, sin
+from math import ceil, cos, hypot, isfinite, pi, radians, sin, tan
 
 from .geo import (
     LocalFrame,
@@ -339,8 +339,21 @@ def design_surf_layout(
         raise ValueError("slots_per_template must be at least 1")
     if production_architecture not in ARCHITECTURES:
         raise ValueError(f"production_architecture must be one of {ARCHITECTURES!s}")
-    if water_depth_m <= 0.0:
-        raise ValueError("water_depth_m must be positive")
+    for name, count in (
+        ("water_injectors", water_injectors),
+        ("gas_injectors", gas_injectors),
+    ):
+        if count < 0:
+            raise ValueError(f"{name} must not be negative")
+    for name, value in (
+        ("water_depth_m", water_depth_m),
+        ("reservoir_length_km", reservoir_length_km),
+        ("reservoir_width_km", reservoir_width_km),
+    ):
+        if not (isfinite(value) and value > 0.0):
+            raise ValueError(f"{name} must be a positive number")
+    if not (isfinite(seabed_slope_deg) and abs(seabed_slope_deg) < 45.0):
+        raise ValueError("seabed_slope_deg must be between -45 and 45")
 
     frame = LocalFrame(centre_latitude_deg, centre_longitude_deg)
     nodes: list[Node] = []
@@ -358,7 +371,13 @@ def design_surf_layout(
     def depth_at(east: float, north: float) -> float:
         """Water depth on a uniform seabed slope dipping along the field axis."""
         along = _along_axis(east, north, field_axis_bearing_deg)
-        return water_depth_m - along * (seabed_slope_deg / 100.0)
+        depth = water_depth_m - along * tan(radians(seabed_slope_deg))
+        if depth <= 0.0:
+            raise ValueError(
+                f"seabed_slope_deg brings the seabed above sea level {abs(along):.0f} m "
+                "from the field centre"
+            )
+        return depth
 
     def place(along_m: float, across_m: float) -> tuple[float, float]:
         return _place(along_m, across_m, field_axis_bearing_deg)
@@ -492,10 +511,14 @@ def design_surf_layout(
 
     production_centres = drill_centres["production"]
     if design_liquid_rate_m3_per_s > 0.0 and production_centres:
-        parallel = (
-            2 if production_architecture == "dual_loop" else len(production_centres)
-        )
-        per_line = design_liquid_rate_m3_per_s / max(parallel, 1)
+        # Lines that share the full rate at the riser base. A daisy chain is sized for
+        # the full rate over its whole length, so that it can be pigged.
+        parallel = {
+            "dual_loop": 2,
+            "single_line": len(production_centres),
+            "daisy_chain": 1,
+        }[production_architecture]
+        per_line = design_liquid_rate_m3_per_s / parallel
         production_size = select_line_size(
             per_line, liquid_density_kg_m3, target_liquid_velocity_m_per_s
         )
@@ -585,6 +608,8 @@ def design_surf_layout(
             warnings.append(
                 f"no design rate supplied for {service!s}, lines routed but not sized"
             )
+        elif size.verdict != "ok":
+            warnings.append(f"{service!s} flowline sizing: {size.verdict!s}")
         for centre in centres:
             plem = next(item for item in nodes if item.tag == f"{centre.tag!s}-PLEM")
             add_line(
@@ -613,12 +638,19 @@ def design_surf_layout(
         (
             "production",
             "PR",
-            len([item for item in lines if item.service == "production"]),
+            len(
+                [
+                    item
+                    for item in lines
+                    if item.service == "production" and item.from_tag == riser_base.tag
+                ]
+            ),
         ),
         ("water_injection", "WIR", 1 if drill_centres["water_injection"] else 0),
         ("gas_injection", "GIR", 1 if drill_centres["gas_injection"] else 0),
     ]
-    riser_length = (water_depth_m**2 + riser_base_offset_m**2) ** 0.5 * 1.25
+    host_depth_m = host.water_depth_m
+    riser_length = (host_depth_m**2 + riser_base_offset_m**2) ** 0.5 * 1.25
     for service, prefix, count in riser_services:
         for index in range(count):
             lines.append(
@@ -635,7 +667,7 @@ def design_surf_layout(
                     ),
                     size=production_size if service == "production" else None,
                     attributes={
-                        "water_depth_m": round(water_depth_m, 1),
+                        "water_depth_m": round(host_depth_m, 1),
                         "note": "length includes a 25 % allowance for the lazy-wave shape",
                     },
                 )

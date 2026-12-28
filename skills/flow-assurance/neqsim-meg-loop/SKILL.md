@@ -1,9 +1,9 @@
 ---
 name: neqsim-meg-loop
 calculation_basis: "hybrid"
-version: "0.1.1"
+version: "0.1.2"
 description: "MEG hydrate-inhibition loop screening with NeqSim (SRK-CPA): lean MEG rate to meet a hydrate margin at the design pressure and coldest temperature, rich MEG and Hammerschmidt cross-check, MEG losses, regeneration water, reboiler temperature and duty, salt build-up and reclaimer slipstream, and lean-quality trade-off. USE WHEN: sizing MEG injection or regeneration for a gas tie-back."
-last_verified: "2026-11-22"
+last_verified: "2026-12-25"
 requires:
   python_packages: [neqsim]
   java_packages: [neqsim]
@@ -60,7 +60,7 @@ all three from one NeqSim SRK-CPA model of the well stream.
 
 `alternatives` holds the injection, rich MEG and duty for each other lean
 concentration. `findings` codes: `no-inhibition-needed`,
-`target-not-reached`, `hammerschmidt-deviation`, `high-rich-meg`,
+`target-not-reached`, `no-water-phase-at-arrival`, `hammerschmidt-deviation`, `high-rich-meg`,
 `salt-accumulation`, `divalent-salts`, `meg-losses`. `to_markdown()` and
 `to_dict()` give a report and JSON.
 
@@ -159,6 +159,7 @@ This separate calculation does not feed back into `assess_meg_loop`.
 | --- | --- | --- |
 | No MEG needed for a wet gas | `water` missing from the stream | Add condensed water (saturated gas) and formation water |
 | `target-not-reached` | Margin too large or lean MEG too weak | Raise lean concentration, combine with insulation or heating |
+| `no-water-phase-at-arrival` | No water-MEG phase at arrival conditions, so rich MEG, loss and duty are not calculated | Check the water content of the feed and the arrival conditions |
 | Duty does not change with lean wt % | It is set by the water to evaporate, which is the produced water | Expected; lean wt % changes pump rate and inventory |
 | Salt limit reached in days | High-TDS formation water with no reclaiming | Full or partial reclaimer, or water management |
 | `MEG` in the well stream raises an error | MEG is the injected inhibitor | Give the stream without MEG |

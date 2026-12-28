@@ -77,3 +77,56 @@ def test_empty_revenue_raises() -> None:
 def test_discount_rate_above_one_raises() -> None:
     with pytest.raises(ValueError):
         _base(discount_rate_fraction=1.5)
+
+
+def _project(revenue, opex, capex):
+    return AssetValueModel().evaluate(
+        annual_revenue_musd=revenue,
+        annual_opex_musd=opex,
+        capex_schedule_musd=capex,
+    )
+
+
+def test_empty_first_year_moves_payback_and_keeps_irr() -> None:
+    late = _project([0, 0] + [300] * 8, [0, 0] + [60] * 8, [0, 800] + [0] * 8)
+    early = _project([0] + [300] * 8, [0] + [60] * 8, [800] + [0] * 8)
+
+    assert (late.payback_year, late.discounted_payback_year) == (6, 7)
+    assert late.payback_year == early.payback_year + 1
+    assert late.irr_fraction == early.irr_fraction == pytest.approx(0.2495, abs=1e-4)
+
+
+def test_removal_cost_does_not_hide_the_irr() -> None:
+    result = _project(
+        [0] + [300] * 8 + [0], [0] + [60] * 8 + [0], [800] + [0] * 8 + [200]
+    )
+
+    assert result.npv_musd == pytest.approx(443.7, abs=0.1)
+    assert result.irr_fraction == pytest.approx(0.236, abs=5e-4)
+    assert result.irr_warning is None
+    assert result.payback_year == 5
+
+
+def test_removal_cost_above_the_profit_never_pays_back() -> None:
+    result = _project(
+        [0] + [300] * 4 + [0], [0] + [60] * 4 + [0], [800] + [0] * 4 + [300]
+    )
+
+    assert result.payback_year is None
+    assert result.discounted_payback_year is None
+    assert "never" in result.payback_note
+    assert result.irr_fraction < 0.0
+    assert result.irr_warning == "multiple"
+
+
+def test_missing_irr_has_a_reason() -> None:
+    result = _project([100, 100], 10, 0)
+
+    assert result.irr_fraction is None
+    assert "never changes sign" in result.irr_warning
+    assert result.payback_year is None
+    assert result.payback_note == "no investment to pay back"
+
+
+def test_investment_repaid_in_the_same_year() -> None:
+    assert _project([0, 300, 300], 0, [0, 100, 0]).payback_year == 2

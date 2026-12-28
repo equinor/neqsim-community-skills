@@ -1,9 +1,9 @@
 ---
 name: neqsim-pressure-drop-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational single-phase line pressure-drop screening against a recommended pressure-gradient guideline. USE WHEN: a task needs a public, screening-level Darcy-Weisbach pressure-drop estimate and a check against NORSOK P-002 / GPSA style line pressure-gradient guidelines before detailed hydraulic design."
-last_verified: "2026-06-18"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -29,16 +29,22 @@ Use this skill for public, educational line pressure-drop screening. It estimate
 - `pipe_inner_diameter`: pipe inner diameter in m.
 - `length`: line length used for the total pressure drop in m, default 100.0.
 - `roughness`: absolute pipe roughness in m, default 4.6e-5 (commercial steel).
-- `guideline_bar_per_100m`: recommended maximum pressure gradient in bar per 100 m, default 0.5.
+- `guideline_bar_per_100m`: recommended maximum pressure gradient in bar per 100 m, default 0.5. It is a limit for plant piping and decides the result only for lines up to 1 km.
+- `inlet_pressure`: inlet pressure in bar absolute. **Ask for it for every line above about 1 km.** Velocity and density must be the values at the inlet.
+- `required_arrival_pressure`: lowest acceptable outlet pressure in bar absolute.
+- `compressible`: `True` for gas, `False` for liquid. The default decides from the density (gas below 400 kg/m3).
 
 ## Outputs
 
 - `reynolds_number`: flow Reynolds number.
 - `friction_factor`: Darcy friction factor from laminar or Haaland turbulent form.
-- `dp_per_100m_bar`: screening pressure gradient in bar per 100 m.
-- `dp_total_bar`: screening total pressure drop over the line length in bar.
+- `dp_per_100m_bar`: pressure gradient at the inlet in bar per 100 m.
+- `dp_total_bar`: total pressure drop in bar. `None` when the line uses up its pressure.
+- `outlet_pressure_bara`: outlet pressure when `inlet_pressure` is given.
+- `pressure_exhausted_length_m`: where the pressure runs out, for a line that is not feasible.
 - `guideline_ratio`: ratio of the pressure gradient to the recommended guideline.
-- `pressure_drop_warning`: `ok`, `watch`, or `high`.
+- `pressure_drop_warning`: `ok`, `watch`, `high`, `inlet-pressure-needed` (long line without inlet pressure) or `not-feasible` (the line needs more pressure than it has).
+- `messages`: the reason, and what to check.
 - `assumptions`: public assumptions used by the placeholder model.
 
 ## Engineering Method
@@ -48,6 +54,8 @@ The Python class `PressureDropModel` uses open, published correlations only:
 - the Reynolds number uses the standard `Re = rho v D / mu` form.
 - the friction factor uses `f = 64 / Re` in laminar flow and the public Haaland explicit approximation of the Colebrook equation in turbulent flow.
 - the pressure gradient uses the Darcy-Weisbach form `dP/L = f (1/D) (rho v^2 / 2)`.
+- a gas line with a given inlet pressure uses the isothermal form with constant Z, `outlet^2 = inlet^2 - 2 inlet dP`, where `dP` is the drop at inlet density. For methane at 10 C in a 0.6 m line it is within 5 bar of a stepwise CoolProp solution down to an outlet of 70 bara from 180 bara.
+- a drop above 10 % of the inlet pressure gives `watch`: confirm it with NeqSim.
 - the guideline ratio compares the pressure gradient to a configurable recommended gradient aligned with NORSOK P-002 and GPSA style line pressure-gradient guidelines.
 
 This is educational and screening-only logic. It is not a piping standard, a line sizing method, a vendor method, a two-phase or transient hydraulic method, or a replacement for validated hydraulic design and a qualified process engineering review.
@@ -97,6 +105,7 @@ This skill is a public triage layer that decides when to invoke those validated 
 | --- | --- | --- |
 | Pressure gradient looks too low | Density taken at standard rather than flowing conditions | Evaluate density at line pressure and temperature |
 | Friction factor looks wrong near Re 2000 | Mixing laminar and turbulent forms at transition | Treat the transition band as approximate and validate with detailed hydraulics |
+| Drop larger than the pressure available | `inlet_pressure` not given | Give it; the skill then answers `not-feasible` |
 | Guideline never triggers | Guideline gradient set too high | Use a service-appropriate gradient per NORSOK P-002 / GPSA style limits |
 
 ## Limitations

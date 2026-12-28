@@ -24,7 +24,7 @@ Use this skill for public, educational gas-turbine performance screening. It cor
 ## Inputs
 
 - `iso_base_power_kw`: ISO base-load shaft power rating in kW.
-- `iso_heat_rate_kj_kwh`: ISO base-load heat rate in kJ/kWh.
+- `iso_heat_rate_kj_kwh`: ISO base-load heat rate in kJ/kWh on the lower (net) fuel heating-value basis; the reported site heat rate, fuel heat input and thermal efficiency use that same basis. Do not substitute gross/HHV heat rate or the HHV used for superior Wobbe screening.
 - `ambient_temperature_k`: site ambient temperature in kelvin, default 288.15 (ISO reference).
 - `site_elevation_m`: site elevation above sea level in m, default 0.
 - `relative_humidity`: site relative humidity fraction, default 0.6 (small effect).
@@ -44,6 +44,9 @@ Use this skill for public, educational gas-turbine performance screening. It cor
 - `fuel_heat_input_kw`: fuel lower-heating-value heat input.
 - `exhaust_mass_flow_kg_s`: screening exhaust mass flow.
 - `exhaust_temperature_k`: screening exhaust temperature.
+- `exhaust_sensible_heat_kw`, `other_heat_loss_kw`, `energy_balance_residual_kw`: explicit first-law terms.
+- `exhaust_cp_kj_kg_k`, `reference_other_heat_loss_fraction`: declared exhaust cp and reference-calibrated loss fraction.
+- `exhaust_status`: `screening` or `no-operation`.
 - `power_margin_ratio`: site power divided by required shaft power, or `null`.
 - `power_warning`: `ok`, `watch`, `insufficient-power`, or `no-rating`.
 - `assumptions`: public assumptions used by the placeholder model.
@@ -58,9 +61,12 @@ The Python class `GasTurbinePerformanceModel` uses open performance-derate relat
 - site power uses `P_site = P_iso * f_amb * f_alt * f_inlet * f_exhaust * f_humidity`.
 - site heat rate uses `HR_site = HR_iso (1 + 0.5 (1 - f_total))` so efficiency falls with derate.
 - fuel heat input uses `Q_fuel = P_site * HR_site / 3600`.
-- exhaust mass flow uses a fixed specific-flow factor `m_exh = P_site * 0.003`.
+- Reference exhaust flow uses `m_ISO = P_ISO * specific_exhaust_flow` (default 0.003 kg/s/kW); reference exhaust temperature defaults to 773.15 K.
+- Site exhaust flow approximates fixed inlet volumetric throughput: `m = m_ISO * T_ISO / T_amb * f_alt * f_inlet`. The altitude factor is applied once.
+- At the reference, calibrate the other-loss fraction from fuel minus shaft and sensible exhaust heat, using constant exhaust cp (default 1.10 kJ/kg/K). Reject inconsistent inputs.
+- At site, `T_exh = T_amb + (Q_fuel - P_site - Q_other_loss) / (m * cp)`, where the reference loss fraction multiplies site fuel input. A non-operating turbine has zero exhaust flow and heat.
 
-This is educational and screening-only logic. It assumes linear derates, a fixed specific exhaust flow, and a typical exhaust temperature. It is not a replacement for validated gas-turbine performance models or qualified package review.
+This is educational and screening-only logic. It assumes linear derates, fixed inlet volume, constant exhaust cp and a reference-calibrated loss fraction. It is not a replacement for validated gas-turbine performance models or qualified package review.
 
 ## Python Usage Pattern
 
@@ -103,15 +109,15 @@ This skill is a public triage layer that decides when to invoke a validated gas-
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Site power above ISO rating | Ambient below 288.15 K | Screening caps uprate; treat sub-ISO gains conservatively |
+| Site power above ISO rating | Ambient below 288.15 K | Linear screening extrapolates uprate; treat sub-ISO gains conservatively |
 | Power margin missing | No required shaft power supplied | Provide `required_shaft_power_kw` for the margin check |
-| Exhaust flow looks flat | Fixed specific-flow factor used | Use a validated gas-turbine model for HRSG sizing |
+| Exhaust flow follows inlet density | Fixed inlet-volume approximation | Use a validated gas-turbine model for HRSG sizing |
 
 ## Limitations
 
 - No proprietary vendor performance maps, fuel composition effects, or company specs are included.
 - Derates are linear screening factors; part-load, water injection, and DLE effects are not modelled.
-- Exhaust mass flow and temperature use fixed screening assumptions, not a heat-and-mass balance.
+- Exhaust sensible energy closes against the screening fuel input, but detailed air/fuel mass balance, compressor map and exhaust composition are not qualified.
 
 ## Related Skills
 

@@ -1,9 +1,9 @@
 ---
 name: neqsim-surf-cooldown-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "2.0.0"
 description: "Educational SURF flowline/riser cooldown and no-touch-time screening placeholder with public assumptions. USE WHEN: a task needs a quick, public estimate of how long an insulated subsea flowline stays above its hydrate formation temperature after shutdown, and should be directed to validated NeqSim methods for real cooldown and hydrate calculations."
-last_verified: "2026-07-04"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -46,9 +46,11 @@ public lumped relation `tau = rho * cp * D / (4 * U)`.
 
 ## Outputs
 
-- `no_touch_time_hours`: time to cool to the hydrate target temperature.
+- `no_touch_time_hours`: time to cool to the hydrate target temperature. `None` when not evaluated, infinite when the target is never reached.
 - `target_temperature_c`: hydrate equilibrium temperature plus the margin.
-- `verdict`: `ok`, `marginal`, `critical`, or `no_hydrate_risk`.
+- `verdict`: `ok`, `marginal`, `critical`, `no_hydrate_risk`, or `not_evaluated`.
+- `margin_kept_at_seabed`: whether the margin is still kept after the line has cooled to the seabed temperature.
+- `reason`: one sentence behind the verdict.
 - `neqsim_available`: whether the optional NeqSim package is importable.
 - `assumptions`: public assumptions and required follow-up.
 
@@ -63,9 +65,14 @@ Solving for the time to reach the hydrate target temperature
 
 `t_no_touch = -tau * ln((T_target - T_seabed) / (T_initial - T_seabed))`
 
-If the hydrate temperature is at or below the seabed temperature (or no value is
-supplied), the line never enters the hydrate region and the verdict is
-`no_hydrate_risk`. Verdict bands: with a required no-touch time, `ok` at or above
+- Hydrate temperature missing or not a number: `not_evaluated`, without a number of
+  hours. Not known is never reported as no risk.
+- Hydrate temperature **plus margin** at or below the seabed temperature:
+  `no_hydrate_risk`.
+- Hydrate temperature at or below the seabed temperature, but the margin not kept:
+  `marginal`. The line cools into the margin, but not to the hydrate temperature.
+
+Verdict bands for the rest: with a required no-touch time, `ok` at or above
 the requirement, `marginal` at or above 75% of it, otherwise `critical`. Without
 a requirement, `ok` at 12 h or more, `marginal` at 6 h or more, otherwise
 `critical`.
@@ -122,7 +129,7 @@ not, the example still runs with fallback placeholder logic.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | No-touch time looks generous but hydrates form early | Time constant underestimated (insulation too optimistic) | Use a validated U-value and lumped/distributed cooldown model |
-| Verdict always `no_hydrate_risk` | Hydrate temperature below seabed or omitted | Supply a validated NeqSim hydrate equilibrium temperature |
+| Verdict `not_evaluated` | Hydrate temperature missing, or the hydrate calculation failed | Supply a validated NeqSim hydrate equilibrium temperature, calculated with water in the fluid |
 | No-touch time negative or undefined | Initial temperature already at or below the hydrate target | Confirm the operating point and recompute with NeqSim |
 
 ## Limitations

@@ -91,3 +91,62 @@ def test_empty_energy_raises() -> None:
 def test_negative_factor_raises() -> None:
     with pytest.raises(ValueError):
         _base(emission_factor_kg_co2e_per_mwh=-1.0)
+
+
+def test_declining_production_tail_sets_high_warning() -> None:
+    energy = [500000.0] * 6
+    production = [34e6, 28e6, 16e6, 7e6, 3.4e6, 1.6e6]
+    result = EnergyEmissionsModel().evaluate(
+        annual_energy_use_mwh=energy, annual_production_boe=production
+    )
+    assert result.carbon_intensity_kg_per_boe == pytest.approx(15.0)
+    assert result.field_life_intensity_warning == "watch"
+    assert result.intensity_warning == "high"
+    assert result.peak_intensity_warning == "high"
+    assert result.peak_intensity_year == 6
+    assert result.peak_intensity_kg_per_boe == pytest.approx(140.625)
+    for index, (e, p) in enumerate(zip(energy, production)):
+        single = EnergyEmissionsModel().evaluate(
+            annual_energy_use_mwh=[e], annual_production_boe=[p]
+        )
+        assert result.annual_carbon_intensity_kg_per_boe[index] == (
+            single.carbon_intensity_kg_per_boe
+        )
+    assert result.total_co2e_tonnes == pytest.approx(1_350_000)
+
+
+def test_positive_emissions_in_zero_production_year_are_flagged() -> None:
+    result = EnergyEmissionsModel().evaluate(
+        annual_energy_use_mwh=[1000.0, 1000.0, 0.0],
+        annual_production_boe=[1e6, 0.0, 0.0],
+    )
+    assert result.annual_carbon_intensity_kg_per_boe == (0.45, None, None)
+    assert result.zero_production_emission_years == (2,)
+    assert result.peak_intensity_year == 1
+    assert result.intensity_warning == "high"
+
+
+def test_factor_basis_defaults_to_delivered_work_and_fuel_requires_factor() -> None:
+    default = EnergyEmissionsModel().evaluate(annual_energy_use_mwh=[100.0])
+    assert default.emission_factor_basis == "delivered_work"
+    assert default.emission_factor_kg_co2e_per_mwh == 450.0
+    with pytest.raises(ValueError, match="fuel_lhv.*explicit"):
+        EnergyEmissionsModel().evaluate(
+            annual_energy_use_mwh=[100.0], emission_factor_basis="fuel_lhv"
+        )
+    fuel = EnergyEmissionsModel().evaluate(
+        annual_energy_use_mwh=[100.0],
+        emission_factor_basis="fuel_lhv",
+        emission_factor_kg_co2e_per_mwh=197.5,
+    )
+    assert fuel.emission_factor_basis == "fuel_lhv"
+    assert fuel.total_co2e_tonnes == pytest.approx(19.75)
+    with pytest.raises(ValueError, match="emission_factor_basis"):
+        EnergyEmissionsModel().evaluate(
+            annual_energy_use_mwh=[100.0], emission_factor_basis="unknown"
+        )
+
+
+def test_nonfinite_threshold_rejected() -> None:
+    with pytest.raises(ValueError, match="watch_intensity_kg_per_boe"):
+        EnergyEmissionsModel(watch_intensity_kg_per_boe=float("nan"))

@@ -7,11 +7,13 @@ from math import isfinite, log
 
 @dataclass(frozen=True)
 class SurfCooldownResult:
-    no_touch_time_hours: float
-    target_temperature_c: float
+    no_touch_time_hours: float | None
+    target_temperature_c: float | None
     verdict: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    margin_kept_at_seabed: bool | None
+    reason: str
 
 
 class SurfCooldownModel:
@@ -21,6 +23,7 @@ class SurfCooldownModel:
     VERDICT_MARGINAL = "marginal"
     VERDICT_CRITICAL = "critical"
     VERDICT_NO_HYDRATE_RISK = "no_hydrate_risk"
+    VERDICT_NOT_EVALUATED = "not_evaluated"
 
     def __init__(
         self,
@@ -70,40 +73,55 @@ class SurfCooldownModel:
         self._require_finite("seabed_temperature", seabed_temperature)
         self._require_positive("time_constant_hours", time_constant_hours)
 
-        no_hydrate_risk = (
-            hydrate_equilibrium_temperature is None
-            or not isfinite(hydrate_equilibrium_temperature)
-            or hydrate_equilibrium_temperature <= seabed_temperature
-        )
-
-        if no_hydrate_risk:
+        if hydrate_equilibrium_temperature is None or not isfinite(
+            hydrate_equilibrium_temperature
+        ):
             return self._build_result(
-                no_touch_time=float("inf"),
-                target_temperature=seabed_temperature,
-                verdict=self.VERDICT_NO_HYDRATE_RISK,
+                no_touch_time=None,
+                target_temperature=None,
+                verdict=self.VERDICT_NOT_EVALUATED,
+                margin_kept=None,
+                reason="The hydrate equilibrium temperature is missing or not a number.",
             )
 
         target_temperature = hydrate_equilibrium_temperature + self.hydrate_margin
+        if target_temperature <= seabed_temperature:
+            return self._build_result(
+                no_touch_time=float("inf"),
+                target_temperature=target_temperature,
+                verdict=self.VERDICT_NO_HYDRATE_RISK,
+                margin_kept=True,
+                reason="The margin above the hydrate temperature is kept at the seabed temperature.",
+            )
 
         if initial_temperature <= target_temperature:
             no_touch_time = 0.0
-        elif target_temperature <= seabed_temperature:
-            no_touch_time = float("inf")
         else:
             ratio = (target_temperature - seabed_temperature) / (
                 initial_temperature - seabed_temperature
             )
             no_touch_time = -time_constant_hours * log(ratio)
 
+        if hydrate_equilibrium_temperature <= seabed_temperature:
+            verdict = self.VERDICT_MARGINAL
+            reason = (
+                "The line cools into the margin, but not to the hydrate temperature."
+            )
+        else:
+            verdict = self._classify_verdict(no_touch_time)
+            reason = (
+                "The line cools to the hydrate temperature if it is left longer than the "
+                "no-touch time."
+            )
         return self._build_result(
             no_touch_time=no_touch_time,
             target_temperature=target_temperature,
-            verdict=self._classify_verdict(no_touch_time),
+            verdict=verdict,
+            margin_kept=False,
+            reason=reason,
         )
 
     def _classify_verdict(self, no_touch_time: float) -> str:
-        if no_touch_time == float("inf"):
-            return self.VERDICT_OK
         if self.required_no_touch_time is not None:
             if no_touch_time >= self.required_no_touch_time:
                 return self.VERDICT_OK
@@ -119,16 +137,19 @@ class SurfCooldownModel:
     def _build_result(
         self,
         *,
-        no_touch_time: float,
-        target_temperature: float,
+        no_touch_time: float | None,
+        target_temperature: float | None,
         verdict: str,
+        margin_kept: bool | None,
+        reason: str,
     ) -> SurfCooldownResult:
-        no_touch_rounded = (
-            no_touch_time if no_touch_time == float("inf") else round(no_touch_time, 2)
-        )
         return SurfCooldownResult(
-            no_touch_time_hours=no_touch_rounded,
-            target_temperature_c=round(target_temperature, 2),
+            no_touch_time_hours=(
+                None if no_touch_time is None else round(no_touch_time, 2)
+            ),
+            target_temperature_c=(
+                None if target_temperature is None else round(target_temperature, 2)
+            ),
             verdict=verdict,
             neqsim_available=find_spec("neqsim") is not None,
             assumptions=(
@@ -140,6 +161,8 @@ class SurfCooldownModel:
                 "The hydrate margin and verdict bands are configurable public guidelines, not design rules.",
                 "Move to validated NeqSim cooldown workflows and qualified flow assurance review.",
             ),
+            margin_kept_at_seabed=margin_kept,
+            reason=reason,
         )
 
     @staticmethod

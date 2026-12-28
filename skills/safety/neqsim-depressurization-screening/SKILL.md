@@ -1,9 +1,9 @@
 ---
 name: neqsim-depressurization-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational blowdown and depressurization screening with time-to-target and low-temperature flags. USE WHEN: a task needs a public, screening-level blowdown time indicator and auto-refrigeration low-temperature triage without proprietary blowdown design methods."
-last_verified: "2026-05-31"
+last_verified: "2026-12-27"
 requires:
   python_packages: []
   java_packages: []
@@ -26,7 +26,9 @@ Use this skill for public, educational emergency depressurization (blowdown) scr
 - `initial_pressure`: starting pressure in bara.
 - `target_pressure`: target depressurization pressure in bara.
 - `inventory`: vessel gas inventory in kg.
-- `vent_mass_rate`: representative blowdown mass rate in kg/h.
+- `vent_mass_rate`: initial mass rate in kg/h at the starting pressure by default.
+- `rate_basis`: use `"initial"` for the initial choked rate or `"average"` for the mean over the entire interval to target pressure.
+- `composition`: optional mapping of component names to mole fractions summing to one. Requires the NeqSim Python package.
 - `relieving_temperature`: starting fluid temperature in C.
 - `mdmt`: minimum design metal temperature in C, default -20.
 
@@ -34,19 +36,20 @@ Use this skill for public, educational emergency depressurization (blowdown) scr
 
 - `blowdown_time_indicator`: dimensionless ratio of estimated blowdown time to a configurable public target time.
 - `estimated_blowdown_time_min`: estimated time to reach the target pressure, in minutes.
-- `estimated_min_temperature_C`: simplified isentropic cold-end temperature estimate.
-- `low_temperature_flag`: `True` when the cold-end estimate is below the MDMT.
+- `estimated_min_temperature_C`: isentropic temperature at target pressure. This endpoint need not be the minimum along a real trajectory.
+- `low_temperature_flag`: `True` when the cold-end estimate is at or below the MDMT.
 - `depressurization_warning`: `ok`, `watch`, or `high`.
-- `assumptions`: public assumptions used by the placeholder model.
+- `assumptions`: rate basis, temperature model and limitations.
 
 ## Engineering Method
 
-The Python class `DepressurizationModel` uses open placeholder calculations only:
+For initial inventory $m$, rate $w$ and ratio $r=P_{target}/P_{initial}$, assume an adiabatic rigid vessel with ideal gas and constant exponent $k$. The remaining mass fraction is $r^{1/k}$. For initial choked flow through a fixed orifice, integrating the declining rate gives the following time in hours.
 
-- the vented mass to reach the target pressure is scaled from inventory using a linear pressure-fraction placeholder.
-- blowdown time is the vented mass divided by the representative blowdown rate.
-- the cold-end temperature uses a simplified isentropic expansion relation with a public isentropic exponent.
-- warnings combine a too-slow blowdown indicator with the low-temperature flag.
+$$t=\frac{m}{w}\frac{2}{k-1}\left(r^{-(k-1)/(2k)}-1\right)$$
+
+With a known average rate, use $t=m(1-r^{1/k})/w$. The time calculation remains gas-only even with composition. Do not use it for liquid inventory, condensation, flashing or a transition out of choked flow.
+
+With composition, a NeqSim SRK TP flash establishes the initial entropy and a PS flash estimates the endpoint. A non-gas phase at either endpoint triggers `high` and invalidates the time estimate. Endpoint checks cannot exclude intermediate condensation. Without composition the ideal gas temperature is $T_0 r^{(k-1)/k}$ in kelvin. In the [reported examples](https://github.com/EvenSol/NeqSim-Colab/issues/846), methane and nitrogen were up to 30 °C colder. The ideal estimate requires at least `watch` within that margin above MDMT. This margin is a triage rule, not a general bound. A gas temperature does not establish vessel wall temperature or material suitability.
 
 This is educational and screening-only logic. It is not a transient depressurization standard, a valve sizing method, a vendor method, or a replacement for a validated NeqSim blowdown model and materials review.
 
@@ -71,7 +74,7 @@ print(result.estimated_min_temperature_C)
 print(result.low_temperature_flag)
 ```
 
-If the optional `neqsim` Python package is available, the result records that fact so an agent can recommend moving to a validated NeqSim transient depressurization model for cold-end temperature and time profiles. If it is not installed, the example still runs with public placeholder logic.
+For the SRK endpoint, add `composition={"methane": 1.0}` to the call. Missing NeqSim or an invalid flash raises an error. Omit composition to request the ideal estimate explicitly.
 
 ## Validation Checklist
 
@@ -85,8 +88,8 @@ If the optional `neqsim` Python package is available, the result records that fa
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Treating `estimated_min_temperature_C` as a design cold-end | Placeholder isentropic relation ignores heat input and real fluid behavior | Use a validated NeqSim transient depressurization model for design |
-| Optimistic blowdown time | Representative vent rate held constant instead of decaying with pressure | Use transient simulation with valve characteristics |
+| Treating `estimated_min_temperature_C` as a design cold-end | Endpoint estimate omits wall heat transfer | Use a validated NeqSim transient depressurization model for design |
+| Optimistic blowdown time | Initial rate entered as an average rate | Use transient simulation with valve characteristics |
 | Missing low-temperature risk | MDMT not provided at the correct case | Confirm MDMT against the controlling depressurization case |
 
 ## Limitations

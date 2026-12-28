@@ -1,9 +1,9 @@
 ---
 name: neqsim-compressor-power-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.0.1"
 description: "Educational centrifugal-compressor power screening using the public polytropic-head equation (API 617 / API 619 style). USE WHEN: a task needs a public, screening-level estimate of polytropic head, discharge temperature, and gas power for a single compression stage before detailed compressor selection."
-last_verified: "2026-06-18"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -25,7 +25,7 @@ Use this skill for public, educational centrifugal-compressor power screening. I
 
 - `suction_pressure`: stage suction pressure `P1` in bar absolute.
 - `discharge_pressure`: stage discharge pressure `P2` in bar absolute.
-- `suction_temperature`: stage suction temperature `T1` in kelvin.
+- `suction_temperature`: stage suction temperature `T1` in kelvin. Values below 100 K are refused as a likely Celsius value.
 - `mass_flow`: gas mass flow in kg/s.
 - `molecular_weight`: gas molecular weight `M` in g/mol.
 - `specific_heat_ratio`: ratio of specific heats `k`, default 1.3.

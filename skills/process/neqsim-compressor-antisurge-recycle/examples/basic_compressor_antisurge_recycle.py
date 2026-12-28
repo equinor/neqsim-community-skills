@@ -23,6 +23,10 @@ def main() -> None:
     print(f"surge_margin_fraction={result.surge_margin_fraction}")
     print(f"recommended_recycle_flow={result.recommended_recycle_flow}")
     print(f"total_suction_flow={result.total_suction_flow}")
+    print(
+        "surge_margin_after_recycle_fraction="
+        f"{result.surge_margin_after_recycle_fraction}"
+    )
     print(f"recycle_warning={result.recycle_warning}")
     print(f"neqsim_available={result.neqsim_available}")
 

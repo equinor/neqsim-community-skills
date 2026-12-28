@@ -9,8 +9,6 @@ replacement for a validated electrolyte equation of state such as the NeqSim
 
 from __future__ import annotations
 
-from math import sqrt
-
 # ---------------------------------------------------------------------------
 # Ion property tables (public values)
 # ---------------------------------------------------------------------------
@@ -52,20 +50,6 @@ ION_CHARGE: dict[str, int] = {
 NEQSIM_BUILDER_IONS: frozenset[str] = frozenset(
     {"Na+", "Cl-", "Ca++", "Mg++", "SO4--", "HCO3-"}
 )
-
-#: Debye-Huckel constant A at 25 degC (log10 base), water.
-DAVIES_A: float = 0.509
-
-#: Second dissociation constant of carbonic acid at 25 degC (mol/L).
-K2_CARBONIC: float = 4.69e-11
-
-#: Solubility products (mol^2/L^2) at 25 degC from the open literature.
-KSP_25C: dict[str, float] = {
-    "BaSO4": 1.08e-10,
-    "SrSO4": 3.44e-7,
-    "CaSO4": 3.14e-5,
-    "CaCO3": 3.36e-9,
-}
 
 #: Cation and anion that form each screened scale.
 SCALE_IONS: dict[str, tuple[str, str]] = {
@@ -115,22 +99,9 @@ def ionic_strength(molality: dict[str, float]) -> float:
     return 0.5 * total
 
 
-def davies_activity_coefficient(charge: int, ionic_strength_value: float) -> float:
-    """Activity coefficient from the Davies equation.
-
-    Args:
-        charge: Signed ion charge number.
-        ionic_strength_value: Ionic strength in mol/kg.
-
-    Returns:
-        Molal activity coefficient (dimensionless).
-    """
-    if ionic_strength_value <= 0.0:
-        return 1.0
-    sqrt_i = sqrt(ionic_strength_value)
-    z2 = float(charge * charge)
-    log_gamma = -DAVIES_A * z2 * (sqrt_i / (1.0 + sqrt_i) - 0.3 * ionic_strength_value)
-    return float(10.0**log_gamma)
+def carbonate_alkalinity(molality: dict[str, float]) -> float:
+    """Carbonate alkalinity in mol/kg from reported bicarbonate and carbonate."""
+    return molality.get("HCO3-", 0.0) + 2.0 * molality.get("CO3--", 0.0)
 
 
 def charge_balance_error_pct(molality: dict[str, float]) -> float:

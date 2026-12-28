@@ -55,3 +55,14 @@ def test_compressor_power_model_rejects_low_discharge_pressure() -> None:
             mass_flow=25.0,
             molecular_weight=19.0,
         )
+
+
+def test_compressor_power_model_rejects_celsius_suction_temperature() -> None:
+    with pytest.raises(ValueError, match="kelvin"):
+        CompressorPowerModel().evaluate(
+            suction_pressure=30.0,
+            discharge_pressure=90.0,
+            suction_temperature=30.0,
+            mass_flow=25.0,
+            molecular_weight=19.0,
+        )

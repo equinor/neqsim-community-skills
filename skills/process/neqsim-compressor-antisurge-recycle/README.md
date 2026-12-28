@@ -4,9 +4,9 @@ Educational NeqSim skill for setting up anti-surge recycle (spill-back) control
 on a centrifugal compressor, including auto-generating a compressor chart with
 surge and stonewall curves when no vendor chart is given.
 
-This skill provides a pure-Python `AntiSurgeRecycleModel` that mirrors NeqSim's
-proportional anti-surge step so an agent can estimate the recycle flow needed to
-keep a compressor off surge and decide whether a chart must be generated first.
+This skill provides a pure-Python `AntiSurgeRecycleModel` that calculates the recycle
+flow needed to keep a compressor at a wanted margin above surge, so an agent can
+estimate it and decide whether a chart must be generated first.
 The `SKILL.md` documents the validated NeqSim implementation paths: steady-state
 `AntiSurgeRecycleCalculator` recycle initialization, the legacy splitter /
 anti-surge `Calculator` topology, dynamic `AntiSurgeController` PI recycle-valve

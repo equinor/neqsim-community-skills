@@ -34,29 +34,45 @@ def test_required_no_touch_time_drives_critical_verdict() -> None:
     assert result.verdict == SurfCooldownModel.VERDICT_CRITICAL
 
 
-def test_no_hydrate_risk_when_hydrate_temperature_below_seabed() -> None:
-    model = SurfCooldownModel()
-    result = model.evaluate(
-        initial_temperature=65.0,
+def _screen(hydrate_temperature: float | None):
+    return SurfCooldownModel(hydrate_margin=3.0).evaluate(
+        initial_temperature=60.0,
         seabed_temperature=4.0,
-        hydrate_equilibrium_temperature=2.0,
-        time_constant_hours=10.0,
+        hydrate_equilibrium_temperature=hydrate_temperature,
+        time_constant_hours=18.0,
     )
 
-    assert result.verdict == SurfCooldownModel.VERDICT_NO_HYDRATE_RISK
-    assert result.no_touch_time_hours == float("inf")
+
+@pytest.mark.parametrize("missing", [None, float("nan"), float("inf")])
+def test_missing_hydrate_temperature_is_not_evaluated(missing: float | None) -> None:
+    result = _screen(missing)
+
+    assert result.verdict == SurfCooldownModel.VERDICT_NOT_EVALUATED
+    assert result.no_touch_time_hours is None
+    assert result.target_temperature_c is None
+    assert "missing" in result.reason
 
 
-def test_no_hydrate_risk_when_hydrate_temperature_missing() -> None:
-    model = SurfCooldownModel()
-    result = model.evaluate(
-        initial_temperature=65.0,
-        seabed_temperature=4.0,
-        hydrate_equilibrium_temperature=None,
-        time_constant_hours=10.0,
+def test_no_hydrate_risk_needs_the_full_margin() -> None:
+    kept = _screen(0.9)
+    assert kept.verdict == SurfCooldownModel.VERDICT_NO_HYDRATE_RISK
+    assert kept.no_touch_time_hours == float("inf")
+    assert kept.margin_kept_at_seabed is True
+
+    for hydrate_temperature in (1.1, 3.9):
+        result = _screen(hydrate_temperature)
+        assert result.verdict == SurfCooldownModel.VERDICT_MARGINAL
+        assert result.margin_kept_at_seabed is False
+        assert "into the margin" in result.reason
+
+
+def test_no_touch_time_is_continuous_across_the_seabed_temperature() -> None:
+    below, above = _screen(3.9), _screen(4.1)
+
+    assert below.no_touch_time_hours == pytest.approx(
+        above.no_touch_time_hours, rel=0.03
     )
-
-    assert result.verdict == SurfCooldownModel.VERDICT_NO_HYDRATE_RISK
+    assert above.margin_kept_at_seabed is False
 
 
 def test_already_in_hydrate_region_gives_zero_no_touch_time() -> None:

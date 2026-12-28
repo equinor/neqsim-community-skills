@@ -56,22 +56,29 @@ class TestLocalFrame:
 
 
 class TestNorwegianGrid:
-    def test_quadrant_spans_one_by_two_degrees(self):
+    def test_quadrant_spans_one_by_one_degree(self):
         bounds = quadrant_bounds("7324")
         assert bounds["south_latitude_deg"] == 73.0
         assert bounds["north_latitude_deg"] == 74.0
         assert bounds["west_longitude_deg"] == 24.0
-        assert bounds["east_longitude_deg"] == 26.0
+        assert bounds["east_longitude_deg"] == 25.0
 
-    def test_block_is_fifteen_by_forty_minutes(self):
-        bounds = block_bounds("7324/8")
+    @pytest.mark.parametrize(
+        ("designation", "west", "east"),
+        [
+            ("7324/8", 24.332, 24.665),
+            ("7325/7", 24.998, 25.332),
+            ("6507/7", 6.998, 7.331),
+        ],
+    )
+    def test_block_agrees_with_the_official_outline(self, designation, west, east):
+        # Norwegian Offshore Directorate FactMaps block layer, WGS84.
+        bounds = block_bounds(designation)
+        assert bounds["west_longitude_deg"] == pytest.approx(west, abs=0.01)
+        assert bounds["east_longitude_deg"] == pytest.approx(east, abs=0.01)
         assert bounds["north_latitude_deg"] - bounds[
             "south_latitude_deg"
         ] == pytest.approx(0.25)
-        assert bounds["east_longitude_deg"] - bounds[
-            "west_longitude_deg"
-        ] == pytest.approx(2.0 / 3.0)
-        assert bounds["quadrant"] == "7324"
 
     def test_block_bounds_carry_a_verification_flag(self):
         assert "verification" in block_bounds("7324/8")
@@ -179,6 +186,60 @@ class TestLayoutDesign:
         south = min(centres, key=lambda node: node.north_m)
         north = max(centres, key=lambda node: node.north_m)
         assert south.water_depth_m > north.water_depth_m
+
+    @pytest.mark.parametrize(
+        ("architecture", "lines_at_riser_base"),
+        [("single_line", 3), ("dual_loop", 2), ("daisy_chain", 1)],
+    )
+    def test_lines_and_risers_carry_the_full_rate(
+        self, architecture, lines_at_riser_base
+    ):
+        layout = _layout(
+            producers=12,
+            production_architecture=architecture,
+            design_liquid_rate_m3_per_s=0.4,
+        )
+        production = layout.lines_of_service("production")
+        first = [
+            line
+            for line in production
+            if line.from_tag == "RB-PLEM" and "riser" not in line.line_type
+        ]
+        risers = [line for line in production if "riser" in line.line_type]
+        area = math.pi / 4.0 * first[0].size.inner_diameter_m**2
+
+        assert len(first) == len(risers) == lines_at_riser_base
+        assert first[0].size.velocity_m_per_s == pytest.approx(0.4 / len(first) / area)
+        assert first[0].size.verdict == "ok"
+
+    def test_seabed_slope_is_an_angle(self):
+        layout = _layout(producers=12, reservoir_length_km=9.0, seabed_slope_deg=2.0)
+        depths = [n.water_depth_m for n in layout.nodes_of_kind("template")]
+        # 2 degrees over 70 % of 9 km.
+        assert max(depths) - min(depths) == pytest.approx(220.0, abs=0.5)
+
+    def test_riser_length_follows_the_depth_at_the_host(self):
+        flat = _layout(host_bearing_deg=180.0)
+        sloping = _layout(host_bearing_deg=180.0, seabed_slope_deg=2.0)
+        assert sloping.summary["riser_length_km"] > flat.summary["riser_length_km"]
+
+    def test_injection_line_above_the_limit_gives_a_warning(self):
+        layout = _layout(design_water_injection_rate_m3_per_s=20.0)
+        assert any("water_injection flowline" in w for w in layout.warnings)
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"water_injectors": -1},
+            {"gas_injectors": -1},
+            {"reservoir_length_km": -6.0},
+            {"water_depth_m": float("nan")},
+            {"seabed_slope_deg": 20.0},
+        ],
+    )
+    def test_impossible_input_is_refused(self, change):
+        with pytest.raises(ValueError):
+            _layout(**change)
 
     def test_risers_are_longer_than_the_water_depth(self):
         layout = _layout(water_depth_m=400.0)

@@ -1,9 +1,9 @@
 ---
 name: neqsim-water-dewpoint-dehydration-screening
 calculation_basis: "screening"
-version: "1.0.0"
+version: "1.1.0"
 description: "Educational gas water-content and dehydration screening using the public GPSA Bukacek saturated-water-content correlation. USE WHEN: a task needs a public, screening-level estimate of saturated water content in natural gas, a check against a sales-gas water spec, or a decision on whether a stated stream composition is already DEHYDRATED or merely cooled and knocked out (the saturation test), before detailed dehydration design or before asserting any hydrate/ice finding."
-last_verified: "2026-09-11"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -54,7 +54,7 @@ Two cautions when reading these:
 
 ### Computing saturation rigorously
 
-Bukacek (below) is fine for screening. For a decisive answer, or below 0 °C, or with significant CO2/H2S, use NeqSim CPA: add the dry components plus an *excess* of water so a free water phase is guaranteed, flash at the stated P and T, and read the water mole fraction back out of the gas phase.
+Bukacek (below, `saturated_water_ppm_mol`) is fine for screening. Use NeqSim CPA for any decisive specification check and for screening above 150 bara or 100 °C, below 0 °C, or with significant CO2/H2S: add the dry components plus an *excess* of water so a free water phase is guaranteed, flash at the stated P and T, and read the water mole fraction back out of the gas phase.
 
 ```python
 from neqsim import jneqsim
@@ -81,23 +81,34 @@ Cross-check with `waterDewPointTemperatureMultiphaseFlash()`: if the computed wa
 ## Inputs
 
 - `pressure`: gas pressure in bar absolute.
-- `temperature`: gas temperature in kelvin.
+- `temperature`: gas temperature in kelvin. Values below 200 K are refused as a likely Celsius value.
 - `water_spec`: sales-gas water-content specification in lb/MMscf, default 7.0 (common pipeline spec).
+- `acid_gas_fraction`: mole fraction of CO2 plus H2S, default 0.
 
 ## Outputs
 
 - `saturated_water_content_lb_mmscf`: saturated water content from the Bukacek correlation.
+- `saturated_water_ppm_mol` and `saturated_water_mg_sm3`: the same value for the saturation test and for metric specifications.
 - `water_spec_lb_mmscf`: the supplied water specification.
 - `spec_ratio`: ratio of saturated water content to the spec.
-- `dehydration_required`: whether the saturated content exceeds the spec.
-- `dehydration_warning`: `ok`, `watch`, or `dehydration-required`.
+- `dehydration_required`: whether the estimated saturated content exceeds the spec.
+- `dehydration_warning`: `ok`, `watch`, `dehydration-required`, or `requires-cpa`.
+- `warnings`: below 0 °C, above 150 bara or 100 °C, outside the broader correlation
+  limits, or more than 5 % CO2 plus H2S.
+- `dehydration_warning = "requires-cpa"`: the estimate, ratio and boolean remain available as
+  provisional results. Get validated CPA water content before reporting a specification verdict.
 - `assumptions`: public assumptions used by the placeholder model.
 
 ## Engineering Method
 
 The Python class `WaterDewpointModel` uses the open GPSA Bukacek correlation only:
 
-- the saturated water content uses `W = A / P + B`, where `A` and `B` are public temperature-dependent terms and `P` is in psia.
+- the saturated water content in lb/MMscf is `W = 47484 Psat / P + B`, with `Psat` (Antoine) and `P` in psia and `log10(B) = -3083.87 / (459.67 + T_F) + 6.69449`. `B` is the real-gas term; without it the result is about half the right value at high pressure.
+- In the reported 5 °C lean-gas case, Bukacek was above SRK-CPA at 50 and 100 bara,
+  approximately equal at 150 bara, and 17–18 % below it at 400–600 bara. This is a
+  case-specific comparison ([Colab #964](https://github.com/EvenSol/NeqSim-Colab/issues/964)).
+  The skill's 150 bara decision guard is based on that reported comparison. Its 100 °C guard
+  follows the nominal upper limit of the bundled Antoine fit.
 - the spec ratio compares the saturated content to the supplied water spec.
 - the warning is a simple rule-based label aligned with sales-gas dehydration intent.
 

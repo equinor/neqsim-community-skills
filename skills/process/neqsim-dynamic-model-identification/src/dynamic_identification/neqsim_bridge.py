@@ -166,20 +166,27 @@ def physics_residuals(
 def two_residual_diagnosis(
     primary_flag: Sequence[bool],
     secondary_flag: Sequence[bool],
-    labels: tuple[str, str, str] = (
+    labels: tuple[str, ...] = (
         "physical change candidate",
         "measurement or model candidate (primary only)",
         "within baseline",
+        "measurement or model candidate (secondary only)",
     ),
 ) -> list[str]:
-    """Label each sample: both residuals flagged, only the primary flagged, or neither.
+    """Label each sample: both residuals flagged, only the primary flagged, neither, or only the secondary flagged.
 
     Example: compressor power (primary) and discharge temperature (secondary). Lower efficiency raises both; a
     power-meter bias moves power alone. The secondary signal must be measured independently and not fitted.
     """
+    both, primary, none = labels[:3]
+    secondary = (
+        labels[3]
+        if len(labels) > 3
+        else "measurement or model candidate (secondary only)"
+    )
     out = []
     for p, s in zip(primary_flag, secondary_flag):
-        out.append(labels[0] if (p and s) else labels[1] if p else labels[2])
+        out.append(both if (p and s) else primary if p else secondary if s else none)
     return out
 
 

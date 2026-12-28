@@ -1,9 +1,9 @@
 ---
 name: neqsim-e300-fluid-io
 calculation_basis: "neqsim-java"
-version: "1.0.0"
+version: "2.0.0"
 description: "Read, write, and add water to Eclipse E300 fluid files for NeqSim. USE WHEN: a task needs to load an E300 file into a NeqSim fluid, write a NeqSim fluid to E300, or add water to a fluid or E300 file with the public PVTsim water parameters (volume shift 0.084004, parachor 10.0, kij 0.5)."
-last_verified: "2026-11-11"
+last_verified: "2026-12-25"
 requires:
   python_packages: []
   java_packages: []
@@ -62,9 +62,9 @@ skill reads and writes are:
 
 | Keyword | Meaning | Unit |
 | --- | --- | --- |
-| `METRIC` | Unit system flag | — |
+| `METRIC` or `FIELD` | Unit system flag. FIELD decks are converted; the skill always writes METRIC | — |
 | `NCOMPS` | Number of components | — |
-| `EOS` + `PRCORR`/`PRLKCORR` | Equation of state and correction | — |
+| `EOS` + `PRCORR`/`PRLKCORR` | Equation of state and correction. Without a correction the deck is PR-1976 and stays so | — |
 | `RTEMP` | Reservoir temperature | °C |
 | `STCOND` | Standard temperature and pressure | °C, bara |
 | `CNAMES` | Component names | — |
@@ -82,6 +82,12 @@ skill reads and writes are:
 | `BIC` / `BICS` | Binary interaction parameters (lower triangular) | — |
 | `PEDERSEN` | Pedersen viscosity correlation flag | — |
 | `SSHIFTS` | Volume translation at surface conditions | — |
+
+Other keywords, such as `LBCCOEF`, are kept in `E300Fluid.extra` and written back unchanged.
+A warning names everything that cannot be carried over: values with a unit in a FIELD deck
+under a keyword the skill does not know, lines it does not understand, and per-component
+blocks that get no value for water. Eclipse repeat counts such as `2*0.5` are expanded. `LAB`
+and `PVT-M` decks are refused.
 
 The `BIC` block lists, for component `r` (1-based, `r = 1..n-1`), the `r`
 interaction values against components `0..r-1`. The skill reconstructs the full
@@ -111,16 +117,16 @@ the dry PR fluid with `addWaterToFluid`.
 
 ### Adding water
 
-Water is appended as the last component with the public PVTsim Peng-Robinson
-water calibration. These constants match a PVTsim `*_water.e300` file:
+Water is appended as the last component with the public PVTsim water calibration,
+except `OMEGAA` and `OMEGAB`, which follow the equation of state in the deck:
 
 | Parameter | Value |
 | --- | --- |
 | `TCRIT` | 647.096 K |
 | `PCRIT` | 220.6 bar |
 | `ACF` | 0.344 |
-| `OMEGAA` | 0.42748 |
-| `OMEGAB` | 0.07780 |
+| `OMEGAA` | 0.457235529 (PR), 0.42748 (SRK) |
+| `OMEGAB` | 0.0777960739 (PR), 0.08664 (SRK) |
 | `MW` | 18.0153 g/mol |
 | `TBOIL` | 373.15 K |
 | `VCRIT` | 0.056 m³/kg-mole |
@@ -130,6 +136,11 @@ water calibration. These constants match a PVTsim `*_water.e300` file:
 | `ZI` | 0.0 |
 | `BIC` vs all components | 0.5 |
 | `SSHIFTS` | 0.126143 |
+
+A PVTsim `*_water.e300` file holds `OMEGAA` 0.42748 also for Peng-Robinson. In NeqSim that
+gives a water vapour pressure 50 to 75 % too high between 50 and 150 °C (0.79 instead of
+0.47 bar at 80 °C). Use `add_water(fluid, pvtsim_omegaa=True)` only to reproduce such a file,
+and check `OMEGAA` of water in decks from PVTsim.
 
 NeqSim's `EclipseFluidReadWrite.addWaterToFluid` applies the same volume shift
 (0.084004), parachor (10.0), and binary interaction parameter (0.5) and enables

@@ -23,6 +23,12 @@ class GasTurbinePerformanceResult:
     power_warning: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    exhaust_sensible_heat_kw: float
+    other_heat_loss_kw: float
+    energy_balance_residual_kw: float
+    exhaust_cp_kj_kg_k: float
+    reference_other_heat_loss_fraction: float
+    exhaust_status: str
 
 
 class GasTurbinePerformanceModel:
@@ -42,6 +48,7 @@ class GasTurbinePerformanceModel:
         exhaust_loss_derate_per_mbar: float = 0.001,
         specific_exhaust_flow_kg_s_per_kw: float = 0.003,
         base_exhaust_temperature_k: float = 773.15,
+        exhaust_cp_kj_kg_k: float = 1.10,
     ) -> None:
         self._require_positive("ambient_derate_per_k", ambient_derate_per_k)
         self._require_positive("altitude_derate_per_m", altitude_derate_per_m)
@@ -53,6 +60,10 @@ class GasTurbinePerformanceModel:
             "specific_exhaust_flow_kg_s_per_kw", specific_exhaust_flow_kg_s_per_kw
         )
         self._require_positive("base_exhaust_temperature_k", base_exhaust_temperature_k)
+        self._require_positive("exhaust_cp_kj_kg_k", exhaust_cp_kj_kg_k)
+        if base_exhaust_temperature_k <= ISO_REFERENCE_TEMPERATURE_K:
+            raise ValueError("base_exhaust_temperature_k must exceed ISO ambient")
+        self.exhaust_cp_kj_kg_k = exhaust_cp_kj_kg_k
         self.ambient_derate_per_k = ambient_derate_per_k
         self.altitude_derate_per_m = altitude_derate_per_m
         self.inlet_loss_derate_per_mbar = inlet_loss_derate_per_mbar
@@ -84,7 +95,25 @@ class GasTurbinePerformanceModel:
         if required_shaft_power_kw is not None:
             self._require_positive("required_shaft_power_kw", required_shaft_power_kw)
 
-        # Ambient derate above the ISO reference temperature (cap any uprate).
+        # Calibrate non-exhaust heat loss from the supplied ISO reference.
+        # The specific flow refers to rated ISO shaft power, not site power.
+        iso_fuel = iso_base_power_kw * iso_heat_rate_kj_kwh / 3600.0
+        iso_exhaust_flow = iso_base_power_kw * self.specific_exhaust_flow_kg_s_per_kw
+        iso_exhaust_heat = (
+            iso_exhaust_flow
+            * self.exhaust_cp_kj_kg_k
+            * (self.base_exhaust_temperature_k - ISO_REFERENCE_TEMPERATURE_K)
+        )
+        iso_other_loss = iso_fuel - iso_base_power_kw - iso_exhaust_heat
+        if not isfinite(iso_other_loss) or iso_other_loss < 0.0:
+            raise ValueError(
+                "reference exhaust heat plus shaft power exceeds ISO fuel input; "
+                "check iso_heat_rate_kj_kwh, specific exhaust flow, temperature and cp"
+            )
+        self._require_positive("reference fuel heat input", iso_fuel)
+        other_loss_fraction = iso_other_loss / iso_fuel
+
+        # Ambient derate above ISO reference temperature (linear uprate below it).
         ambient_factor = 1.0 - self.ambient_derate_per_k * (
             ambient_temperature_k - ISO_REFERENCE_TEMPERATURE_K
         )
@@ -114,12 +143,53 @@ class GasTurbinePerformanceModel:
 
         # Heat rate degrades as power derates (efficiency loss screening).
         site_heat_rate = iso_heat_rate_kj_kwh * (1.0 + 0.5 * (1.0 - total_factor))
+        if not isfinite(site_heat_rate) or site_heat_rate <= 3600.0:
+            raise ValueError(
+                "site_heat_rate_kj_kwh must exceed 3600 for a feasible balance"
+            )
         thermal_efficiency = 3600.0 / site_heat_rate
         fuel_heat_input = site_power * site_heat_rate / 3600.0
 
-        exhaust_mass_flow = site_power * self.specific_exhaust_flow_kg_s_per_kw
-        exhaust_temperature = self.base_exhaust_temperature_k + 0.5 * (
-            ambient_temperature_k - ISO_REFERENCE_TEMPERATURE_K
+        if site_power == 0.0:
+            exhaust_mass_flow = 0.0
+            exhaust_temperature = ambient_temperature_k
+            exhaust_heat = other_loss = 0.0
+            exhaust_status = "no-operation"
+        else:
+            # Fixed inlet volume, ideal-gas density scaling. Altitude and inlet
+            # loss approximate inlet density; exhaust backpressure derates
+            # shaft power but is not an inlet-density multiplier.
+            exhaust_mass_flow = (
+                iso_exhaust_flow
+                * ISO_REFERENCE_TEMPERATURE_K
+                / ambient_temperature_k
+                * altitude_factor
+                * inlet_factor
+            )
+            other_loss = other_loss_fraction * fuel_heat_input
+            exhaust_heat = fuel_heat_input - site_power - other_loss
+            if (
+                not isfinite(exhaust_heat)
+                or exhaust_heat < 0.0
+                or not isfinite(exhaust_mass_flow)
+                or exhaust_mass_flow <= 0.0
+            ):
+                raise ValueError(
+                    "site exhaust energy balance is infeasible with the screening inputs"
+                )
+            exhaust_temperature = ambient_temperature_k + exhaust_heat / (
+                exhaust_mass_flow * self.exhaust_cp_kj_kg_k
+            )
+            if not isfinite(exhaust_temperature):
+                raise ValueError("site exhaust temperature is not finite")
+            exhaust_status = "screening"
+        residual = (
+            fuel_heat_input
+            - site_power
+            - other_loss
+            - exhaust_mass_flow
+            * self.exhaust_cp_kj_kg_k
+            * (exhaust_temperature - ambient_temperature_k)
         )
 
         power_margin_ratio: float | None = None
@@ -149,10 +219,18 @@ class GasTurbinePerformanceModel:
                 "Ambient derate is a linear ~0.7%/K above the 288.15 K ISO reference.",
                 "Altitude derate is linear in elevation from reduced barometric pressure.",
                 "Inlet/exhaust losses derate power ~0.2%/mbar and ~0.1%/mbar.",
-                "Exhaust mass flow uses a fixed specific-flow screening factor.",
-                "Exhaust temperature is a typical fixed value adjusted by ambient only.",
+                "Exhaust flow uses ISO specific flow and ideal inlet-density scaling.",
+                "Exhaust temperature closes the sensible-energy balance at constant cp.",
+                "Other heat loss fraction is calibrated from the supplied ISO rating.",
+                "No compressor map, fuel composition or detailed exhaust chemistry.",
                 "Move to a validated gas-turbine model and qualified package review.",
             ),
+            exhaust_sensible_heat_kw=round(exhaust_heat, 2),
+            other_heat_loss_kw=round(other_loss, 2),
+            energy_balance_residual_kw=round(residual, 6),
+            exhaust_cp_kj_kg_k=self.exhaust_cp_kj_kg_k,
+            reference_other_heat_loss_fraction=other_loss_fraction,
+            exhaust_status=exhaust_status,
         )
 
     @staticmethod

@@ -150,3 +150,16 @@ def test_dict_and_markdown_are_clean():
     text = report.to_markdown()
     assert "Lean MEG injection (kg/h) | 3000" in text
     assert "| 80 | 3600 | 49.0 | - |" in text
+
+
+def test_missing_water_phase_is_a_high_finding():
+    report = make(
+        {
+            "uninhibited_hydrate_c": 18.0,
+            "lean_meg_kg_h": 1000.0,
+            "rich_meg_wt_pct": math.nan,
+            "meg_loss_kg_d": math.nan,
+        }
+    )
+    assert codes(report) == {"no-water-phase-at-arrival"}
+    assert report.highest_severity == "high"

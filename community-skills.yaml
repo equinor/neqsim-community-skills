@@ -950,7 +950,7 @@ skills:
 
   - name: neqsim-energy-emissions-screening
     version: "1.0.0"
-    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, a carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
+    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, annual and field-life carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/environment/neqsim-energy-emissions-screening/SKILL.md"

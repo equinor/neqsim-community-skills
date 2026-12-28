@@ -11,8 +11,8 @@ trust: community
 
 skills:
   - name: neqsim-process-plant-3d-design
-    version: "0.1.0"
-    description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, or to add detail to one."
+    version: "0.2.0"
+    description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, to add detail to one, or to review pipe runs after moving equipment."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/process/neqsim-process-plant-3d-design/SKILL.md"

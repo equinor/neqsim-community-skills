@@ -11,7 +11,7 @@ trust: community
 
 skills:
   - name: neqsim-process-plant-3d-design
-    version: "0.2.0"
+    version: "0.2.1"
     description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, to add detail to one, or to review pipe runs after moving equipment."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -994,7 +994,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-production-network-routing
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Educational production-network routing: wells through manifolds and flowlines/risers to a host with an arrival-pressure roll-up, and multiwell flow regulated by an inlet/separator pressure. USE WHEN: a task needs screening-level per-well inflow, manifold rates, a platform arrival-pressure roll-up, or pressure-regulated multiwell flow before detailed NeqSim inflow and multiphase hydraulics."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

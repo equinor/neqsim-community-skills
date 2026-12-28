@@ -42,6 +42,8 @@ def main() -> None:
             "name": "MANIFOLD-1",
             "flowline_length_km": 8.0,
             "pressure_gradient_bar_per_km": 1.5,
+            # Illustrative per-line gradient quoted at 9.95 million Sm3/day.
+            "reference_rate_sm3_per_day": 9.95e6,
             "riser_dp_bar": 20.0,
         },
     ]
@@ -69,7 +71,10 @@ def main() -> None:
     for manifold in result.manifolds:
         print(
             f"  {manifold.name}: {manifold.total_rate_sm3_per_day:.0f} Sm3/day, "
-            f"arrival {manifold.arrival_pressure_bara} bara ({manifold.arrival_warning})"
+            f"arrival {manifold.arrival_pressure_bara} bara ({manifold.arrival_warning}), "
+            f"flowline drop {manifold.flowline_dp_bar} bar from "
+            f"{manifold.pressure_gradient_bar_per_km} bar/km at "
+            f"{manifold.reference_rate_sm3_per_day:.0f} Sm3/day"
         )
 
     print("\nNeqSim available:", result.neqsim_available)

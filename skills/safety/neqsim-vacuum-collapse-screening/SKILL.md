@@ -27,18 +27,18 @@ Use this skill for public, educational vacuum-collapse (external-pressure implos
 - `initial_temperature`: starting temperature in C.
 - `cold_end_temperature`: final cooled temperature in C (must be below the initial temperature).
 - `condensable_fraction`: fraction of the initial vapour that condenses on cooldown, 0.0 to 1.0, default 0.0.
-- `external_pressure_rating`: vessel external-pressure (vacuum) rating in bara, default 0.0 for full vacuum.
+- `external_pressure_rating`: minimum rated internal absolute pressure in bara; default `None` (unknown). Pass `0.0` explicitly for a vessel verified to be rated for full vacuum. If a data sheet gives an allowed external differential pressure, subtract it from the applicable atmospheric pressure before passing the absolute rating.
 - `atmospheric_pressure`: atmospheric pressure in bara, default 1.01325.
 
 ## Outputs
 
 - `estimated_final_pressure_bara`: ideal-gas constant-volume final pressure after cooldown and condensation.
 - `vacuum_depth_bar`: amount the final pressure sits below atmospheric, in bar (0.0 when no vacuum).
-- `margin_to_rating_bar`: final pressure minus the external-pressure rating; negative means the rating is exceeded.
+- `margin_to_rating_bar`: final pressure minus the external-pressure rating; negative means the rating is exceeded; `None` when no rating was provided.
 - `vacuum_present`: `True` when the final pressure is below atmospheric.
-- `exceeds_rating`: `True` when the final pressure falls below the external-pressure rating.
-- `verdict`: `no_vacuum`, `vacuum_within_rating`, or `vacuum_exceeds_rating`.
-- `collapse_warning`: `ok`, `watch`, or `high`.
+- `exceeds_rating`: `True` when the final pressure falls below the supplied rating, `False` when it does not, and `None` if the rating is unknown.
+- `verdict`: `no_vacuum`, `vacuum_within_rating`, `vacuum_exceeds_rating`, or `vacuum_no_rating_given`. A rating pass requires an explicit rating; `no_vacuum` describes the pressure estimate, not structural compliance.
+- `collapse_warning`: `ok`, `watch`, or `high`. Unrated vacuum is at least `watch`, rising to `high` at the watch-depth threshold (default half atmospheric pressure).
 - `assumptions`: public assumptions used by the placeholder model.
 
 ## Engineering Method
@@ -48,8 +48,8 @@ The Python class `VacuumCollapseModel` uses open placeholder calculations only:
 - the non-condensing pressure drop uses the ideal-gas constant-volume relation `P2 = P1 * (T2 / T1)` for a rigid, blocked-in vessel.
 - any `condensable_fraction` is removed from the vapour, scaling the final pressure by `(1 - condensable_fraction)` as a screening proxy for steam or vapour condensation.
 - the vacuum depth is the atmospheric pressure minus the final pressure, floored at zero.
-- the rating margin is the final pressure minus the external-pressure rating, and a negative margin sets the exceeds-rating flag.
-- warnings combine a vacuum-present indicator with the exceeds-rating flag.
+- the rating margin is the final pressure minus the external-pressure rating, and a negative margin sets the exceeds-rating flag. When the rating is omitted, neither the margin nor the exceeds-rating flag is assessed.
+- warnings combine a vacuum-present indicator with the exceeds-rating flag and rating availability.
 
 This is educational and screening-only logic. It is not an external-pressure (buckling) standard, a vessel design method, a vendor method, or a replacement for a validated NeqSim constant-volume cooldown model and a code external-pressure review (for example ASME BPVC Section VIII external pressure).
 
@@ -81,7 +81,7 @@ If the optional `neqsim` Python package is available, the result records that fa
 - [ ] Pressures and temperatures are positive and the cold-end temperature is below the initial temperature.
 - [ ] The condensable fraction is between 0.0 and 1.0.
 - [ ] Example inputs are public and synthetic.
-- [ ] Tests cover normal, vacuum, exceeds-rating, and invalid-input cases.
+- [ ] Tests cover normal, vacuum, exceeded, unknown, explicit full-vacuum rating, and invalid-input cases.
 - [ ] Results are described as educational screening indicators.
 - [ ] Real vacuum-collapse design is redirected to a validated NeqSim constant-volume cooldown model and a code external-pressure review.
 
@@ -91,7 +91,7 @@ If the optional `neqsim` Python package is available, the result records that fa
 | --- | --- | --- |
 | Treating `estimated_final_pressure_bara` as a design vacuum | Ideal-gas placeholder ignores real-fluid condensation and make-up | Use the NeqSim `VacuumCollapseAnalyzer` constant-volume cooldown model |
 | Missing deep vacuum on steam systems | `condensable_fraction` left at 0.0 for a condensing vapour | Set a realistic condensable fraction or use the rigorous model |
-| Ignoring external-pressure rating | `external_pressure_rating` not provided | Confirm the vessel external-pressure (vacuum) rating before screening |
+| Ignoring external-pressure rating | `external_pressure_rating` not provided | Read `vacuum_no_rating_given` as unassessed; confirm the minimum rated absolute pressure before comparing against the rating |
 | Assuming a vacuum breaker removes the risk | Make-up or vacuum-relief device not credited in screening | Verify vacuum relief sizing in the validated workflow |
 
 ## Limitations

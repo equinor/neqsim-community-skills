@@ -9,6 +9,7 @@ CHECKLIST = (
     "design_basis",
     "module_partition",
     "sized_equipment",
+    "layout_review",
     "equipment_internals",
     "process_piping",
     "utility_systems",
@@ -249,6 +250,9 @@ def completeness(status):
         value = str(status.get(item, "")).strip()
         head, _, reason = value.partition(":")
         if head == "done":
+            continue
+        if item == "layout_review" and head == "not_applicable":
+            unanswered.append(item)
             continue
         if head in ("not_applicable", "missing") and reason.strip():
             if head == "missing":

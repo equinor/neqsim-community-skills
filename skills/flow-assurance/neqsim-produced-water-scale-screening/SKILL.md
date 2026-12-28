@@ -1,9 +1,9 @@
 ---
 name: neqsim-produced-water-scale-screening
 calculation_basis: "screening"
-version: "2.0.0"
-description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
-last_verified: "2026-12-25"
+version: "2.1.0"
+description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), with a temperature-dependent MCP screening handoff."
+last_verified: "2026-12-28"
 requires:
   python_packages: []
   java_packages: []
@@ -50,7 +50,7 @@ Exactly one of `ions_mg_l`, `preset`, or `tds_mg_l` must be supplied to `build`.
 - `neqsim_components`: mole-fraction mapping of `water` + ions for the NeqSim builder.
 - `neqsim_available`: whether the optional NeqSim package is importable.
 - `ScaleResult.saturation_index`: `log10(IAP/Ksp)` per mineral; `>0` means supersaturation.
-- `ScaleResult.risk` / `MixIncompatibility.risk`: `low`, `moderate`, `high`, or `unknown`.
+- `ScaleResult.risk` / `MixIncompatibility.risk`: `low`, `moderate`, `high`, or `unknown`. Report with `basis_temperature_c` (25 °C) from the screening or blend result.
 - `MixIncompatibility.worst_fraction_a` / `worst_saturation_index`: worst blend point.
 - `MixIncompatibility.warnings`: the screening warnings, each with the range of `fraction_a` it covers.
 - `corrosion_flags`: human-readable CO2/H2S screening flags.
@@ -80,8 +80,12 @@ within 0.002 and calcite, barite and celestite within 0.01 for ten formation wat
 seawater mixes and evaporated seawater; with `phreeqc.dat`, calcite within 0.13 for the same mixes. Gypsum
 in evaporated seawater reaches saturation between 2.8 and 3.5 times, as published.
 
-This is not an electrolyte equation of state. Use NeqSim for other temperatures and
-pressures.
+For a temperature-dependent screening comparison, use MCP `runFlowAssurance` with
+`analysis: "scalePrediction"` at the actual temperature and pressure. Pass the
+water chemistry as top-level concentrations and follow the returned assumptions,
+warnings and quality gate. See the [synthetic hot-water example](README.md#hot-water-comparison).
+Retain the 25 °C basis with the Python risk bands. Coupled mineral equilibrium and
+precipitation qualification require a separate, applicable electrolyte model and evidence.
 
 ## Study evidence
 
@@ -168,7 +172,7 @@ above zero indicates supersaturation, not a predicted deposit.
 | --- | --- | --- |
 | Calcite always `unknown` | pH not supplied | Provide in-situ pH so `[CO3--]` can be derived |
 | BaSO4 `unknown` for a single water | No sulfate (or no barium) present | Use the mixing sweep with a sulfate-bearing water |
-| All risks `unknown` for a strong brine | Ionic strength above 6 mol/kg | Rerun with NeqSim `checkScalePotential` |
+| All risks `unknown` for a strong brine | Ionic strength above 6 mol/kg | Review model coverage and use a qualified brine activity model |
 | Mixed pH is close to the pH of the CO2-rich water | Correct: alkalinity and dissolved carbon mix, pH does not | Do not average pH by hand |
 | Calcite risk too low after a pressure drop | The mix is a closed system; CO2 that flashes off raises the pH | Rescreen with the pH after degassing |
 | Ion ignored | Unrecognized ion name | Use supported names (`Na+`, `Ca++`, `Ba++`, `SO4--`, ...) |
@@ -188,7 +192,7 @@ This educational screening corresponds to validated, rigorous functionality in
 the NeqSim Java library that a qualified engineer should use for design-grade work:
 
 - `neqsim.thermo.util.ProducedWaterFluidBuilder` — builds an electrolyte-CPA produced-water system from TDS, a type preset, or explicit ions (the `neqsim_components` mapping feeds `createFromIons`).
-- `neqsim.thermodynamicoperations.ThermodynamicOperations#checkScalePotential(int)` — rigorous scale-potential evaluation on an electrolyte-CPA fluid.
+- `neqsim.thermodynamicoperations.ThermodynamicOperations#checkScalePotential(int)` — Java scale-potential API for an electrolyte-CPA fluid. On MCP, use the screening route above.
 - `neqsim.thermodynamicoperations.ThermodynamicOperations#addIonToScaleSaturation(int, String, String)` — register a scale salt / ion pair for saturation tracking.
 - `neqsim.process.chemistry.scale.ElectrolyteScaleCalculator` — activity-corrected saturation index (CaCO3, BaSO4, CaSO4, SrSO4) from ion mg/L.
 - `neqsim.process.chemistry.scale.ScaleKinetics` — induction time and reaction-vs-transport growth regime on top of a saturation index.

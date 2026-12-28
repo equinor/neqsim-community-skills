@@ -1,9 +1,9 @@
 ---
 name: neqsim-process-plant-3d-design
 calculation_basis: "hybrid"
-version: "0.1.0"
-description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, or to add detail to one."
-last_verified: "2026-12-27"
+version: "0.2.0"
+description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, to add detail to one, or to review pipe runs after moving equipment."
+last_verified: "2026-12-28"
 requires:
   python_packages: []
   java_packages: []
@@ -27,6 +27,7 @@ fabrication or safety design, and it says so on every deliverable.
 
 - "Make a 3D model / module / plant of this NeqSim process."
 - "Add internals, piping, instruments, safety system, supports" to such a model.
+- "Which pipe runs need review after moving K-101 in the 3D plant?"
 - A plant too large for one skid that has to be split into modules.
 
 For a plot plan study alone use `neqsim-plant-layout-study`; for figures of
@@ -179,6 +180,34 @@ print(completeness(status)["complete"])  # False until every item is answered
 `model` is a solved `ProcessModel` or `ProcessSystem`; see
 `examples/two_module_plant.py`. The suggested size is a nominal diameter from the
 stated velocity, not a line design.
+
+### Reviewing a change to an existing layout
+
+Keep the baseline. Use the same normalized study, tag mapping, coordinate frame,
+routing settings and constraints for both alternatives. Confirm the displacement
+vector and deck in plant coordinates. P&ID sheet coordinates cannot supply them.
+Run `neqsim layout-study` with `--route` for both, including the revised
+placements. Check that the placements actually reflect the requested edit.
+Never reuse the baseline route estimates for the edited model.
+
+```python
+from process_plant_3d_design import compare_layout_routes
+
+impact = compare_layout_routes(study, baseline, revised)
+print(impact["changed_tags"], impact["unplaced_tags"], impact["review"])
+```
+
+Review connections at moved or rotated equipment even when their length stays
+constant. Also review changes to other paths, including equal-length reroutes.
+Missing estimates, unplaced endpoints and routes through maintenance envelopes
+remain open with a null length difference. A changed endpoint identity or
+direction requires reconciliation against the source before comparison.
+
+Record the revisions alongside the alternative IDs. Mark affected drawings,
+tables and dependent results stale pending review. The signed difference is
+revised minus baseline in metres and carries the `SCREENING_ESTIMATE` label.
+Require verified line geometry and operating inputs before recalculating
+pressure loss or compressor duty. The helper cannot verify route freshness.
 
 ## Validation Checklist
 

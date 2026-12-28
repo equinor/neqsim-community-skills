@@ -41,12 +41,19 @@ class FluidQualityChecker:
         if not composition:
             raise ValueError("composition must contain at least one component")
 
-        normalized = {
-            self._normalize_name(name): value for name, value in composition.items()
-        }
-        for name, value in normalized.items():
-            if not isfinite(value):
-                raise ValueError(f"fraction for {name} must be finite")
+        normalized: dict[str, float] = {}
+        spellings: dict[str, str] = {}
+        for name, value in composition.items():
+            if isinstance(value, bool) or not isfinite(value):
+                raise ValueError(f"fraction for {name} must be a finite number")
+            key = self._component_key(name)
+            if key in spellings:
+                raise ValueError(
+                    f"{spellings[key]!r} and {name!r} name the same component; "
+                    "supply it once with the total fraction"
+                )
+            normalized[key] = value
+            spellings[key] = name
 
         total_fraction = sum(normalized.values())
         total_within_tolerance = abs(total_fraction - 1.0) <= self.tolerance
@@ -56,7 +63,7 @@ class FluidQualityChecker:
         missing_components = tuple(
             component
             for component in self.required_components
-            if self._normalize_name(component) not in normalized
+            if self._component_key(component) not in normalized
         )
         flagged_components = self._flagged_components(normalized)
         warnings = self._warnings(
@@ -87,10 +94,18 @@ class FluidQualityChecker:
         )
 
     @classmethod
-    def _flagged_components(cls, normalized: Mapping[str, float]) -> dict[str, float]:
-        flags: dict[str, float] = {}
+    def _component_key(cls, name: str) -> str:
+        key = cls._normalize_name(name)
         for display_name, aliases in FLAG_ALIASES.items():
-            value = sum(value for name, value in normalized.items() if name in aliases)
+            if key in aliases:
+                return display_name.lower()
+        return key
+
+    @staticmethod
+    def _flagged_components(normalized: Mapping[str, float]) -> dict[str, float]:
+        flags: dict[str, float] = {}
+        for display_name in FLAG_ALIASES:
+            value = normalized.get(display_name.lower(), 0.0)
             if value > 0.0:
                 flags[display_name] = round(value, 10)
         return flags

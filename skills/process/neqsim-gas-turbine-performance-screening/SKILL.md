@@ -24,7 +24,7 @@ Use this skill for public, educational gas-turbine performance screening. It cor
 ## Inputs
 
 - `iso_base_power_kw`: ISO base-load shaft power rating in kW.
-- `iso_heat_rate_kj_kwh`: ISO base-load heat rate in kJ/kWh.
+- `iso_heat_rate_kj_kwh`: ISO base-load heat rate in kJ/kWh on the lower (net) fuel heating-value basis; the reported site heat rate, fuel heat input and thermal efficiency use that same basis. Do not substitute gross/HHV heat rate or the HHV used for superior Wobbe screening.
 - `ambient_temperature_k`: site ambient temperature in kelvin, default 288.15 (ISO reference).
 - `site_elevation_m`: site elevation above sea level in m, default 0.
 - `relative_humidity`: site relative humidity fraction, default 0.6 (small effect).

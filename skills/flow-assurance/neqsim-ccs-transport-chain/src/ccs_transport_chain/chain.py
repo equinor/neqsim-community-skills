@@ -5,8 +5,8 @@ The chain follows one CO2 stream from the pipeline inlet to the reservoir:
 1. **Pipeline profile** - NeqSim ``PipeBeggsAndBrills`` (Peng-Robinson).
 2. **Single-phase margin** - at each station, the highest pressure at which
    the stream splits into two phases at that temperature (flash scan with
-   bisection, valid above and below the mixture critical temperature); the
-   margin is station pressure minus that boundary.
+   bisection for mixtures or saturation pressure for pure CO2); the margin is
+   station pressure minus that boundary.
 3. **Water** - water solubility in the CO2 phase at each station from an
    SRK-CPA flash with excess water; margin to the stream's water content.
 4. **Impurities** - NeqSim ``DensePhaseCO2Corrosion`` at the coldest station.
@@ -300,6 +300,11 @@ def _phases(composition: dict[str, float], temperature_c: float, pressure_bara: 
     return system
 
 
+def _is_pure_co2(composition: dict[str, float]) -> bool:
+    """Ignore zero entries when classifying the dry CO2 composition."""
+    return {name for name, amount in composition.items() if amount > 0} == {"CO2"}
+
+
 def two_phase_boundary_bara(
     composition: dict[str, float],
     temperature_c: float,
@@ -309,10 +314,25 @@ def two_phase_boundary_bara(
 ) -> float:
     """Highest pressure with two phases at ``temperature_c``, bara.
 
-    Scans down from ``p_max_bara`` in ``step_bar`` steps with TP flashes and
-    bisects the first single-to-two-phase transition. NaN when the stream is
-    single-phase over the whole range (above the cricondentherm).
+    Pure CO2 uses a vapour-liquid saturation flash. Mixtures are scanned
+    down from ``p_max_bara`` with TP flashes and the first transition is
+    bisected. The result is NaN if no boundary is found within the search
+    range or the vapour-liquid curve does not apply.
     """
+    if _is_pure_co2(composition):
+        if temperature_c < CO2_TRIPLE_POINT_C or p_max_bara < ATMOSPHERIC_BAR:
+            return NAN
+        system = _pr({"CO2": 1.0}, temperature_c, p_max_bara)
+        if float(system.getTemperature()) >= float(system.getComponent("CO2").getTC()):
+            return NAN
+        # At a fixed temperature a pure fluid coexists at one pressure. A
+        # TP scan can step across that pressure without ever finding two phases.
+        system.setMultiPhaseCheck(False)
+        options = _j().thermodynamicoperations.ThermodynamicOperations(system)
+        options.bubblePointPressureFlash(False)
+        pressure = float(system.getPressure())
+        return pressure if ATMOSPHERIC_BAR <= pressure <= p_max_bara else NAN
+
     pressure = p_max_bara
     previous = None
     while pressure >= ATMOSPHERIC_BAR:
@@ -529,6 +549,8 @@ def assess_transport_chain(
     dry = stream.dry()
     water = stream.water_ppm_mol()
     p_top = max(s.pressure_bara for s in stations) + 50.0
+    pure_co2 = _is_pure_co2(dry)
+    gas_stations = []
     for s in stations:
         system = _phases(dry, s.temperature_c, s.pressure_bara)
         s.phases = int(system.getNumberOfPhases())
@@ -536,6 +558,14 @@ def assess_transport_chain(
         s.two_phase_boundary_bara = two_phase_boundary_bara(dry, s.temperature_c, p_top)
         if math.isfinite(s.two_phase_boundary_bara):
             s.single_phase_margin_bar = s.pressure_bara - s.two_phase_boundary_bara
+            if (
+                s.single_phase_margin_bar < 0.0
+                and s.phases == 1
+                and (pure_co2 or system.hasPhaseType("gas"))
+            ):
+                gas_stations.append(s)
+        else:
+            s.single_phase_margin_bar = NAN
         s.water_solubility_ppm_mol = water_solubility_ppm_mol(
             dry, s.temperature_c, s.pressure_bara
         )
@@ -547,8 +577,38 @@ def assess_transport_chain(
     if coldest is not highest:
         depressurisation.append(_depressurise(stream, coldest, "coldest point"))
     impurities = _impurities(stream, coldest)
-    well_result = _well(stream, stations[-1], pipe, well) if well is not None else None
-    report = ChainReport(stations, depressurisation, impurities, well_result)
+    report = ChainReport(stations, depressurisation, impurities, None)
+    if gas_stations:
+        first = gas_stations[0]
+        report.findings.append(
+            Finding(
+                "high",
+                "gas-phase-transport",
+                f"The stream is gas at {len(gas_stations)} of {len(stations)} stations. "
+                f"The first is at {first.distance_m / 1000:.1f} km, "
+                f"{first.pressure_bara:.2f} bara and {first.temperature_c:.2f} C.",
+            )
+        )
+    if well is not None:
+        from jpype import JException
+
+        arrival = stations[-1]
+        try:
+            report.well = _well(stream, arrival, pipe, well)
+        except JException as exc:
+            if str(exc.getClass().getName()) != (
+                "neqsim.process.equipment.pipeline.PipeBeggsAndBrills$HydraulicDomainException"
+            ):
+                raise
+            report.findings.append(
+                Finding(
+                    "high",
+                    "well-hydraulic-domain",
+                    f"Well calculation stopped at {arrival.pressure_bara:.2f} bara and "
+                    f"{arrival.temperature_c:.2f} C arrival, at "
+                    f"{pipe.mass_flow_kg_h:g} kg/h: {exc.getMessage()}",
+                )
+            )
     _findings(report, stream, limits)
     return report
 

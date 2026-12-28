@@ -2,9 +2,9 @@
 
 The saturation indices computed here use public solubility products and the Pitzer
 activity model at 25 degC, up to an ionic strength of 6 mol/kg. They are intended to rank scaling tendency and
-flag water-mixing incompatibility, not to size scale inhibitor programs. Use
-the NeqSim ``ThermodynamicOperations.checkScalePotential`` routine on an
-electrolyte-CPA fluid for design-grade results.
+flag water-mixing incompatibility. For temperature-dependent screening,
+use NeqSim MCP ``runFlowAssurance`` with ``analysis: "scalePrediction"`` at
+the actual conditions.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ from .pitzer import (
 #: Saturation-index risk band thresholds.
 _MODERATE_SI = 0.0
 _HIGH_SI = 0.5
+_BASIS_TEMPERATURE_C = 25.0
+_TEMPERATURE_HANDOFF = 'MCP runFlowAssurance with analysis: "scalePrediction"'
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,8 @@ class ScaleScreening:
 
     Attributes:
         water_name: Label of the screened water.
-        temperature_c: Temperature in degrees Celsius.
+        temperature_c: Input water temperature in degrees Celsius.
+        basis_temperature_c: Temperature basis of the index and risk bands.
         results: Per-mineral :class:`ScaleResult` entries.
         warnings: Non-fatal screening warnings.
     """
@@ -58,6 +61,7 @@ class ScaleScreening:
     temperature_c: float
     results: tuple[ScaleResult, ...]
     warnings: tuple[str, ...] = field(default_factory=tuple)
+    basis_temperature_c: float = field(default=_BASIS_TEMPERATURE_C, init=False)
 
 
 @dataclass(frozen=True)
@@ -71,6 +75,7 @@ class MixIncompatibility:
         risk: Risk band at the worst point.
         profile: Tuple of (fraction_a, saturation_index) sample points.
         warnings: Screening warnings, each with the range of ``fraction_a`` it covers.
+        basis_temperature_c: Temperature basis of the index and risk band.
     """
 
     salt: str
@@ -79,6 +84,7 @@ class MixIncompatibility:
     risk: str
     profile: tuple[tuple[float, float | None], ...]
     warnings: tuple[str, ...] = field(default_factory=tuple)
+    basis_temperature_c: float = field(default=_BASIS_TEMPERATURE_C, init=False)
 
 
 def _risk_band(si: float | None) -> str:
@@ -115,16 +121,18 @@ class ScaleScreener:
             A :class:`ScaleScreening` summary.
         """
         warnings = list(water.warnings)
-        if abs(water.temperature_c - 25.0) > 5.0:
+        if abs(water.temperature_c - _BASIS_TEMPERATURE_C) > 5.0:
             warnings.append(
-                "Screening Ksp values are referenced to 25 degC; rerun with "
-                "NeqSim checkScalePotential for temperature dependence."
+                "Saturation indices and risk bands are on the 25 degC basis; "
+                f"rerun with {_TEMPERATURE_HANDOFF} at the actual temperature "
+                "and pressure for a separate screening comparison. Read its "
+                "assumptions and quality gate."
             )
         if water.ionic_strength_mol_kg > MAX_IONIC_STRENGTH:
             reason = (
                 f"Ionic strength {water.ionic_strength_mol_kg:.1f} mol/kg is above the "
-                f"{MAX_IONIC_STRENGTH:g} mol/kg range of the activity model; use NeqSim "
-                "checkScalePotential."
+                f"{MAX_IONIC_STRENGTH:g} mol/kg range of the activity model; "
+                "use a qualified brine activity model for these conditions."
             )
             warnings.append(reason)
             results = [

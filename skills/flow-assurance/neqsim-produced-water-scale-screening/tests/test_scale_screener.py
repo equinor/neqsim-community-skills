@@ -161,6 +161,27 @@ def test_mixing_returns_the_screening_warnings_with_their_fractions() -> None:
     results = ScaleScreener().mixing_incompatibility(hot, _seawater())
 
     # The blend is more than 5 degC from 25 degC above a tenth of formation water.
-    temperature = [w for w in results[0].warnings if "25 degC; rerun" in w]
+    temperature = [w for w in results[0].warnings if "25 degC basis; rerun" in w]
     assert len(temperature) == 1
     assert temperature[0].startswith("fraction_a 0.10 to 1.00")
+    assert 'runFlowAssurance with analysis: "scalePrediction"' in temperature[0]
+    assert all(r.basis_temperature_c == 25.0 for r in results)
+
+
+def test_hot_water_keeps_fixed_basis_and_names_the_mcp_handoff() -> None:
+    builder = ProducedWaterBuilder()
+    cold = builder.build(preset="formation_water_high_ba", ph=6.5, temperature_c=25)
+    hot = builder.build(preset="formation_water_high_ba", ph=6.5, temperature_c=95)
+    screener = ScaleScreener()
+    cold_result = screener.screen(cold)
+    hot_result = screener.screen(hot)
+
+    assert hot_result.temperature_c == 95.0
+    assert hot_result.basis_temperature_c == cold_result.basis_temperature_c == 25.0
+    assert hot_result.results == cold_result.results
+    assert not any("scalePrediction" in warning for warning in cold_result.warnings)
+    assert any(
+        "risk bands are on the 25 degC basis" in warning
+        and 'runFlowAssurance with analysis: "scalePrediction"' in warning
+        for warning in hot_result.warnings
+    )

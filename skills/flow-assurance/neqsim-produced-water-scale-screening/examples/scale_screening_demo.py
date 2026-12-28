@@ -41,6 +41,7 @@ def main() -> None:
 
     print("\n=== Standalone scale screening (seawater) ===")
     screening = screener.screen(seawater)
+    print(f"  Screening basis: {screening.basis_temperature_c:g} degC")
     for result in screening.results:
         si = (
             "n/a"
@@ -59,7 +60,8 @@ def main() -> None:
         )
         print(
             f"  {item.salt:<6}  worst SI={si:<6}  "
-            f"at fraction_a={item.worst_fraction_a:.2f}  risk={item.risk}"
+            f"at fraction_a={item.worst_fraction_a:.2f}  risk={item.risk} "
+            f"(basis {item.basis_temperature_c:g} degC)"
         )
 
     print("\n=== Corrosion screening flags ===")
@@ -69,8 +71,8 @@ def main() -> None:
         print(f"  - {flag}")
 
     print(
-        "\nSCREENING ONLY. Use neqsim.thermo.util.ProducedWaterFluidBuilder and "
-        "ThermodynamicOperations.checkScalePotential for validated scale work."
+        "\nFor temperature-dependent screening, use MCP runFlowAssurance with "
+        'analysis: "scalePrediction" at the actual conditions.'
     )
 
 

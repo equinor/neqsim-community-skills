@@ -994,7 +994,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-production-network-routing
-    version: "1.0.0"
+    version: "2.0.0"
     description: "Educational production-network routing: wells through manifolds and flowlines/risers to a host with an arrival-pressure roll-up, and multiwell flow regulated by an inlet/separator pressure. USE WHEN: a task needs screening-level per-well inflow, manifold rates, a platform arrival-pressure roll-up, or pressure-regulated multiwell flow before detailed NeqSim inflow and multiphase hydraulics."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"

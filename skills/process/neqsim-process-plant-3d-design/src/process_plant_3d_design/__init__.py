@@ -12,11 +12,13 @@ from .planning import (
     completeness,
     partition,
 )
+from .routes import compare_layout_routes
 
 __all__ = [
     "CHECKLIST",
     "check_interfaces",
     "check_module_limits",
+    "compare_layout_routes",
     "completeness",
     "partition",
     "review_layout",

@@ -160,3 +160,77 @@ def test_run_concept_end_to_end(tmp_path):
             basis_overrides={"nonsense": 1},
         )
     assert math.isfinite(out["statistics"]["route_3d_length_km"])
+
+
+@pytest.mark.parametrize(
+    ("source_depth", "landing_depth", "expected_static", "expected_size"),
+    [(100.0, 100.0, 0.0, 10), (330.0, 100.0, 19.2, 12), (100.0, 330.0, -19.2, 10)],
+)
+def test_seabed_pressure_at_signed_elevation(
+    source_depth, landing_depth, expected_static, expected_size
+):
+    def fetch(url):
+        lon = float(url.split("POINT%28")[1].split("%20")[0])
+        return {
+            "avg": -(source_depth + (landing_depth - source_depth) * (lon - 2) / 0.8)
+        }
+
+    out = run_concept(
+        {"name": "A", "lat": 60.5, "lon": 2.0},
+        {"name": "B", "lat": 60.5, "lon": 2.8},
+        OilProperties(850.0, 5.0, 15.0),
+        {"turndown": 2600.0, "design": 6000.0},
+        "design",
+        "turndown",
+        fetch=fetch,
+    )
+    case = next(
+        c
+        for c in out["sizing"]["cases"]
+        if c["nps"] == 10 and c["rate_case"] == "design"
+    )
+    assert case["inlet_pressure_barg"] == pytest.approx(
+        10.0 + case["dp_friction_bar"] + expected_static, abs=0.11
+    )
+    assert case["dp_static_bar"] == pytest.approx(expected_static, abs=0.11)
+    assert out["sizing"]["pressure_reference"] == "seabed"
+    assert out["sizing"]["recommended"] == expected_size
+
+
+def test_deck_pressure_reference_uses_deck_elevation():
+    out = run_concept(
+        {"name": "A", "lat": 60.5, "lon": 2.0, "deck_elevation_m": 20.0},
+        {"name": "B", "lat": 60.5, "lon": 2.8, "deck_elevation_m": 30.0},
+        PROPS,
+        {"turndown": 2600.0, "design": 6000.0},
+        "design",
+        "turndown",
+        basis_overrides={"pressure_reference": "deck"},
+        fetch=fake_fetch,
+    )
+    assert out["basis"]["net_elevation_m"] == pytest.approx(10.0)
+    assert out["sizing"]["pressure_reference"] == "deck"
+    assert all(case["dp_static_bar"] > 0.0 for case in out["sizing"]["cases"])
+
+
+@pytest.mark.parametrize("rate", [0.0, -1.0, float("nan"), float("inf"), "6000", True])
+def test_rejects_invalid_rate(rate):
+    with pytest.raises(ValueError, match="finite positive number"):
+        size_pipeline(
+            PROPS,
+            PipelineDesignBasis(length_m=44500.0),
+            {"turndown": 2600.0, "design": rate},
+            "design",
+            "turndown",
+        )
+
+
+def test_rejects_turndown_above_design():
+    with pytest.raises(ValueError, match="above design rate"):
+        size_pipeline(
+            PROPS,
+            PipelineDesignBasis(length_m=44500.0),
+            {"turndown": 2600.0, "design": 1000.0},
+            "design",
+            "turndown",
+        )

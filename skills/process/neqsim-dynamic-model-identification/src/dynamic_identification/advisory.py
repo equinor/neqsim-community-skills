@@ -8,7 +8,8 @@ Lessons built in (from a full-plant replay where the plan matched full-model ver
 * ``physics_gate`` - reject a model response with the wrong sign or more output than was fed in (solver branch jumps).
 * ``sensitivity_matrix`` / ``plan_moves`` - linear plan from per-lever flowsheet cases; constraints already exceeded may
   not get worse; returns the binding constraints.
-* ``schedule_moves`` - one step at a time, best first, spaced by the identified settling time.
+* ``schedule_moves`` - one step at a time, best first among the steps that keep every limit, spaced by the identified
+  settling time.
 * ``linear_soft_sensor`` - model sensitivities applied to measured inputs where the output itself is not measured.
 
 Only numpy and pandas are needed; ``plan_moves`` uses SciPy (``pip install scipy``) when called.
@@ -16,6 +17,7 @@ Only numpy and pandas are needed; ``plan_moves`` uses SciPy (``pip install scipy
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterable, Mapping
 
 import numpy as np
@@ -186,23 +188,95 @@ def plan_moves(
     }
 
 
-def schedule_moves(
-    moves: Mapping[str, float],
-    value_per_unit: Mapping[str, float],
-    max_step: float,
-    settle_s: float,
-    start_s: float = 0.0,
-) -> list[dict[str, float]]:
-    """Split planned moves into steps of at most ``max_step``, largest value first, one every ``settle_s`` seconds."""
-    steps = []
+def _split_steps(
+    moves: Mapping[str, float], value_per_unit: Mapping[str, float], max_step: float
+) -> list[dict[str, object]]:
+    """Steps of at most ``max_step`` in order of value, without a look at the limits."""
+    steps: list[dict[str, object]] = []
     for lv in sorted(moves, key=lambda q: -abs(value_per_unit.get(q, 0.0))):
         rem = float(moves[lv])
         while abs(rem) > 1e-9:
             st = float(np.sign(rem) * min(max_step, abs(rem)))
             steps.append({"lever": lv, "step": st})
             rem -= st
-    for i, s in enumerate(steps):
-        s["time_s"] = start_s + i * settle_s
+    return steps
+
+
+def schedule_moves(
+    moves: Mapping[str, float],
+    value_per_unit: Mapping[str, float],
+    max_step: float,
+    settle_s: float,
+    start_s: float = 0.0,
+    gains: Mapping[str, Mapping[str, float]] | None = None,
+    state: Mapping[str, float] | None = None,
+    limits: Mapping[str, float] | None = None,
+) -> list[dict[str, object]]:
+    """Split planned moves into steps of at most ``max_step``, one every ``settle_s`` seconds, inside the limits.
+
+    Give the same ``gains``, ``state`` and ``limits`` as to ``plan_moves``. Each step is then the most valuable one
+    that keeps every upper limit, so a move that makes room comes before the move that needs it. A limit that is
+    exceeded at the start may not get worse. When no full step fits, a half, a quarter or an eighth is tried. Each step
+    has the predicted ``state`` after it and ``within_limits``. That is False for the steps that are left when no
+    single move keeps the limits; do not carry those out one by one.
+
+    Without ``gains``, ``state`` and ``limits`` the order is by value only, and a warning says that the limits were not
+    checked.
+    """
+    if max_step <= 0:
+        raise ValueError("max_step must be positive")
+    if gains is None or state is None or limits is None:
+        warnings.warn(
+            "schedule_moves did not check the limits between the steps: give gains, state and limits",
+            stacklevel=2,
+        )
+        steps = _split_steps(moves, value_per_unit, max_step)
+        for i, step in enumerate(steps):
+            step["time_s"] = start_s + i * settle_s
+        return steps
+
+    missing = [k for k in limits if k not in state]
+    missing += [
+        lv for lv, move in moves.items() if abs(move) > 1e-9 and lv not in gains
+    ]
+    if missing:
+        raise ValueError(f"no state or gains for {missing}")
+    present = {k: float(v) for k, v in state.items()}
+    left = {lv: float(move) for lv, move in moves.items() if abs(move) > 1e-9}
+
+    def after(lever: str, step: float) -> dict[str, float]:
+        return {k: v + gains[lever].get(k, 0.0) * step for k, v in present.items()}
+
+    def allowed(new: Mapping[str, float]) -> bool:
+        return all(new[k] <= max(lim, present[k]) + 1e-9 for k, lim in limits.items())
+
+    steps = []
+    while left:
+        choice = None
+        for part in (1.0, 0.5, 0.25, 0.125):
+            fits = []
+            for lever, rem in left.items():
+                step = float(np.sign(rem) * min(part * max_step, abs(rem)))
+                if allowed(after(lever, step)):
+                    fits.append((value_per_unit.get(lever, 0.0) * step, lever, step))
+            if fits:
+                choice = max(fits, key=lambda fit: fit[0])
+                break
+        if choice is None:
+            rest = _split_steps(left, value_per_unit, max_step)
+            left = {}
+        else:
+            _, lever, step = choice
+            rest = [{"lever": lever, "step": step}]
+            left[lever] -= step
+            if abs(left[lever]) <= 1e-9:
+                del left[lever]
+        for item in rest:
+            present = after(str(item["lever"]), float(item["step"]))
+            item["time_s"] = start_s + len(steps) * settle_s
+            item["state"] = dict(present)
+            item["within_limits"] = choice is not None
+            steps.append(item)
     return steps
 
 

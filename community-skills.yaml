@@ -10,6 +10,15 @@ last_updated: "2026-12-20"
 trust: community
 
 skills:
+  - name: neqsim-process-plant-3d-design
+    version: "0.1.0"
+    description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, or to add detail to one."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-process-plant-3d-design/SKILL.md"
+    tags: [process, 3d, layout, modules, piping, instrumentation, safety, pid, vibration, equipment-list]
+    min_neqsim_version: "3.32.0"
+
   - name: neqsim-onshore-pipeline-design
     version: "0.1.0"
     description: "Organize source-labelled onshore route inputs, design scenarios, native NeqSim calculation evidence and specialist handoffs. USE WHEN: an onshore gas or liquid pipeline study needs location classes, B31.4/B31.8 design, hydrotest sections, buried restraint, fracture screening or crossing, buoyancy and upheaval checks."
@@ -225,7 +234,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-depressurization-screening
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Educational blowdown and depressurization screening with time-to-target and low-temperature flags. USE WHEN: a task needs a public, screening-level blowdown time indicator and auto-refrigeration low-temperature triage without proprietary blowdown design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -306,7 +315,7 @@ skills:
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-dynamic-model-identification
-    version: "1.0.0"
+    version: "1.1.0"
     description: "Dynamic model identification from plant data with equinor/TimeSeriesAnalysis, joined to NeqSim physics: gain, time constant and delay; PID tuning; closed-loop model and disturbance; NeqSim gains to check identified ones; physics residuals that separate equipment change from sensor fault; replay of identified models; move forecasts with backtest; advisory loop: plan, pace and verify production moves; usability gate. USE WHEN: root cause, control-loop or monitoring studies use historian data."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -465,7 +474,7 @@ skills:
     min_neqsim_version: "3.29.0"
 
   - name: neqsim-ccs-transport-chain
-    version: "0.1.0"
+    version: "0.2.0"
     description: "CO2 transport chain screening for CCS with NeqSim: pipeline profile, single-phase margin to the two-phase boundary at every station, water solubility margin, impurity specification (DensePhaseCO2Corrosion), depressurisation temperature and dry ice, and the injection well (CO2InjectionWellAnalyzer) against reservoir and fracture pressure. USE WHEN: screening a CO2 pipeline-to-injector chain, its CO2 specification, operating pressure or blowdown."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
@@ -941,7 +950,7 @@ skills:
 
   - name: neqsim-energy-emissions-screening
     version: "1.0.0"
-    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, a carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
+    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, annual and field-life carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/environment/neqsim-energy-emissions-screening/SKILL.md"
@@ -1184,7 +1193,7 @@ skills:
 
   - name: neqsim-utility-balance-screening
     version: "1.0.0"
-    description: "Educational utility-balance screening for instrument air demand, fuel gas Wobbe index, and cooling water duty/flow with a simple capacity margin roll-up (NORSOK U-001 / ISA-7.0.01 style). USE WHEN: a task needs a public, screening-level estimate of instrument air demand, cooling water flow, fuel gas Wobbe index compliance, and utility capacity utilisation before detailed utility-system design."
+    description: "Educational utility-balance screening for instrument air demand, fuel gas Wobbe index, and cooling water duty/flow with a simple capacity margin roll-up (NORSOK U-001 / ISA-7.0.01 style). USE WHEN: a task needs a public, screening-level estimate of instrument air demand, cooling water flow, fuel gas Wobbe index band screening, and utility capacity utilisation before detailed utility-system design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/process/neqsim-utility-balance-screening/SKILL.md"

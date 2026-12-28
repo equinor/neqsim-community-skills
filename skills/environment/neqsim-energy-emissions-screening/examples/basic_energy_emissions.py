@@ -20,6 +20,7 @@ def main() -> None:
     result = model.evaluate(
         annual_energy_use_mwh=[120000.0, 180000.0, 175000.0, 150000.0, 120000.0],
         emission_factor_kg_co2e_per_mwh=450.0,
+        emission_factor_basis="delivered_work",
         annual_production_boe=[3.0e6, 7.0e6, 6.5e6, 5.0e6, 3.5e6],
         co2_tax_usd_per_tonne=85.0,
     )
@@ -28,6 +29,9 @@ def main() -> None:
     print(f"Carbon intensity (kg/boe):  {result.carbon_intensity_kg_per_boe}")
     print(f"Total emission cost (MUSD): {result.total_emission_cost_musd}")
     print(f"Intensity warning:          {result.intensity_warning}")
+    print(f"Yearly intensity (kg/boe):  {result.annual_carbon_intensity_kg_per_boe}")
+    print(f"Peak year:                  {result.peak_intensity_year}")
+    print(f"Energy basis:               {result.emission_factor_basis}")
     print("Assumptions:")
     for line in result.assumptions:
         print(f"  - {line}")

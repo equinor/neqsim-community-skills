@@ -1,9 +1,9 @@
 ---
 name: neqsim-ccs-transport-chain
 calculation_basis: "hybrid"
-version: "0.1.0"
+version: "0.2.0"
 description: "CO2 transport chain screening for CCS with NeqSim: pipeline profile, single-phase margin to the two-phase boundary at every station, water solubility margin, impurity specification (DensePhaseCO2Corrosion), depressurisation temperature and dry ice, and the injection well (CO2InjectionWellAnalyzer) against reservoir and fracture pressure. USE WHEN: screening a CO2 pipeline-to-injector chain, its CO2 specification, operating pressure or blowdown."
-last_verified: "2026-11-22"
+last_verified: "2026-12-26"
 requires:
   python_packages: [neqsim]
   java_packages: [neqsim]
@@ -54,7 +54,9 @@ reports the binding one.
   atmospheric pressure from the highest-pressure and coldest stations.
 - `impurities`: NeqSim `DensePhaseCO2Corrosion` result at the coldest
   station (phase state, water limit, impurity issues, risk level).
-- `well`: bottom-hole pressure and temperature, injectivity and fracture
+- `well`: bottom-hole pressure and temperature, the highest bottom-hole pressure
+  (a well without heat from the formation, used for the fracture margin when the
+  NeqSim version reports it), heat transfer coefficient, injectivity and fracture
   margins, and the full `CO2InjectionWellAnalyzer` result.
 - `summary`, `findings` (`two-phase-flow`, `single-phase-margin`,
   `free-water`, `water-margin`, `impurity-specification`, `dry-ice`,

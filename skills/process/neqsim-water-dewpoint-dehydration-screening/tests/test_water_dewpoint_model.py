@@ -53,7 +53,8 @@ def test_water_content_is_bukacek_and_on_the_safe_side_of_cpa(
     content = result.saturated_water_content_lb_mmscf
     assert content == pytest.approx(bukacek, rel=0.01)
     assert cpa < content < 1.15 * cpa
-    assert result.dehydration_warning == "dehydration-required"
+    expected_warning = "dehydration-required" if bara <= 150.0 else "requires-cpa"
+    assert result.dehydration_warning == expected_warning
 
 
 def test_saturation_test_in_ppm() -> None:
@@ -74,7 +75,12 @@ def test_celsius_temperature_is_refused() -> None:
 
 
 @pytest.mark.parametrize(
-    "change", [{"temperature": 263.15}, {"pressure": 800.0}, {"acid_gas_fraction": 0.2}]
+    "change",
+    [
+        {"temperature": 263.15},
+        {"pressure": 0.9, "water_spec": 10000.0},
+        {"acid_gas_fraction": 0.2},
+    ],
 )
 def test_outside_the_range_is_never_ok(change: dict) -> None:
     case = {"pressure": 120.0, "temperature": 275.15, "water_spec": 100.0}
@@ -84,3 +90,47 @@ def test_outside_the_range_is_never_ok(change: dict) -> None:
     outside = model.evaluate(**{**case, **change})
     assert outside.dehydration_warning == "watch"
     assert outside.warnings
+
+
+@pytest.mark.parametrize(
+    ("pressure", "expected_bukacek"),
+    [(200.0, 5.4844), (400.0, 4.4560), (600.0, 4.1133)],
+)
+def test_dense_gas_requires_cpa_even_when_the_estimate_is_above_spec(
+    pressure: float, expected_bukacek: float
+) -> None:
+    result = WaterDewpointModel().evaluate(
+        pressure=pressure, temperature=278.15, water_spec=5.0
+    )
+
+    assert result.saturated_water_content_lb_mmscf == pytest.approx(expected_bukacek)
+    assert result.dehydration_required is (expected_bukacek > 5.0)
+    assert result.dehydration_warning == "requires-cpa"
+    assert len(result.warnings) == 1
+    assert "150 bara" in result.warnings[0]
+    assert "underestimate" in result.warnings[0]
+    assert "NeqSim CPA" in result.warnings[0]
+
+
+def test_pressure_and_temperature_screening_limits() -> None:
+    model = WaterDewpointModel()
+    assert not model.evaluate(pressure=150.0, temperature=373.15).warnings
+
+    pressure = model.evaluate(pressure=800.0, temperature=278.15)
+    assert pressure.dehydration_warning == "requires-cpa"
+    assert any("1-690 bara" in warning for warning in pressure.warnings)
+
+    hot = model.evaluate(pressure=100.0, temperature=423.15)
+    assert hot.dehydration_warning == "requires-cpa"
+    assert len(hot.warnings) == 1
+    assert "vapour-pressure fit is extrapolated" in hot.warnings[0]
+
+
+def test_ordinary_pressure_reproduces_reported_bukacek_screen() -> None:
+    result = WaterDewpointModel().evaluate(
+        pressure=100.0, temperature=278.15, water_spec=7.0
+    )
+
+    assert result.saturated_water_content_lb_mmscf == pytest.approx(7.541, abs=0.001)
+    assert result.dehydration_warning == "dehydration-required"
+    assert not result.warnings

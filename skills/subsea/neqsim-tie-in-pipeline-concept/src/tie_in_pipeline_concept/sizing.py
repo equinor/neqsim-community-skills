@@ -78,6 +78,7 @@ class PipelineDesignBasis:
     design_pressure_barg: float = 50.0
     corrosion_allowance_mm: float = 3.0
     roughness_mm: float = 0.045
+    # Landing elevation minus source elevation in the selected pressure reference.
     net_elevation_m: float = 0.0
     max_water_depth_m: float = 120.0
     riser_height_m: float = 140.0
@@ -103,6 +104,7 @@ class PipelineDesignBasis:
     standard_wt_mm: Sequence[float] = field(
         default_factory=lambda: tuple(STANDARD_WT_MM)
     )
+    pressure_reference: str = "seabed"
 
 
 def overall_u(d_i: float, t_wall: float, basis: PipelineDesignBasis) -> float:
@@ -197,7 +199,7 @@ def solve_hydraulics(
         if v_in is None:
             v_in = v
         v_out, re_out, rho_out = v, re, rho
-    dp_static = -rho_out * G * basis.net_elevation_m / 1e5
+    dp_static = rho_out * G * basis.net_elevation_m / 1e5
     p_in = basis.arrival_pressure_barg + dp_fric / 1e5 + dp_static
     return {
         "inlet_pressure_barg": p_in,
@@ -297,7 +299,9 @@ def size_pipeline(
 
     Criteria: operating inlet pressure at the design rate below ``operating_fraction_of_design`` x design
     pressure, velocity at the design rate below ``v_max_ms`` and velocity at the turndown rate above
-    ``v_min_ms``. The inlet pressure is what a new export pump must deliver at the source platform.
+    ``v_min_ms``. Inlet and arrival pressures share the basis pressure reference. The seabed option excludes
+    deck lift. The deck option uses the deck elevation difference for static head. Neither option includes riser
+    friction in the seabed corridor calculation.
 
     Args:
         props: oil properties.
@@ -310,6 +314,23 @@ def size_pipeline(
     Returns:
         Dictionary with ``wall``, ``cases`` and ``recommended`` (nominal size, or ``None`` with reasons).
     """
+    if basis.pressure_reference not in {"seabed", "deck"}:
+        raise ValueError("pressure_reference must be seabed or deck")
+    if not math.isfinite(basis.net_elevation_m):
+        raise ValueError("net_elevation_m must be finite")
+    if design_case not in rates_sm3d or turndown_case not in rates_sm3d:
+        raise ValueError("design and turndown cases must both have a rate")
+    for name, rate in rates_sm3d.items():
+        if (
+            isinstance(rate, bool)
+            or not isinstance(rate, (int, float))
+            or not math.isfinite(rate)
+            or rate <= 0.0
+        ):
+            raise ValueError(f"rate for {name!r} must be a finite positive number")
+    if rates_sm3d[turndown_case] > rates_sm3d[design_case]:
+        raise ValueError("turndown rate cannot be above design rate")
+
     sizes = list(nps_list or (8, 10, 12, 14, 16, 18, 20))
     wall: dict[int, dict[str, float]] = {}
     cases: list[dict[str, object]] = []
@@ -329,6 +350,7 @@ def size_pipeline(
                     "u_w_m2k": u,
                     "inlet_pressure_barg": h["inlet_pressure_barg"],
                     "dp_friction_bar": h["dp_friction_bar"],
+                    "dp_static_bar": h["dp_static_bar"],
                     "t_out_c": h["t_out_c"],
                     "velocity_ms": h["velocity_in_ms"],
                     "reynolds_out": h["reynolds_out"],
@@ -366,4 +388,5 @@ def size_pipeline(
         "recommended": recommended,
         "rejection_reasons": reasons,
         "operating_pressure_limit_barg": limit,
+        "pressure_reference": basis.pressure_reference,
     }

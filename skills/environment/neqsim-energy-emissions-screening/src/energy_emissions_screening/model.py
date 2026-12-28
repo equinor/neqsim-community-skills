@@ -21,6 +21,13 @@ class EnergyEmissionsResult:
     intensity_warning: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    emission_factor_basis: str
+    annual_carbon_intensity_kg_per_boe: tuple[float | None, ...]
+    field_life_intensity_warning: str
+    peak_intensity_kg_per_boe: float | None
+    peak_intensity_year: int | None
+    peak_intensity_warning: str
+    zero_production_emission_years: tuple[int, ...]
 
 
 class EnergyEmissionsModel:
@@ -35,17 +42,17 @@ class EnergyEmissionsModel:
     """
 
     def __init__(self, *, watch_intensity_kg_per_boe: float = 17.0) -> None:
-        if watch_intensity_kg_per_boe <= 0.0:
-            raise ValueError("watch_intensity_kg_per_boe must be positive")
+        self._require_positive("watch_intensity_kg_per_boe", watch_intensity_kg_per_boe)
         self.watch_intensity_kg_per_boe = watch_intensity_kg_per_boe
 
     def evaluate(
         self,
         *,
         annual_energy_use_mwh: Sequence[float],
-        emission_factor_kg_co2e_per_mwh: float = 450.0,
+        emission_factor_kg_co2e_per_mwh: float | None = None,
         annual_production_boe: Sequence[float] | float = 0.0,
         co2_tax_usd_per_tonne: float = 0.0,
+        emission_factor_basis: str = "delivered_work",
     ) -> EnergyEmissionsResult:
         energy = self._normalize_series("annual_energy_use_mwh", annual_energy_use_mwh)
         years = len(energy)
@@ -54,6 +61,14 @@ class EnergyEmissionsModel:
         for v in energy:
             if v < 0.0:
                 raise ValueError("annual_energy_use_mwh values must be non-negative")
+        if emission_factor_basis not in ("delivered_work", "fuel_lhv"):
+            raise ValueError(
+                "emission_factor_basis must be 'delivered_work' or 'fuel_lhv'"
+            )
+        if emission_factor_kg_co2e_per_mwh is None:
+            if emission_factor_basis == "fuel_lhv":
+                raise ValueError("fuel_lhv requires an explicit emission factor")
+            emission_factor_kg_co2e_per_mwh = 450.0
         self._require_positive(
             "emission_factor_kg_co2e_per_mwh", emission_factor_kg_co2e_per_mwh
         )
@@ -80,7 +95,35 @@ class EnergyEmissionsModel:
         annual_cost = [(t * co2_tax_usd_per_tonne) / 1.0e6 for t in annual_co2e_tonnes]
         total_cost = sum(annual_cost)
 
-        warning = self._intensity_warning(carbon_intensity)
+        # Evaluate the annual ratios on unrounded quantities. A year with
+        # emissions and no production is undefined, not a zero-intensity year.
+        annual_intensity = [
+            tonnes * 1000.0 / boe if boe > 0.0 else None
+            for tonnes, boe in zip(annual_co2e_tonnes, production)
+        ]
+        producing_years = [
+            (index + 1, intensity)
+            for index, intensity in enumerate(annual_intensity)
+            if intensity is not None
+        ]
+        peak_year, peak_intensity = (
+            max(producing_years, key=lambda item: item[1])
+            if producing_years
+            else (None, None)
+        )
+        zero_production_emission_years = tuple(
+            index + 1
+            for index, (tonnes, boe) in enumerate(zip(annual_co2e_tonnes, production))
+            if boe == 0.0 and tonnes > 0.0
+        )
+        field_life_warning = self._intensity_warning(carbon_intensity)
+        peak_warning = self._intensity_warning(peak_intensity)
+        if total_production == 0.0:
+            warning = "no-production"
+        elif zero_production_emission_years:
+            warning = "high"
+        else:
+            warning = self._intensity_warning(max(carbon_intensity, peak_intensity))
 
         return EnergyEmissionsResult(
             years=years,
@@ -100,12 +143,30 @@ class EnergyEmissionsModel:
             assumptions=(
                 "Educational field-life energy and CO2e roll-up placeholder only.",
                 "Annual CO2e = annual energy use (MWh) * emission factor (kg CO2e/MWh) / 1000.",
-                "The emission factor is a single public average, not a certified or fuel-specific factor.",
-                "Carbon intensity = total CO2e (kg) / total production (boe); undefined when production is zero.",
+                (
+                    f"The emission factor and input energy share the '{emission_factor_basis}' basis; "
+                    "450 kg CO2e/MWh is a delivered-work screening placeholder, not a certified factor."
+                ),
+                (
+                    "Carbon intensity = CO2e (kg) / production (boe), per year and field life; "
+                    "undefined when production is zero. Overall warning includes the highest producing year "
+                    "and flags emissions during zero-production years."
+                ),
                 "CO2 tax cost = annual CO2e (tonnes) * tax (USD/tonne); no allowances or quota trading.",
                 "No combustion efficiency, methane slip, flaring, venting, or capture credit is modelled.",
                 "Use NeqSim Standard_ISO6976, GasTurbine, and certified factors for real emission accounting.",
             ),
+            emission_factor_basis=emission_factor_basis,
+            annual_carbon_intensity_kg_per_boe=tuple(
+                None if value is None else round(value, 4) for value in annual_intensity
+            ),
+            field_life_intensity_warning=field_life_warning,
+            peak_intensity_kg_per_boe=(
+                None if peak_intensity is None else round(peak_intensity, 4)
+            ),
+            peak_intensity_year=peak_year,
+            peak_intensity_warning=peak_warning,
+            zero_production_emission_years=zero_production_emission_years,
         )
 
     def _intensity_warning(self, carbon_intensity: float | None) -> str:

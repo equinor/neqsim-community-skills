@@ -2,7 +2,7 @@
 name: neqsim-utility-balance-screening
 calculation_basis: "screening"
 version: "1.0.0"
-description: "Educational utility-balance screening for instrument air demand, fuel gas Wobbe index, and cooling water duty/flow with a simple capacity margin roll-up (NORSOK U-001 / ISA-7.0.01 style). USE WHEN: a task needs a public, screening-level estimate of instrument air demand, cooling water flow, fuel gas Wobbe index compliance, and utility capacity utilisation before detailed utility-system design."
+description: "Educational utility-balance screening for instrument air demand, fuel gas Wobbe index, and cooling water duty/flow with a simple capacity margin roll-up (NORSOK U-001 / ISA-7.0.01 style). USE WHEN: a task needs a public, screening-level estimate of instrument air demand, cooling water flow, fuel gas Wobbe index band screening, and utility capacity utilisation before detailed utility-system design."
 last_verified: "2026-06-25"
 requires:
   python_packages: []
@@ -28,10 +28,10 @@ Use this skill for public, educational utility-system screening. It estimates in
 - `air_per_consumer_nm3_h`: average free-air demand per consumer in Nm3/h, default 0.3.
 - `cooling_duty_kw`: total cooling duty to reject in kW, default 0.
 - `cooling_water_delta_t_c`: permitted cooling-water temperature rise in degrees C, default 10.
-- `fuel_gas_lhv_mj_sm3`: optional fuel gas lower heating value in MJ/Sm3.
+- `fuel_gas_hhv_mj_sm3`: optional higher (gross/superior) heating value in MJ/Sm3; use this with the default band.
+- `fuel_gas_lhv_mj_sm3`: alternative lower (net/inferior) heating value in MJ/Sm3; requires both explicit inferior Wobbe limits. Do not supply both heating values.
 - `fuel_gas_relative_density`: optional fuel gas relative density (air = 1).
-- `wobbe_min`: lower Wobbe index band in MJ/Sm3, default 47.2.
-- `wobbe_max`: upper Wobbe index band in MJ/Sm3, default 51.41.
+- `wobbe_min`, `wobbe_max`: band limits in MJ/Sm3, on the same basis and reference conditions as the heating value and relative density. For HHV only, omitted limits default to 47.2 and 51.41 respectively (legacy superior Wobbe screening band, not a certified gas specification). For LHV, supply both limits; there is no automatic conversion.
 - `instrument_air_capacity_nm3_h`: optional installed instrument air capacity in Nm3/h.
 - `cooling_water_capacity_m3_h`: optional installed cooling water capacity in m3/h.
 
@@ -41,6 +41,9 @@ Use this skill for public, educational utility-system screening. It estimates in
 - `cooling_water_flow_m3_h`: cooling water flow from the duty and the temperature rise.
 - `wobbe_index_mj_sm3`: fuel gas Wobbe index, or `null` if no fuel gas data is supplied.
 - `wobbe_in_band`: `True`/`False` if a Wobbe index is computed, otherwise `null`.
+- `wobbe_basis`: `higher`, `lower`, or `null` without fuel data.
+- `wobbe_band_source`: `default-screening`, `caller-supplied` (one or more explicit HHV limits, or both LHV limits), or `null`.
+- `wobbe_min_mj_sm3`, `wobbe_max_mj_sm3`: effective limits, or `null` without fuel data.
 - `air_utilisation`: demand divided by installed air capacity, or `null`.
 - `cooling_utilisation`: flow divided by installed cooling capacity, or `null`.
 - `utility_warning`: `ok`, `watch`, `air-undersized`, or `cooling-undersized`.
@@ -53,10 +56,10 @@ The Python class `UtilityBalanceModel` uses open utility relations only:
 
 - instrument air demand uses `Q_air = N * q_consumer * margin` with a 1.3 design margin.
 - cooling water flow uses `Q_cw = duty * 3600 / (rho * cp * dT)` with `rho = 1000 kg/m3` and `cp = 4.18 kJ/kg.K`, giving m3/h.
-- the Wobbe index uses `W = LHV / sqrt(relative_density)` and is flagged inside or outside `[wobbe_min, wobbe_max]`.
+- the Wobbe index uses `W = heating_value / sqrt(relative_density)` on either the superior or inferior basis, and is compared only to a band on that basis. Use matching volume and combustion reference temperatures/pressure; do not use a fixed HHV/LHV ratio.
 - capacity utilisation uses `demand / capacity` for air and cooling when a capacity is supplied.
 
-This is educational and screening-only logic. It assumes incompressible cooling water with constant properties, a fixed air design margin, and a single fuel gas Wobbe band. It is not a replacement for validated utility-system balances or qualified utility design.
+This is educational and screening-only logic. It assumes incompressible cooling water with constant properties, a fixed air design margin, and a caller-qualified gas band or the legacy superior screening band. It is not a replacement for validated utility-system balances or qualified utility design.
 
 ## Python Usage Pattern
 
@@ -68,7 +71,7 @@ result = model.evaluate(
     instrument_air_consumers=120,
     cooling_duty_kw=2500.0,
     cooling_water_delta_t_c=10.0,
-    fuel_gas_lhv_mj_sm3=39.0,
+    fuel_gas_hhv_mj_sm3=39.0,
     fuel_gas_relative_density=0.62,
     instrument_air_capacity_nm3_h=60.0,
     cooling_water_capacity_m3_h=250.0,
@@ -76,7 +79,7 @@ result = model.evaluate(
 
 print(result.instrument_air_demand_nm3_h)
 print(result.cooling_water_flow_m3_h)
-print(result.wobbe_index_mj_sm3)
+print(result.wobbe_index_mj_sm3, result.wobbe_basis)
 print(result.utility_warning)
 ```
 
@@ -94,7 +97,7 @@ This skill is a public triage layer that decides when to invoke a validated util
 
 - [ ] Consumer count is a non-negative integer and per-consumer demand is positive.
 - [ ] Cooling duty is non-negative and the cooling-water temperature rise is positive.
-- [ ] Fuel gas LHV and relative density are supplied together or not at all.
+- [ ] Exactly one heating value and relative density are supplied together or not at all. For LHV, both inferior limits are explicit. All inputs and limits have matching reference conditions.
 - [ ] Tests cover air demand, cooling flow, a Wobbe band check, capacity utilisation, and invalid input.
 - [ ] Real utility design is redirected to validated NeqSim resources and qualified review.
 
@@ -102,7 +105,8 @@ This skill is a public triage layer that decides when to invoke a validated util
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Wobbe index missing | Only one of LHV / relative density supplied | Provide both fuel gas values |
+| Wobbe calculation rejected | Missing heating value, relative density or inferior band | Supply a consistent HHV/density pair, or LHV/density plus both inferior limits |
+| Fuel gas incorrectly accepted/rejected | Inferior index compared to a superior band | Use gross calorific value for the default band; do not relabel LHV as HHV |
 | Cooling flow far too high | Temperature rise set very low | Use a realistic cooling-water `dT` |
 | Utilisation is null | No installed capacity supplied | Provide air/cooling capacity to get a ratio |
 
@@ -110,7 +114,7 @@ This skill is a public triage layer that decides when to invoke a validated util
 
 - No proprietary utility loads, vendor data, or company specifications are included.
 - Cooling water uses constant incompressible-water properties; no fouling or approach is modelled.
-- A single Wobbe band is used; no full ISO 6976 composition calculation is performed.
+- No full ISO 6976 composition calculation or jurisdiction/site-specific gas compliance verification is performed. The default band is retained from the original screening model; confirm appropriate limits and reference conditions for the project.
 
 ## References
 

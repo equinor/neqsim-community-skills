@@ -1,9 +1,9 @@
 ---
 name: neqsim-process-plant-3d-design
 calculation_basis: "hybrid"
-version: "0.1.0"
+version: "0.1.1"
 description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, or to add detail to one."
-last_verified: "2026-12-27"
+last_verified: "2026-12-28"
 requires:
   python_packages: []
   java_packages: []
@@ -26,6 +26,7 @@ fabrication or safety design, and it says so on every deliverable.
 ## When to Use
 
 - "Make a 3D model / module / plant of this NeqSim process."
+- "Create a process plant from the solved model" / "Lag prosessanlegg fra modellen".
 - "Add internals, piping, instruments, safety system, supports" to such a model.
 - A plant too large for one skid that has to be split into modules.
 
@@ -39,7 +40,10 @@ Ask only for what changes the design, then record the rest as assumptions.
 - A NeqSim `ProcessSystem` or `ProcessModel`, or enough to build one: fluid
   (mole fractions), rate (kg/h or MSm³/d), pressures (bara), temperatures (°C).
 - Operating range: turndown, maximum rate, hot and cold, settle-out, start-up.
-- Site: onshore or offshore, ambient temperature (°C), utilities available.
+- Site: onshore or offshore, jurisdiction, wind rose, occupied buildings,
+  ambient temperature (°C), utilities available. Record missing inputs and
+  explicitly labelled project assumptions; do not infer legal applicability or
+  claim a missing condition has been checked.
 - Lift and transport limits (t, m) when modules are needed. None are assumed.
 
 ## Outputs
@@ -47,7 +51,8 @@ Ask only for what changes the design, then record the rest as assumptions.
 One design per module plus an assembly, and: design basis, equipment list,
 interface and battery-limit register, cause-and-effect table, PFD and P&ID, build
 sequence, results with utilisation per item over the operating range, vibration
-screening, and a review list of what is missing or guessed. Deliver the lists as
+screening, the source-linked layout check table with selected alternative and
+coordinates, and a review list of what is missing or guessed. Deliver the lists as
 files as well as in the model.
 
 ## Engineering Method
@@ -56,13 +61,16 @@ files as well as in the model.
 
 Ask nothing about these; plan all of them for every new plant model and answer each
 one as `done`, `not_applicable: reason` or `missing: reason`
-(`completeness()` refuses silence). A user may ask for less.
+(`completeness()` refuses silence). A user may ask for less, but for a plant
+concept the layout review itself cannot be marked not applicable. A `done`
+layout-review item means the table was produced, not that all rules passed.
 
 | Item | Contains |
 | --- | --- |
 | design_basis | cases, rates, fluid, limits, assumptions |
 | module_partition | modules, footprints, weights, why split there |
 | sized_equipment | every unit of the model, tag, size basis |
+| layout_review | fresh core layout study, check table and unresolved evidence; never optional |
 | equipment_internals | separator inlet device, weir, mist extractor, vortex breakers; scrubber pack or cyclones and drain; exchanger tube bundle, supports, impingement plate; compressor rotor, bearings, seals; manways |
 | process_piping | nominal size from actual flow and a stated velocity, nozzles, routing, check valves |
 | utility_systems | cooling and heating medium with headers and isolation, nitrogen, instrument air, closed drain |
@@ -81,7 +89,7 @@ one as `done`, `not_applicable: reason` or `missing: reason`
 | pfd_and_pid | same tags as the model |
 | build_sequence | buy, make, assemble, test, with hold points |
 | results_and_utilisation | per item over all cases, with its limit |
-| review | section 7 below, run and reported |
+| review | section 8 below, run and reported |
 
 ### 2. Split into modules before drawing
 
@@ -118,7 +126,45 @@ label each value `NeqSim`, `estimate` or `guess`. Rules that have mattered:
 - Seal gas: check the dew point margin along the expansion through the seal for
   cold, settle-out and start cases, not only for warm running.
 
-### 4. Draw it
+### 4. Run the physical layout before drawing (required by default)
+
+Load `neqsim-plant-layout-study` and its geometry/delivery companions. The core
+[plant layout study guide](https://github.com/equinor/neqsim/blob/master/docs/development/PLANT_LAYOUT_STUDY.md#standards-basis)
+owns the standards register and source-qualified checks; do not duplicate the
+register in community skills. Select applicable legal and adopted standards from
+the declared facility type, jurisdiction and service. Use inspected authorized
+copies for edition, clause and numerical limits; missing access or applicability
+remains `NOT_EVALUATED`. Never redistribute licensed provisions.
+
+With the calling workflow's selected runtime, initialize the core study and
+populate its task-local specification with tags, sized envelopes, placement
+constraints, access reservations, exits, equipment/stream identities and source
+records. Run `neqsim layout-study study.yaml --out DIR` and review its alternatives
+and checks before drawing. A blocked or unavailable core command is a missing
+layout review, not permission to mark the design complete. Retain the command's
+summary, canonical `dataset/plant_layout.json`, and `dataset/checks.csv`.
+
+Use `review_layout(dataset, study_fingerprint=..., alternative_id=...)` with the
+fingerprint from that fresh command. Deliver the selected alternative's placements
+and every core check, including failures and missing evaluations. Show modeled
+geometry checks separately from source-linked rules. The helper will not present
+a source-rule PASS without recorded inspected-source details. A software geometry
+PASS is not a standards PASS. Preserve `NOT_APPLICABLE` only with the declared
+scope/justification. Never bypass a failed source rule, invent a numerical limit,
+or interpret FEASIBLE as design approval.
+
+Review ignition/hydrocarbon segregation with wind, independent escape and
+headroom, maintenance/pull-out/lift access, congestion/confinement, flare and vent
+exposure, occupied buildings and critical utilities, and electrical equipment
+against the hazardous-area classification. Run available core corridor, access
+envelope, obstruction and separation checks. Core corridor connectivity alone
+does not prove two independent routes from every area; escalate unimplemented or
+unqualified checks to the layout/safety specialists and mark them NOT_EVALUATED.
+Each full principle starts as NOT_EVALUATED until its specialist evidence is
+reviewed. Cite evidence by tags, coordinates, measurement, source, edition and
+clause where applicable. No safety or compliance certification is implied.
+
+### 5. Draw it
 
 Use the host's 3D tool when it has one, and follow that tool's instructions for
 parts, materials, tabs and checks. Give every part its plant tag. Draw internals
@@ -129,23 +175,31 @@ Without a 3D tool, write the geometry as a script for CadQuery or OpenSCAD (STEP
 STL or glTF output), or use `neqsim-engineering-3d-illustration` for scenes, and
 keep the same tags, coordinates and registers. Say what could not be drawn.
 
-### 5. Show the results on the design
+Use the selected layout's coordinates and tags. After any geometry, envelope,
+route, hazard or basis change, rerun the layout study and review the updated
+checks before releasing the concept; never reuse a stale check table.
+
+### 6. Show the results on the design
 
 Put the calculated values next to the parts they belong to: state per stream,
 duty and power, utilisation per item (1.0 = at the stated limit), with sliders or a
 case table over the operating range where the host supports it. Mark results that
 were not recalculated after a design change.
 
-### 6. Documents from the same tags
+### 7. Documents from the same tags
 
 PFD from the NeqSim model (`neqsim process-report`). For the P&ID try the NeqSim
 P&ID workflow (`neqsim-pid-process-operations`) first; if it cannot show the plant's
 loops, say so and mark any hand-drawn sheet as a concept. Valve fail positions and
 the cause-and-effect table are proposals until a HAZOP and SIL study.
 
-### 7. Review before calling it done
+### 8. Review before calling it done
 
 Run this list and report what fails. Each entry was a real mistake in a concept.
+
+- Confirm the selected alternative and its checks are current after the final
+  geometry change; reconcile the model and drawing's tags and coordinates.
+  Include the full source-linked check table and unresolved qualifications.
 
 - A relief device can still reach the volume it protects with every shutdown valve
   closed (none was downstream of the discharge shutdown valve).
@@ -186,6 +240,8 @@ stated velocity, not a line design.
 - [ ] No unconnected units are left unexplained.
 - [ ] Every interface agrees on both sides.
 - [ ] Every checklist item is answered.
+- [ ] The final layout check table is current, and geometry and standards
+  qualification are reported separately; no missing evidence is a PASS.
 - [ ] Every value shows its basis; the concept status is on every deliverable.
 
 ## Common Mistakes

@@ -3,7 +3,10 @@
 Educational, dependency-free screening that routes wells through manifolds and
 flowlines/risers to a host and rolls up an arrival pressure. Produces a
 screening rate per well (productivity-index inflow), aggregated manifold rates,
-and a platform arrival-pressure check.
+and a platform arrival-pressure check. Provide each flowline gradient at a
+finite positive `reference_rate_sm3_per_day`. The model uses the square of the
+routed-to-reference rate ratio to scale the gradient; route ranking requires
+NeqSim hydraulics at the actual per-line rates.
 
 This is a transparent placeholder only. For real inflow and multiphase
 hydraulics use NeqSim `PipeBeggsAndBrills`, `SimpleReservoir`, and the NeqSim MCP

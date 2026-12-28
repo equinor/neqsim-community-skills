@@ -1,9 +1,9 @@
 ---
 name: neqsim-subsea-3d-illustration
 calculation_basis: "hybrid"
-version: "0.1.0"
+version: "0.2.0"
 description: "Create labelled field views, drill-centre views, equipment close-ups and offline HTML or GLB models with quality reports. USE WHEN: illustrating a subsea layout, a four-well NeqSim design or a tie-back study with traceable dimensions, units and scale."
-last_verified: "2026-12-12"
+last_verified: "2026-12-25"
 requires:
   python_packages: [numpy]
   java_packages: []
@@ -163,6 +163,8 @@ illustrate(
 export_html(overview, "field_3d.html")  # offline, drag to orbit
 export_glb(overview, "field_3d.glb")  # Blender, PowerPoint, CAD viewers
 ```
+
+`export_html` can also add a button for each named camera and a legend: `views={"Overview": camera}` and `legend=[{"text": "Gas", "color": "#E0604C"}]`. `illustrate(..., reserved=[(left, upper, right, lower)])` keeps labels out of an area where you add something yourself, and `illustrate(..., render=...)` reuses a finished `render_scene` result.
 
 From a plan-view layout (same node keys as `neqsim-subsea-layout-geometry`):
 

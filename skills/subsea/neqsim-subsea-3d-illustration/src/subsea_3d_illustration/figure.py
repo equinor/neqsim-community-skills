@@ -304,6 +304,8 @@ def illustrate(
     dpi: int = 100,
     facts: Mapping[str, Any] | Sequence[tuple[str, Any]] | None = None,
     facts_title: str | None = None,
+    reserved: Sequence[tuple[float, float, float, float]] = (),
+    render: RenderResult | None = None,
 ) -> Illustration:
     """Render a scene and compose a labelled illustration.
 
@@ -312,7 +314,11 @@ def illustrate(
     list of owner names, or ``"parts"`` to call out the components of the focus equipment.
     ``facts`` adds a design-data panel: a mapping (or pairs) of names to already formatted
     values with units, for example ``{"Design pressure": "310 bara"}``. The panel is placed in
-    the corner where it hides the least equipment and call-outs keep clear of it. The returned
+    the corner where it hides the least equipment and call-outs keep clear of it. ``reserved``
+    lists ``(left, upper, right, lower)`` areas in picture pixels that call-outs must also keep
+    clear of, for a legend that the caller adds to the figure afterwards. ``render`` is
+    a finished :func:`render_scene` result for the same scene, camera and settings; rendering is
+    the slow step, so a caller can do it for several views at once. The returned
     :class:`Illustration` carries the matplotlib figure, the saved path and a quality report
     whose ``status`` is ``PASS``, ``WARN`` or ``FAIL``.
     """
@@ -321,7 +327,8 @@ def illustrate(
         camera = scene.camera(
             camera, focus=focus, aspect=settings.width / settings.height
         )
-    render = render_scene(scene, camera, settings)
+    if render is None:
+        render = render_scene(scene, camera, settings)
     if labels == "parts":
         owners = list(focus) if focus else [label.owner for label in scene.labels]
         wanted = [label for label in scene.part_labels if label.owner in owners]
@@ -422,7 +429,7 @@ def illustrate(
     ) or [""]
     strip = caption_font * (1.25 + 1.7 * len(caption_lines))
 
-    reserved: list[tuple[float, float, float, float]] = []
+    taken = [tuple(float(value) for value in area) for area in reserved]
     rows = _fact_rows(facts)
     if rows:
         small = font * 0.95
@@ -507,7 +514,7 @@ def illustrate(
                 zorder=8,
             )
             cursor += line
-        reserved.append((left, upper, left + box_w, upper + box_h))
+        taken.append((left, upper, left + box_w, upper + box_h))
 
     if wanted:
         points = np.array([label.anchor for label in wanted])
@@ -552,7 +559,7 @@ def illustrate(
             ]
         ).reshape(-1, 2)
         centers, collisions = _place_labels(
-            pixels[usable], sizes, width, height, top, busy, reserved, strip + 8.0
+            pixels[usable], sizes, width, height, top, busy, taken, strip + 8.0
         )
         report.overlapping_labels = collisions
         for position, index, text in zip(centers, usable, texts):

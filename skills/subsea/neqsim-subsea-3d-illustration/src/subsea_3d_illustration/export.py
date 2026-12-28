@@ -10,13 +10,16 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import struct
+from collections.abc import Mapping, Sequence
 from html import escape
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from .render import MATERIALS
+from .render import MATERIALS, Camera
 from .scene import Scene
 
 _SKIP_KINDS = ("water",)
@@ -178,13 +181,37 @@ def _pack(array: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(array).tobytes()).decode("ascii")
 
 
+def _view_state(camera: Camera, center: np.ndarray) -> dict:
+    """Orbit parameters of a camera, relative to the centre of the exported geometry."""
+    target = np.asarray(camera.target, dtype=float)
+    offset = np.asarray(camera.eye, dtype=float) - target
+    distance = float(np.linalg.norm(offset))
+    return {
+        "azimuth": math.atan2(offset[1], offset[0]),
+        "elevation": math.asin(offset[2] / distance),
+        "distance": distance,
+        "target": [float(value) for value in target - center],
+    }
+
+
 def export_html(
-    scene: Scene, path: str | Path, title: str | None = None, note: str | None = None
+    scene: Scene,
+    path: str | Path,
+    title: str | None = None,
+    note: str | None = None,
+    views: Mapping[str, Camera] | None = None,
+    legend: Sequence[Mapping[str, Any]] = (),
 ) -> Path:
     """Write a self-contained interactive 3-D viewer (WebGL, no external resources).
 
     Drag to orbit, scroll to zoom, right-drag or shift-drag to pan. Labels follow the equipment
     and can be switched off. The file embeds the geometry, so it works offline.
+
+    ``views`` adds a button for each named camera; the first one is the starting view. Cameras
+    are framed for a 1.6 aspect ratio, and the viewer moves back in a narrower window.
+    ``legend`` lists what the colours mean: ``{"text": "Gas", "color": "#E0604C"}`` for a
+    swatch, or ``{"text": "Pressure, bara", "colors": [...], "low": "60", "high": "380"}`` for a
+    colour scale.
     """
     from .figure import scale_note
 
@@ -228,6 +255,11 @@ def export_html(
         "waterDepth": float(scene.water_depth_m),
         "opaque": block(opaque),
         "translucent": block(translucent),
+        "views": [
+            {"name": str(name), **_view_state(camera, center)}
+            for name, camera in (views or {}).items()
+        ],
+        "legend": [dict(item) for item in legend],
         "labels": [
             {
                 "text": label.text.replace("\n", " - "),

@@ -1,0 +1,45 @@
+{
+  "title": "Synthetic gas condensate tie-back",
+  "water_depth_m": 330.0,
+  "reservoir": {
+    "name": "Reservoir",
+    "structure": "anticline",
+    "center": [1300.0, 0.0],
+    "length_m": 5200.0,
+    "width_m": 3200.0,
+    "long_axis_azimuth_deg": 90.0,
+    "top_depth_m": 3660.0,
+    "relief_m": 260.0,
+    "layers": [
+      {"name": "Upper sand", "thickness_m": 55.0},
+      {"name": "Shale", "thickness_m": 12.0, "kind": "barrier"},
+      {"name": "Lower sand", "thickness_m": 70.0}
+    ],
+    "contacts": {"gwc_m": 3815.0}
+  },
+  "well": {
+    "name": "Producer",
+    "x": 0.0,
+    "y": 0.0,
+    "survey": [[0, 0, 90], [700, 0, 90], [1500, 30, 90], [3400, 30, 90], [3800, 30, 90]],
+    "casing_shoes": [
+      {"name": "20 in", "md_m": 700.0},
+      {"name": "13 3/8 in", "md_m": 1900.0},
+      {"name": "9 5/8 in", "md_m": 3250.0}
+    ],
+    "packer_md_m": 3150.0,
+    "perforations": [[3680.0, 3780.0]]
+  },
+  "flowline": {"via": [[2600.0, 900.0]]},
+  "host": {
+    "type": "platform",
+    "x": 7700.0,
+    "y": 2100.0,
+    "separator": {
+      "inside_diameter_m": 3.0,
+      "tan_tan_length_m": 9.0,
+      "liquid_level_m": 1.5,
+      "interface_level_m": 0.6
+    }
+  }
+}

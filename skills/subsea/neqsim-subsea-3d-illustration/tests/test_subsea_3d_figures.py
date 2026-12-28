@@ -9,8 +9,10 @@ matplotlib.use("Agg")
 from subsea_3d_illustration import (
     RenderSettings,
     build_subsea_scene,
+    export_html,
     illustrate,
     illustration_set,
+    render_scene,
 )
 
 SMALL = RenderSettings(width=480, height=300, supersample=1)
@@ -125,3 +127,54 @@ def test_long_caption_is_wrapped_inside_a_narrow_picture(
     )
     assert "\n" in caption
     assert caption.replace("\n", " ") == result.caption
+
+
+def test_labels_keep_clear_of_a_reserved_area(scene_spec):
+    scene = build_subsea_scene(scene_spec(), equipment_scale="auto")
+    camera = scene.camera("overview", aspect=1.6)
+    render = render_scene(scene, camera, SMALL)
+    free = illustrate(scene, camera, legend=False, settings=SMALL, render=render)
+    assert free.render is render
+
+    def boxes(picture):
+        figure = picture.figure
+        renderer = figure.canvas.get_renderer()
+        to_data = figure.axes[0].transData.inverted()
+        found = {}
+        for text in figure.axes[0].texts:
+            corners = to_data.transform(text.get_window_extent(renderer).get_points())
+            found[text.get_text()] = (*corners.min(axis=0), *corners.max(axis=0))
+        return found
+
+    # Reserve the place that the label takes by itself, then it has to move.
+    taken = boxes(free)["M1"]
+    moved = boxes(
+        illustrate(
+            scene, camera, legend=False, settings=SMALL, render=render, reserved=[taken]
+        )
+    )["M1"]
+    apart = (
+        moved[2] <= taken[0]
+        or moved[0] >= taken[2]
+        or moved[3] <= taken[1]
+        or moved[1] >= taken[3]
+    )
+    assert apart
+
+
+def test_viewer_keeps_named_views_and_legend(scene_spec, tmp_path):
+    scene = build_subsea_scene(scene_spec(), equipment_scale="auto")
+    camera = scene.camera("overview")
+    page = export_html(
+        scene,
+        tmp_path / "field.html",
+        views={"Overview": camera},
+        legend=[{"text": "Gas", "color": "#E0604C"}],
+    ).read_text(encoding="utf-8")
+    start = page.index("const DATA = ") + len("const DATA = ")
+    data = json.JSONDecoder().raw_decode(page[start:])[0]
+    assert data["legend"] == [{"text": "Gas", "color": "#E0604C"}]
+    view = data["views"][0]
+    distance = sum((a - b) ** 2 for a, b in zip(camera.eye, camera.target)) ** 0.5
+    assert view["name"] == "Overview"
+    assert view["distance"] == pytest.approx(distance)

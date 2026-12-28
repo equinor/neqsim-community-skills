@@ -27,6 +27,8 @@ class ManifoldResult:
     total_rate_sm3_per_day: float
     manifold_pressure_bara: float | None
     flowline_length_km: float
+    pressure_gradient_bar_per_km: float
+    reference_rate_sm3_per_day: float
     flowline_dp_bar: float
     riser_dp_bar: float
     arrival_pressure_bara: float | None
@@ -76,8 +78,9 @@ class ProductionNetworkModel:
 
     Routes wells through manifolds and flowlines/risers to a host and rolls up
     a screening arrival pressure. Well rates use a simple linear inflow
-    (productivity index); network pressure drop uses a supplied screening
-    gradient. It is a transparent placeholder only: real inflow, multiphase
+    (productivity index); flowline loss scales a supplied reference gradient
+    by the square of the rate ratio. The approximation is for screening only.
+    Real inflow, multiphase
     hydraulics, and arrival conditions must come from validated NeqSim tools
     (``PipeBeggsAndBrills``, ``SimpleReservoir``, MCP ``runPipeline`` /
     ``runProcess`` / ``runFlowAssurance``).
@@ -123,8 +126,14 @@ class ProductionNetworkModel:
         for manifold in manifold_rows.values():
             routed = [w for w in well_results if w.manifold == manifold["name"]]
             total_rate = sum(w.rate_sm3_per_day for w in routed)
+            gradient = manifold["gradient_bar_per_km"]
+            reference_rate = manifold["reference_rate_sm3_per_day"]
+            rate_ratio = total_rate / reference_rate
             flowline_dp = (
-                manifold["gradient_bar_per_km"] * manifold["flowline_length_km"]
+                gradient * manifold["flowline_length_km"] * rate_ratio * rate_ratio
+            )
+            self._require_non_negative(
+                f"{manifold['name']}.flowline_dp_bar", flowline_dp
             )
 
             if not routed:
@@ -135,6 +144,8 @@ class ProductionNetworkModel:
                         total_rate_sm3_per_day=0.0,
                         manifold_pressure_bara=None,
                         flowline_length_km=round(manifold["flowline_length_km"], 3),
+                        pressure_gradient_bar_per_km=gradient,
+                        reference_rate_sm3_per_day=reference_rate,
                         flowline_dp_bar=round(flowline_dp, 3),
                         riser_dp_bar=round(manifold["riser_dp_bar"], 3),
                         arrival_pressure_bara=None,
@@ -147,9 +158,13 @@ class ProductionNetworkModel:
             # Most-constrained well sets the manifold collection pressure.
             manifold_pressure = min(w.tubing_head_pressure_bara for w in routed)
             arrival = manifold_pressure - flowline_dp - manifold["riser_dp_bar"]
+            # A non-positive absolute pressure cannot represent a host state.
+            arrival_valid = arrival > 0.0
             margin = arrival - required_arrival_pressure_bara
-            arrival_warning = self._arrival_warning(
-                margin, required_arrival_pressure_bara
+            arrival_warning = (
+                self._arrival_warning(margin, required_arrival_pressure_bara)
+                if arrival_valid
+                else "high"
             )
 
             manifold_results.append(
@@ -159,10 +174,12 @@ class ProductionNetworkModel:
                     total_rate_sm3_per_day=round(total_rate, 3),
                     manifold_pressure_bara=round(manifold_pressure, 3),
                     flowline_length_km=round(manifold["flowline_length_km"], 3),
+                    pressure_gradient_bar_per_km=gradient,
+                    reference_rate_sm3_per_day=reference_rate,
                     flowline_dp_bar=round(flowline_dp, 3),
                     riser_dp_bar=round(manifold["riser_dp_bar"], 3),
-                    arrival_pressure_bara=round(arrival, 3),
-                    arrival_margin_bar=round(margin, 3),
+                    arrival_pressure_bara=round(arrival, 3) if arrival_valid else None,
+                    arrival_margin_bar=round(margin, 3) if arrival_valid else None,
                     arrival_warning=arrival_warning,
                 )
             )
@@ -173,7 +190,10 @@ class ProductionNetworkModel:
             for m in manifold_results
             if m.arrival_pressure_bara is not None
         ]
-        min_arrival = min(arrivals) if arrivals else None
+        invalid_routed_arrival = any(
+            m.well_count and m.arrival_pressure_bara is None for m in manifold_results
+        )
+        min_arrival = min(arrivals) if arrivals and not invalid_routed_arrival else None
 
         overall_warning = self._worst(
             *[w.flow_warning for w in well_results],
@@ -195,7 +215,7 @@ class ProductionNetworkModel:
                 "Educational production-network routing screening placeholder only.",
                 "Well rate uses a linear productivity-index inflow, not a real IPR.",
                 "Manifold collection pressure is the lowest routed well THP (screening).",
-                "Flowline/riser pressure drop uses a supplied screening gradient, not multiphase hydraulics.",
+                "Flowline loss is gradient * length * (rate / reference_rate)^2; riser loss is supplied independently.",
                 "No gas/oil/water phase split, temperature, or hydrate check is performed.",
                 "Use NeqSim PipeBeggsAndBrills, SimpleReservoir, and MCP runPipeline/runProcess for real arrival conditions.",
             ),
@@ -332,7 +352,14 @@ class ProductionNetworkModel:
                 raise ValueError(f"duplicate manifold name {name!r}")
             length = float(raw["flowline_length_km"])
             gradient = float(raw["pressure_gradient_bar_per_km"])
+            reference_rate = raw.get("reference_rate_sm3_per_day")
+            if reference_rate is None:
+                raise ValueError(
+                    f"{name}.reference_rate_sm3_per_day is required for the supplied gradient"
+                )
+            reference_rate = float(reference_rate)
             riser_dp = float(raw.get("riser_dp_bar", 0.0))
+            self._require_positive(f"{name}.reference_rate_sm3_per_day", reference_rate)
             self._require_non_negative(f"{name}.flowline_length_km", length)
             self._require_non_negative(f"{name}.pressure_gradient_bar_per_km", gradient)
             self._require_non_negative(f"{name}.riser_dp_bar", riser_dp)
@@ -340,6 +367,7 @@ class ProductionNetworkModel:
                 "name": name,
                 "flowline_length_km": length,
                 "gradient_bar_per_km": gradient,
+                "reference_rate_sm3_per_day": reference_rate,
                 "riser_dp_bar": riser_dp,
             }
         return rows

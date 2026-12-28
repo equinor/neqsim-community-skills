@@ -1,9 +1,9 @@
 ---
 name: neqsim-production-network-routing
 calculation_basis: "screening"
-version: "1.0.0"
+version: "2.0.0"
 description: "Educational production-network routing: wells through manifolds and flowlines/risers to a host with an arrival-pressure roll-up, and multiwell flow regulated by an inlet/separator pressure. USE WHEN: a task needs screening-level per-well inflow, manifold rates, a platform arrival-pressure roll-up, or pressure-regulated multiwell flow before detailed NeqSim inflow and multiphase hydraulics."
-last_verified: "2026-12-10"
+last_verified: "2026-12-28"
 requires:
   python_packages: []
   java_packages: []
@@ -17,9 +17,10 @@ Use this skill for a quick, public screening of a "reservoir-to-facility"
 production network: wells flowing through manifolds and flowlines/risers to a
 host. Given wells with a productivity index and a manifold/flowline layout, it
 estimates a screening rate per well, aggregates rates by manifold, and rolls up
-an arrival pressure at the host with a simple pressure-drop gradient. It is
-intentionally simple and should guide users toward validated NeqSim inflow and
-multiphase-hydraulics workflows.
+an arrival pressure at the host. A pressure-drop gradient applies at a stated
+reference rate. The screening flowline loss scales it quadratically with each
+line's rate. Use NeqSim `runPipeline` or `PipeBeggsAndBrills` at each routed rate
+to rank actual routing options.
 
 ## When to Use
 
@@ -35,7 +36,10 @@ multiphase-hydraulics workflows.
   flowing_bottomhole_pressure_bara, productivity_index_sm3_per_day_bar,
   tubing_head_pressure_bara}`.
 - `manifolds`: rows of `{name, flowline_length_km, pressure_gradient_bar_per_km,
-  riser_dp_bar}` (`riser_dp_bar` optional, default 0).
+  reference_rate_sm3_per_day, riser_dp_bar}`. The finite positive reference rate
+  is required and must use the same standard volume basis as the well rates.
+  `riser_dp_bar` is optional (default 0). Migrate existing inputs by supplying
+  the rate at which their gradient was obtained.
 - `host_name`: name of the receiving host/platform (default `HOST`).
 - `required_arrival_pressure_bara`: minimum required arrival pressure at the host.
 
@@ -43,10 +47,12 @@ multiphase-hydraulics workflows.
 
 - `wells`: per-well `drawdown_bar`, `rate_sm3_per_day`, and `flow_warning`.
 - `manifolds`: per-manifold `total_rate_sm3_per_day`, `manifold_pressure_bara`,
+  `pressure_gradient_bar_per_km`, `reference_rate_sm3_per_day`,
   `flowline_dp_bar`, `riser_dp_bar`, `arrival_pressure_bara`,
   `arrival_margin_bar`, and `arrival_warning`.
 - `total_rate_sm3_per_day`: aggregated network rate.
-- `min_arrival_pressure_bara`: lowest manifold arrival pressure.
+- `min_arrival_pressure_bara`: lowest manifold arrival pressure, or `None`
+  when a routed manifold has no feasible pressure estimate.
 - `overall_warning`: worst of the well and manifold warnings.
 - `neqsim_available`: whether the optional NeqSim package is importable.
 - `assumptions`: public assumptions and required follow-up.
@@ -62,10 +68,16 @@ Each well rate is a linear productivity-index inflow:
 grouped by manifold; the manifold collection pressure is the lowest routed well
 tubing-head pressure (the most-constrained well). The arrival pressure is the
 manifold pressure minus a screening flowline pressure drop
-(`gradient * length`) and an optional riser pressure drop. The arrival margin is
-the arrival pressure minus the required arrival pressure: negative is `high`,
-below 10 % of the requirement is `watch`, otherwise `ok`. The overall warning is
-the most severe across wells and manifolds.
+(`gradient * length * (routed_rate / reference_rate)^2`) and a supplied riser
+pressure drop. For example, 1.5 bar/km quoted at 4.2 million Sm³/day gives 12 bar
+over 8 km at that rate and 1.33 bar at 1.4 million Sm³/day. The square-law
+approximation can diverge substantially when extrapolated. It assumes the
+same flowline, fluid and operating regime across the rate range and does not
+scale the supplied riser drop. A non-positive calculated absolute pressure
+flags `high` with no arrival value. For positive arrivals, a negative margin
+to the required pressure is `high`, a margin below 10 % is `watch`, and a
+larger margin is `ok`. The overall warning is the most severe across wells
+and manifolds.
 
 This skill performs no real IPR, multiphase hydraulics, phase split, or thermal
 calculation. It applies simple algebra to supplied values and must be replaced
@@ -86,7 +98,8 @@ wells = [
 ]
 manifolds = [
     {"name": "MANIFOLD-1", "flowline_length_km": 8.0,
-     "pressure_gradient_bar_per_km": 1.5, "riser_dp_bar": 20.0},
+     "pressure_gradient_bar_per_km": 1.5, "reference_rate_sm3_per_day": 9.95e6,
+     "riser_dp_bar": 20.0},
 ]
 
 result = ProductionNetworkModel().evaluate(

@@ -73,6 +73,14 @@ Arrival pressure at the landing point, steel and design pressure, that the corri
 upstream water handling and stabilisation are outside the line, and that free span, stability, buckling, surge,
 wax and pigging are not assessed.
 
+The default `pressure_reference="seabed"` refers to the source and landing seabed tie-ins.
+`net_elevation_m` is landing elevation minus source elevation, so a rise adds static pressure.
+For deck-to-deck reference, set `basis_overrides={"pressure_reference": "deck"}` and supply
+both `deck_elevation_m` values in the same datum. Omit both to assume equal deck elevations.
+Use an explicit project `net_elevation_m` to override the calculated difference. Match the specified
+arrival pressure to the selected reference. Riser friction is excluded and the pump power remains a
+friction-only contribution. Review both separately before sizing a pump.
+
 **Read the landing pressure from the host P&ID, do not assume it.** The Martin Linge screening used 10 barg
 arrival; the Oseberg A P&ID of the export oil booster pumps (11-1A-KE-T01-21-EC-00211) shows 45 barg pump
 discharge and 43.2 bar differential, so the booster suction is only about 2 barg. A tie-in upstream of the boosters
@@ -112,7 +120,7 @@ print(result["sizing"]["recommended"], result["statistics"]["route_3d_length_km"
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Inlet pressure far too high | Riser elevation or arrival pressure forgotten | Check `net_elevation_m` and `arrival_pressure_barg` |
+| Inlet pressure far too high | Riser elevation or arrival pressure forgotten | Check `pressure_reference`, signed `net_elevation_m` and `arrival_pressure_barg` |
 | NeqSim pipe run fails with negative outlet pressure | Start pressure too low for the line | Start at 150 bara and iterate down |
 | `D/t` governs the wall, not pressure | Low design pressure on a large diameter | Normal; D/t <= 35 is a handling limit, state it |
 | Wrong depth sign | EMODnet returns elevation, negative down | `fetch_emodnet_depth` already negates |

@@ -21,19 +21,40 @@
     font-size: 12px; padding: 7px 14px; }
   .tag { position: absolute; transform: translate(-50%, -135%); background: rgba(255,255,255,.94); border: 1px solid #0e1b2a;
     border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-  .tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 9px; background: #0e1b2a; }
+  .tag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: var(--stem, 9px); background: #0e1b2a; }
+  #views { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; pointer-events: auto; }
+  #views button { font: inherit; font-size: 13px; min-height: 32px; padding: 4px 12px; border: 1px solid #0e1b2a;
+    border-radius: 6px; background: #fff; color: #0e1b2a; cursor: pointer; }
+  #views button[aria-pressed="true"] { background: #0e1b2a; color: #fff; }
+  #legend { position: absolute; left: 14px; background: rgba(255,255,255,.92); border: 1px solid #0e1b2a; border-radius: 8px;
+    padding: 8px 12px; font-size: 12px; pointer-events: none; }
+  #legend:empty { display: none; }
+  #legend div { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  #legend i { width: 16px; height: 11px; border-radius: 2px; }
+  #legend .scale { display: block; margin-bottom: 7px; }
+  #legend .scale i { display: block; width: 150px; margin: 3px 0; }
+  #legend .scale span { display: flex; justify-content: space-between; }
+  @media (max-width: 640px) {
+    #head { left: 12px; right: 12px; top: 10px; }
+    #head h1 { font-size: 17px; }
+    #tools { top: auto; right: 10px; }
+    #legend { left: 10px; }
+    .tag { font-size: 10px; padding: 1px 5px; }
+    #note { font-size: 11px; }
+  }
   #fail { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 16px; }
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Interactive 3-D view of the subsea production system"></canvas>
 <div id="tags"></div>
-<div id="head"><h1 id="title"></h1><p>Drag to orbit, scroll to zoom, shift-drag to pan</p></div>
+<div id="head"><h1 id="title"></h1><p>Drag to orbit, scroll to zoom, shift-drag to pan</p><div id="views"></div></div>
 <div id="tools">
   <label><input type="checkbox" id="showLabels" checked> Labels</label>
   <label><input type="checkbox" id="showWater" checked> Water and covers</label>
   <button id="reset" type="button">Reset view</button>
 </div>
+<div id="legend"></div>
 <div id="note"></div>
 <div id="fail">This browser cannot show WebGL content.</div>
 <script>
@@ -68,7 +89,8 @@ void main() {
   float diffuse = max(dot(n, uLight), 0.0);
   float spec = pow(max(dot(n, normalize(uLight + v)), 0.0), 32.0) * 0.18;
   vec3 color = base * (0.42 * ambient + 0.74 * diffuse * vec3(1.0, 0.97, 0.9) + 0.08 * max(dot(n, v), 0.0)) + spec;
-  float below = clamp((uWater - vWorld.z) / uDepth, 0.0, 1.0);
+  // A scene without a water depth has no equipment under water to tint.
+  float below = uDepth > 0.0 ? clamp((uWater - vWorld.z) / uDepth, 0.0, 1.0) : 0.0;
   color *= mix(vec3(1.0), vec3(0.16, 0.6, 0.93), 0.55 * pow(below, 0.6) * step(0.999, vColor.a));
   gl_FragColor = vec4(pow(color, vec3(1.0 / 2.2)), 1.0);
   // Translucent layers (water, covers) are multiplied onto the picture, so they tint and
@@ -108,7 +130,39 @@ function draw(mesh) {
   gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
 }
 const start = {azimuth: -1.08, elevation: 0.47, distance: DATA.radius * 2.9, target: [0, 0, 0]};
-let view = JSON.parse(JSON.stringify(start));
+// Named views are framed for a 1.6 aspect ratio. Step back in a narrower window, such as a phone.
+function named(index) {
+  const v = JSON.parse(JSON.stringify(DATA.views[index]));
+  v.distance *= Math.max(1, 1.6 * canvas.clientHeight / Math.max(canvas.clientWidth, 1));
+  return v;
+}
+let chosen = 0;
+const home = () => DATA.views.length ? named(chosen) : JSON.parse(JSON.stringify(start));
+let view = home();
+const buttons = DATA.views.map((v, i) => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = v.name; b.setAttribute("aria-pressed", String(i === 0));
+  b.addEventListener("click", () => { chosen = i; view = home(); dirty = true;
+    buttons.forEach((other, k) => other.setAttribute("aria-pressed", String(k === i))); });
+  document.getElementById("views").appendChild(b); return b;
+});
+for (const item of DATA.legend) {
+  const row = document.createElement("div"), chip = document.createElement("i");
+  if (item.colors) {
+    row.className = "scale"; row.textContent = item.text;
+    chip.style.background = "linear-gradient(to right, " + item.colors.join(", ") + ")";
+    const ends = document.createElement("span");
+    for (const end of [item.low, item.high]) { const e = document.createElement("b"); e.textContent = end; ends.appendChild(e); }
+    row.append(chip, ends);
+  } else { chip.style.background = item.color; row.append(chip, item.text); }
+  document.getElementById("legend").appendChild(row);
+}
+// The legend, and in a narrow window also the controls, stand just above the note.
+const placePanels = () => {
+  const above = (document.getElementById("note").offsetHeight + 12) + "px";
+  document.getElementById("legend").style.bottom = above;
+  document.getElementById("tools").style.bottom = window.innerWidth <= 640 ? above : "";
+};
+placePanels();
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -145,19 +199,27 @@ function frame() {
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.uniformMatrix4fv(uni("uMatrix"), false, m);
   gl.uniform3fv(uni("uEye"), cam.eye); gl.uniform3fv(uni("uLight"), unit([-0.42, -0.5, 0.76]));
-  gl.uniform1f(uni("uWater"), DATA.waterLevel); gl.uniform1f(uni("uDepth"), Math.max(DATA.waterDepth, 1));
+  gl.uniform1f(uni("uWater"), DATA.waterLevel); gl.uniform1f(uni("uDepth"), DATA.waterDepth > 0 ? Math.max(DATA.waterDepth, 1) : 0);
   gl.disable(gl.BLEND); gl.depthMask(true); draw(solid);
   if (document.getElementById("showWater").checked) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); draw(clear); gl.depthMask(true);
   }
   const show = document.getElementById("showLabels").checked;
+  // Labels are lifted until they clear the ones already placed, with a longer stem to the point.
+  const taken = [];
   DATA.labels.forEach((label, i) => {
     const p = label.p, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
     const q = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], node = tagNodes[i];
     if (!show || q <= 0) { node.style.display = "none"; return; }
     node.style.display = "block";
-    node.style.left = ((x / q * 0.5 + 0.5) * canvas.clientWidth) + "px";
-    node.style.top = ((0.5 - y / q * 0.5) * canvas.clientHeight) + "px";
+    const px = (x / q * 0.5 + 0.5) * canvas.clientWidth, py = (0.5 - y / q * 0.5) * canvas.clientHeight;
+    const bw = node.offsetWidth, bh = node.offsetHeight;
+    let lift = 0;
+    const hits = t => px - bw / 2 < t[2] + 4 && px + bw / 2 > t[0] - 4 && py - lift - bh * 1.35 < t[3] + 4 && py - lift - bh * 0.35 > t[1] - 4;
+    for (let tries = 0; tries < 24 && taken.some(hits); tries++) lift += bh * 0.6;
+    taken.push([px - bw / 2, py - lift - bh * 1.35, px + bw / 2, py - lift - bh * 0.35]);
+    node.style.left = px + "px"; node.style.top = (py - lift) + "px";
+    node.style.setProperty("--stem", (lift + bh * 0.35) + "px");
   });
 }
 let drag = null;
@@ -177,9 +239,9 @@ canvas.addEventListener("pointermove", e => {
   dirty = true;
 });
 canvas.addEventListener("wheel", e => { e.preventDefault(); view.distance = Math.max(DATA.radius * 0.02, Math.min(DATA.radius * 12, view.distance * Math.exp(e.deltaY * 0.001))); dirty = true; }, {passive: false});
-document.getElementById("reset").addEventListener("click", () => { view = JSON.parse(JSON.stringify(start)); dirty = true; });
+document.getElementById("reset").addEventListener("click", () => { view = home(); dirty = true; });
 for (const id of ["showLabels", "showWater"]) document.getElementById(id).addEventListener("change", () => { dirty = true; });
-window.addEventListener("resize", () => { dirty = true; });
+window.addEventListener("resize", () => { placePanels(); dirty = true; });
 frame();
 </script>
 </body>

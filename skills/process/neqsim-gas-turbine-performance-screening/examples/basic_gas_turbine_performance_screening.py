@@ -29,6 +29,10 @@ def main() -> None:
     print(f"fuel_heat_input_kw={result.fuel_heat_input_kw}")
     print(f"exhaust_mass_flow_kg_s={result.exhaust_mass_flow_kg_s}")
     print(f"exhaust_temperature_k={result.exhaust_temperature_k}")
+    print(f"exhaust_sensible_heat_kw={result.exhaust_sensible_heat_kw}")
+    print(f"other_heat_loss_kw={result.other_heat_loss_kw}")
+    print(f"energy_balance_residual_kw={result.energy_balance_residual_kw}")
+    print(f"exhaust_status={result.exhaust_status}")
     print(f"power_margin_ratio={result.power_margin_ratio}")
     print(f"power_warning={result.power_warning}")
 

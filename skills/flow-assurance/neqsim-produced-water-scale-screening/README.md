@@ -12,10 +12,10 @@ indices (BaSO4, SrSO4, CaSO4, CaCO3), a two-water mixing-incompatibility sweep,
 and informational CO2/H2S corrosion flags.
 
 > **Screening only.** The saturation indices use public 25 degC solubility
-> products and the Davies activity model. They rank scaling tendency and flag
-> water-mixing incompatibility — they do **not** size inhibitor programs. For
-> design-grade results, build the fluid with `ProducedWaterFluidBuilder` and run
-> `ThermodynamicOperations.checkScalePotential` on the electrolyte-CPA system.
+> products and the Pitzer activity model. Report the risk bands with
+> `basis_temperature_c` (25 °C), even when the input water is hotter.
+> These indices rank scaling tendency and water-mixing incompatibility.
+> Inhibitor sizing and operating limits require a qualified study.
 
 Silica is not included in the Python screening or mixing sweep. NeqSim 3.30.0
 offers an activity-based silica saturation calculation using independently
@@ -52,11 +52,47 @@ Run the full demo:
 python examples/scale_screening_demo.py
 ```
 
+## Hot-water comparison
+
+For temperature-dependent screening, call MCP `runFlowAssurance` with a JSON
+`flowAssuranceJson` payload. Set `analysis` to `scalePrediction` and give the
+water chemistry as top-level fields. For example, the synthetic brine in
+[Colab #944](https://github.com/EvenSol/NeqSim-Colab/issues/944) uses:
+
+```json
+{
+  "analysis": "scalePrediction",
+  "temperature_C": 95.0,
+  "pressure_bara": 200.0,
+  "calcium_mgL": 2100.0,
+  "barium_mgL": 62.0,
+  "strontium_mgL": 310.0,
+  "iron_mgL": 9.0,
+  "magnesium_mgL": 380.0,
+  "sodium_mgL": 24500.0,
+  "bicarbonate_mgL": 1850.0,
+  "sulphate_mgL": 95.0,
+  "TDS_mgL": 71000.0,
+  "pH": 6.3,
+  "CO2PartialPressure_bara": 2.0
+}
+```
+
+Read the tool's assumptions and quality gate. For this brine, the reported
+95 °C MCP indices are about 1.33 for calcite and 0.84 for barite, compared
+with 0.86 and 1.50 respectively from the fixed 25 °C Python screen. The size
+and direction of those differences depend on the sample and the two activity
+models. The comparison supplies no correction factor for another water and
+does not qualify coupled precipitation at process conditions.
+
+For the Python builder's ion mapping, keep charge notation such as `Ca++`,
+`SO4--` and `HCO3-`. Unrecognized keys are ignored with a warning.
+
 ## Contents
 
 | File | Purpose |
 | ---- | ------- |
-| `src/produced_water_scale_screening/chemistry.py` | Ion data, Davies activity model, ionic strength, charge balance |
+| `src/produced_water_scale_screening/chemistry.py` | Ion data, ionic strength, charge balance |
 | `src/produced_water_scale_screening/builder.py` | `ProducedWaterBuilder`, presets, mixing, NeqSim mapping |
 | `src/produced_water_scale_screening/scale.py` | `ScaleScreener` — saturation indices, mixing sweep, corrosion flags |
 | `examples/scale_screening_demo.py` | End-to-end demo |

@@ -4,6 +4,7 @@ The helpers organise data that a solved model and the designer already hold. The
 do not size equipment, lay out a plant or check a code.
 """
 
+from .layout_review import review_layout
 from .planning import (
     CHECKLIST,
     check_interfaces,
@@ -18,4 +19,5 @@ __all__ = [
     "check_module_limits",
     "completeness",
     "partition",
+    "review_layout",
 ]

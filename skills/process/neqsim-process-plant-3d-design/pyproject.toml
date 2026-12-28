@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neqsim-skill-process-plant-3d-design"
-version = "0.1.0"
+version = "0.1.1"
 description = "Method and helpers for a modular 3D concept design from a NeqSim process model."
 readme = "README.md"
 requires-python = ">=3.11"

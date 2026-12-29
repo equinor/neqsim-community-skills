@@ -5,11 +5,18 @@ and reports the weakest link:
 
 | Link | Question | Finding codes |
 | --- | --- | --- |
-| Pipeline | Does the stream stay single-phase as it cools, with margin? | `two-phase-flow`, `single-phase-margin`, `above-maop` |
+| Pipeline | Does the stream stay single-phase as it cools, with margin? | `two-phase-flow`, `single-phase-margin`, `gas-phase-transport`, `above-maop` |
 | Water | Is the water content below solubility at the coldest point? | `free-water`, `water-margin` |
 | Impurities | Do O2, H2S, SO2, NOx, N2, H2 meet screening limits? | `impurity-specification` |
 | Depressurisation | How cold does a blowdown get? Does dry ice form? | `dry-ice`, `below-design-temperature` |
-| Injection well | Is bottom-hole pressure above reservoir and below fracture pressure? | `no-injectivity`, `above-fracture-pressure`, `well-analyzer` |
+| Injection well | Is bottom-hole pressure above reservoir and below fracture pressure? | `no-injectivity`, `above-fracture-pressure`, `well-analyzer`, `well-hydraulic-domain` |
+
+For pure dry CO₂, the phase margin uses the Peng–Robinson saturation pressure
+between the triple and critical temperatures, when the boundary lies in the
+search interval. Mixtures retain the pressure scan. A gas station below the
+boundary receives a high finding. If the injection-well calculation leaves
+the hydraulic model's domain, the report retains the pipeline evidence and
+gives the arrival conditions and rate. The well result is absent.
 
 Method, limitations and references are in [SKILL.md](SKILL.md).
 
@@ -106,7 +113,7 @@ report.well["analyzer"]        # full NeqSim CO2InjectionWellAnalyzer result
 | Symptom | Fix |
 | --- | --- |
 | Margin shows `-` at the inlet | Above the cricondentherm the stream cannot split at any pressure |
-| Run takes over a minute | Reduce `segments`; each station needs a flash scan |
+| Run takes over a minute | Reduce `segments` for mixtures to shorten the flash scan |
 | Depressurisation near -90 C | Peng-Robinson has no solid phase: read it as dry ice forming near -56.6 C |
 
 ## Tests

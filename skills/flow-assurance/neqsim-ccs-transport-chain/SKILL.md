@@ -61,19 +61,22 @@ reports the binding one.
 - `summary`, `findings` (`two-phase-flow`, `single-phase-margin`,
   `free-water`, `water-margin`, `impurity-specification`, `dry-ice`,
   `below-design-temperature`, `above-maop`, `no-injectivity`,
-  `above-fracture-pressure`, `well-analyzer`), `to_markdown()`, `to_dict()`.
+  `above-fracture-pressure`, `well-analyzer`, `gas-phase-transport`,
+  `well-hydraulic-domain`), `to_markdown()`, `to_dict()`.
+  Pure dry CO₂ uses the Peng–Robinson saturation curve between the triple
+  and critical temperatures. A well hydraulic-domain finding retains the
+  pipeline stations and arrival conditions. A bottom-hole result is unavailable.
 
 ## Engineering Method
 
 1. **Pipeline.** NeqSim `PipeBeggsAndBrills` with Peng-Robinson, heat
    transfer to the ambient through an overall U value.
-2. **Two-phase boundary.** At each station temperature, TP flashes scan
-   down from above the operating pressure; the first two-phase pressure is
-   refined by bisection to 0.1 bar. This is the bubble pressure below the
-   mixture critical temperature, and the upper retrograde boundary above it.
-   No boundary means the stream stays single-phase at that temperature. A
-   full envelope trace is not used: on NeqSim 3.29.0 it failed for
-   hydrogen-bearing CO2.
+2. **Two-phase boundary.** Use a Peng–Robinson bubble-point pressure flash
+   for pure dry CO₂ at a temperature between the triple and critical points.
+   For mixtures, scan down from above the operating pressure with TP flashes
+   and bisect the first two-phase point. The reported margin is station
+   pressure minus the boundary. If the search does not resolve a boundary,
+   the margin is unavailable.
 3. **Water.** SRK-CPA (Statoil) flash with 5 mol % added water; the water
    fraction of the CO2-rich phase is the solubility. The margin factor is
    solubility divided by water content.
@@ -127,7 +130,7 @@ print(report.to_markdown())
 | Two-phase flow at the outlet | Light impurities raise the bubble pressure | Higher operating pressure or tighter N2/H2/Ar/CH4 limits |
 | Bottom-hole pressure above fracture | Dense CO2 column adds roughly 100 bar per 1000 m | Choke at the wellhead (check JT cooling) or operate the line lower |
 | Depressurisation at -90 C | Peng-Robinson has no solid CO2 | Read it as dry-ice formation near -56.6 C |
-| Slow run | Many stations; each needs a flash scan | Fewer `segments` for screening |
+| Slow run | Many stations in a mixture, each using a flash scan | Fewer `segments` for screening |
 
 ## Limitations
 

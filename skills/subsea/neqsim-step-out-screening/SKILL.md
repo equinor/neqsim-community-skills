@@ -3,7 +3,7 @@ name: neqsim-step-out-screening
 calculation_basis: "screening"
 version: "1.0.0"
 description: "Educational subsea tie-back step-out and arrival-pressure screening with optional hydrate-margin input. USE WHEN: a task needs a public, screening-level check of whether a tie-back step-out distance and arrival pressure stay within simple guidelines before detailed flow-assurance and hydraulic design."
-last_verified: "2026-05-31"
+last_verified: "2026-12-29"
 requires:
   python_packages: []
   java_packages: []
@@ -35,13 +35,13 @@ Use this skill for a quick, public screening that ties subsea layout geometry to
 - `arrival_pressure_margin_bar`: arrival pressure minus the minimum required arrival pressure.
 - `pressure_warning`: `ok`, `watch`, or `high` based on the arrival-pressure margin.
 - `hydrate_warning`: `ok`, `watch`, `high`, or `not_assessed` from the optional hydrate margin.
-- `overall_warning`: the worst of the individual warnings.
+- `overall_warning`: `high` or `watch` if any assessed branch has that severity; otherwise `not_assessed` if hydrate evidence is missing, or `ok` only when all three branches are assessed and comfortable.
 - `neqsim_available`: whether the optional NeqSim package is importable.
 - `assumptions`: public assumptions and required follow-up.
 
 ## Engineering Method
 
-The step-out distance is compared to a configurable public guideline: at or above the guideline is `high`, above 80 % is `watch`, otherwise `ok`. The arrival-pressure margin is the estimated arrival pressure minus the minimum required arrival pressure; a negative margin is `high`, a small positive margin (below 10 % of the minimum) is `watch`, otherwise `ok`. If a hydrate temperature margin is supplied, a negative margin is `high`, below a small threshold is `watch`, otherwise `ok`; if omitted it is `not_assessed`. The overall warning is the most severe of the assessed warnings.
+The step-out distance is compared to a configurable public guideline: at or above the guideline is `high`, at or above 80 % is `watch`, otherwise `ok`. The arrival-pressure margin is the estimated arrival pressure minus the minimum required arrival pressure; a negative margin is `high`, a nonnegative margin below 10 % of the minimum is `watch`, otherwise `ok`. If a hydrate temperature margin is supplied, a negative margin is `high`, a nonnegative margin below 2 °C is `watch`, otherwise `ok`; if omitted it is `not_assessed`. The roll-up preserves known high/watch flags and otherwise reports missing evidence as `not_assessed`, never as an all-clear. A missing hydrate margin is also named in the assumptions even when another branch already raises a warning.
 
 This skill performs no hydraulic or thermodynamic calculation. The arrival pressure and hydrate margin must come from validated tools; this skill only applies simple guideline comparisons to supplied values.
 
@@ -73,7 +73,7 @@ If the optional `neqsim` Python package is available, the result records that fa
 - [ ] Arrival pressure comes from a validated hydraulic calculation, not a guess.
 - [ ] Minimum required arrival pressure reflects the real receiving-facility constraint.
 - [ ] The step-out guideline is documented as a configurable public guideline only.
-- [ ] Any hydrate margin comes from a validated hydrate calculation.
+- [ ] A hydrate margin comes from a validated hydrate calculation before interpreting the screening as `ok`; obtain the missing evidence if it is `not_assessed`.
 - [ ] A `high` or `watch` verdict is escalated to detailed flow-assurance review.
 
 ## Common Mistakes

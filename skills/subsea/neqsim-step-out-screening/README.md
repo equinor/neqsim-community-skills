@@ -2,7 +2,7 @@
 
 Educational subsea tie-back step-out and arrival-pressure screening skill for public examples and agent guidance.
 
-This skill provides a simple Python `StepOutScreeningModel` that compares a tie-back step-out distance, an arrival-pressure margin, and an optional hydrate margin against public guidelines and returns an overall screening verdict. It is intended for learning and workflow scaffolding only.
+This skill provides a simple Python `StepOutScreeningModel` that compares a tie-back step-out distance, an arrival-pressure margin, and an optional hydrate margin against public guidelines and returns an overall screening verdict. An omitted hydrate margin cannot produce an overall `ok`: the verdict is `not_assessed` unless a known `watch` or `high` condition takes precedence. Missing evidence is identified in the assumptions. It is intended for learning and workflow scaffolding only.
 
 ## Install
 

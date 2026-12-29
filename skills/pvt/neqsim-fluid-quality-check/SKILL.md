@@ -26,7 +26,7 @@ Use this skill to check whether a public fluid composition is well-formed before
 
 ## Inputs
 
-- `composition`: mapping of component name to a finite numeric mole fraction. Supply each component once. Names are compared case-insensitively, with hyphens and underscores treated as spaces and repeated spaces collapsed. Aliases for water, CO2, and H2S are grouped. Duplicate names and boolean fractions raise `ValueError`. This checker does not verify names against the NeqSim component database.
+- `composition`: mapping of component name to a finite numeric mole fraction. Supply each component once. Names are compared case-insensitively, with hyphens and underscores treated as spaces and repeated spaces collapsed. Aliases for water, CO2, and H2S are grouped. Duplicate names and boolean fractions raise `ValueError`. When an installed NeqSim wheel provides a readable static component catalog, names not found in it are reported as an advisory (not a refusal). User-defined components and plus fractions remain allowed; verify spelling, aliases and characterization separately. No JVM, network or installation is required for the catalog check.
 - `required_components`: optional sequence of components that must be present.
 - `tolerance`: acceptable absolute deviation from a total mole fraction of 1.0.
 
@@ -37,6 +37,8 @@ Use this skill to check whether a public fluid composition is well-formed before
 - `negative_components`: components with negative fractions.
 - `missing_components`: required components absent from the composition.
 - `flagged_components`: values for water, CO2, and H2S when present.
+- `component_catalog_basis`: installed wheel version and static catalog basis, or null when unavailable.
+- `unknown_components`: original names absent from that catalog; an empty list without a catalog basis does not establish that names were recognized.
 - `warnings`: human-readable quality messages.
 - `is_usable`: true only when no blocking quality issue is found.
 

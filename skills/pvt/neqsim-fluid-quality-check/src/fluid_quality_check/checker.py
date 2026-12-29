@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from csv import DictReader
+from csv import Error as CsvError
 from dataclasses import dataclass
+from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, distribution
 from importlib.util import find_spec
+from io import TextIOWrapper
 from math import isfinite
+from zipfile import BadZipFile, ZipFile
 
 FLAG_ALIASES = {
     "water": {"water", "h2o"},
@@ -22,6 +28,40 @@ class FluidQualityResult:
     warnings: tuple[str, ...]
     is_usable: bool
     neqsim_available: bool
+    component_catalog_basis: str | None = None
+    unknown_components: tuple[str, ...] = ()
+
+
+@lru_cache(maxsize=1)
+def _installed_component_catalog() -> tuple[str, frozenset[str]] | None:
+    """Read the installed wheel's static component names without starting Java."""
+    try:
+        installed = distribution("neqsim")
+        catalogs: list[frozenset[str]] = []
+        for member in installed.files or ():
+            if member.parts[:2] != ("neqsim", "lib") or member.suffix != ".jar":
+                continue
+            with ZipFile(installed.locate_file(member)) as archive:
+                if "data/COMP.csv" not in archive.namelist():
+                    continue
+                with TextIOWrapper(
+                    archive.open("data/COMP.csv"), encoding="utf-8-sig", newline=""
+                ) as stream:
+                    rows = DictReader(stream)
+                    if "NAME" not in (rows.fieldnames or ()):
+                        return None
+                    names = frozenset(
+                        row["NAME"].strip() for row in rows if row.get("NAME")
+                    )
+                    if not names:
+                        return None
+                    catalogs.append(names)
+        # Do not guess which catalog applies if the installed JARs disagree.
+        if not catalogs or any(catalog != catalogs[0] for catalog in catalogs):
+            return None
+        return f"NeqSim {installed.version} packaged COMP.csv", catalogs[0]
+    except (PackageNotFoundError, OSError, BadZipFile, UnicodeError, CsvError):
+        return None
 
 
 class FluidQualityChecker:
@@ -74,6 +114,25 @@ class FluidQualityChecker:
             flagged_components,
         )
 
+        neqsim_available = find_spec("neqsim") is not None
+        catalog = _installed_component_catalog() if neqsim_available else None
+        unknown_components: tuple[str, ...] = ()
+        catalog_basis = None
+        if catalog is not None:
+            catalog_basis, catalog_names = catalog
+            known = {self._component_key(name) for name in catalog_names}
+            unknown_components = tuple(
+                original for key, original in spellings.items() if key not in known
+            )
+            if unknown_components:
+                warnings += (
+                    "not in installed NeqSim component catalog: "
+                    + ", ".join(unknown_components)
+                    + "; verify spelling, aliases or user-defined/plus fractions",
+                )
+        elif neqsim_available:
+            warnings += ("installed NeqSim component catalog could not be checked",)
+
         return FluidQualityResult(
             total_fraction=round(total_fraction, 10),
             total_within_tolerance=total_within_tolerance,
@@ -84,7 +143,9 @@ class FluidQualityChecker:
             is_usable=not negative_components
             and not missing_components
             and total_within_tolerance,
-            neqsim_available=find_spec("neqsim") is not None,
+            neqsim_available=neqsim_available,
+            component_catalog_basis=catalog_basis,
+            unknown_components=unknown_components,
         )
 
     @staticmethod

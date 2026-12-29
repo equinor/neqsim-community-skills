@@ -26,7 +26,7 @@ Use this skill when an agent must prepare a NeqSim `ProcessSystem` or multi-area
 
 - `process_name`: public process or model name used in reports.
 - `process_kind`: `ProcessSystem` or `ProcessModel`.
-- `equipment`: dynamic candidate equipment records with `name`, `equipment_type`, optional `length_m`, `diameter_m`, `liquid_level_fraction`, and `requires_mechanical_design`.
+- `equipment`: dynamic candidate equipment records with `name`, `equipment_type`, optional `length_m`, `diameter_m`, `liquid_level_fraction`, `orientation` (`vertical` or `horizontal`), and `requires_mechanical_design`.
 - `time_step_seconds`: proposed transient time step.
 - `total_time_seconds`: optional total transient duration.
 - `initialization_basis`: steady-state case, public design point, or synthetic example basis.
@@ -51,6 +51,10 @@ $$
 
 where $D$ is internal diameter and $L$ is vessel length. This is only a readiness and reporting estimate. For design-grade work, use the appropriate NeqSim mechanical-design classes and qualified engineering review.
 
+`Separator`, `TwoPhaseSeparator`, `ThreePhaseSeparator`, `GasScrubber`, `Tank`, and `Vessel` are recognized regardless of case, spaces, hyphens, or underscores. For a vertical cylinder, the liquid volume is $V$ times the level fraction. For a horizontal cylinder with level fraction $f=h/D$, use $V(\theta-\sin\theta)/(2\pi)$ with $\theta=2\arccos(1-2f)$. Both estimates use the straight cylinder and exclude end heads and internals. If orientation is omitted, the estimate assumes vertical. A vessel longer than its diameter then needs its orientation confirmed before `dynamic_ready` can be true.
+
+A time step at least as large as the run duration blocks readiness. A smaller step exceeding one tenth of the run duration triggers a warning because the run has fewer than ten steps. Confirm the step by checking transient results and sensitivity to step size.
+
 ## Python Usage Pattern
 
 ```python
@@ -68,6 +72,7 @@ plan = model.evaluate(
             "length_m": 4.0,
             "diameter_m": 1.0,
             "liquid_level_fraction": 0.25,
+            "orientation": "vertical",
             "requires_mechanical_design": True,
         }
     ],

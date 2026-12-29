@@ -13,6 +13,7 @@ plan = model.evaluate(
             "length_m": 4.0,
             "diameter_m": 1.0,
             "liquid_level_fraction": 0.25,
+            "orientation": "vertical",
             "requires_mechanical_design": True,
         },
         {"name": "LCV-001", "equipment_type": "valve"},

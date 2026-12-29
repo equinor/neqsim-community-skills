@@ -1407,19 +1407,36 @@ def jacket_platform(
 
 
 def jumper_path(
-    start, end, style: str = "rigid_m", rise: float = 3.0, radius: float = 0.1
+    start,
+    end,
+    style: str = "rigid_m",
+    rise: float = 3.0,
+    radius: float = 0.1,
+    *,
+    seabed_z: float = 0.0,
 ) -> np.ndarray:
-    """Centre line of a rigid M-shaped, inverted-U or flexible jumper between two hubs."""
+    """Build a schematic jumper in a frame with a horizontal seabed at `seabed_z`.
+
+    Rise sets the upper clearance. The low run and flexible sag use the hub's
+    clearance above the seabed. Keep endpoints fixed at the supplied hubs.
+    """
     start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
     span = end - start
     horizontal = np.array([span[0], span[1], 0.0])
     distance = float(np.linalg.norm(horizontal))
     if distance < 1e-6:
         raise ValueError("Jumper hubs must be horizontally separated")
+    lower_hub = min(start[2], end[2])
+    if not math.isfinite(seabed_z) or lower_hub < seabed_z:
+        raise ValueError("Jumper hubs must be at or above a finite seabed elevation")
+    hub_clearance = lower_hub - seabed_z
+    clearance_floor = min(lower_hub, seabed_z + radius)
     top = max(start[2], end[2]) + rise
     style = style.lower()
     if "flex" in style:
-        sag = min(start[2], end[2]) - 0.35 * min(rise, 0.5 * distance)
+        sag = max(
+            clearance_floor, lower_hub - 0.35 * min(hub_clearance, 0.5 * distance)
+        )
         mid = (start + end) / 2.0
         points = [
             start,
@@ -1430,11 +1447,14 @@ def jumper_path(
             end + (0, 0, 0.6 * rise),
             end,
         ]
-        return m.spline(points, 8)
+        path = m.spline(points, 8)
+        # Spline interpolation can overshoot the lowest control point.
+        path[1:-1, 2] = np.maximum(path[1:-1, 2], clearance_floor)
+        return path
     if "u" in style and "m" not in style:
         points = [start, (start[0], start[1], top), (end[0], end[1], top), end]
         return m.fillet(points, max(5.0 * radius, 0.25 * rise))
-    low = min(start[2], end[2]) - 0.25 * rise
+    low = max(clearance_floor, lower_hub - 0.30 * hub_clearance)
     first, second = start + 0.22 * horizontal, start + 0.78 * horizontal
     points = [
         start,

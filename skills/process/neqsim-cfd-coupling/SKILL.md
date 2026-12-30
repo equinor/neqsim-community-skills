@@ -551,7 +551,13 @@ tested against every intermediate version.
   and the boundary layer; that one consumes the resulting film coefficient and
   resolves the temperature and stress field inside the wall. Hand it the film
   coefficient and the near-wall heat-flux distribution; take back an effective
-  U-value, a U-multiplier and a metal temperature.- `neqsim-flow-accelerated-corrosion` — consumes the mass-transfer enhancement factor
+  U-value, a U-multiplier and a metal temperature.
+- `neqsim-engineering-3d-illustration` draws a solved case after `assess_quality`.
+  Its `render_openfoam_case` reads the `VTK/` folder from `foamToVTK -latestTime`
+  and draws surfaces, cut planes, clipped views and streamlines with the field
+  range in the caption. Use `vessel_fluid_volume_stl` to export the wetted
+  volume as STL for a mesher.
+- `neqsim-flow-accelerated-corrosion` — consumes the mass-transfer enhancement factor
 - `neqsim-two-phase-flow-regime-screening`,
   `neqsim-multiphase-flow-slug-screening` — supply the `flow_regime` that drives
   the multiphase model choice

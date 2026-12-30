@@ -8,3 +8,5 @@ build/
 dist/
 htmlcov/
 .coverage
+# scratch folders tests write and remove inside a skill (see tests/conftest.py)
+**/tests/_out/

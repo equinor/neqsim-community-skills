@@ -29,58 +29,92 @@ Community skills can be discovered and installed with the NeqSim CLI:
 neqsim skill list                    # browse the catalog
 neqsim skill install <skill-name>    # install a skill
 neqsim skill publish user/repo-name  # publish yours by creating a draft PR
+neqsim skill sync-packages           # install any deferred Python packages
+neqsim skill ensure <skill-name>     # install one skill's package on first use
 ```
 
-For this multi-skill repository, each skill is cataloged by a path such as `skills/process/separator-modelling/SKILL.md`.
+Skills that ship a Python package are installed editable, so re-running
+`neqsim skill install --all --force` only re-runs pip for a skill whose
+`pyproject.toml` changed. Add `--no-pip` to skip package installs entirely and
+run `neqsim skill sync-packages` afterwards.
+
+> **`neqsim` not recognized?** Without administrator rights the console script
+> often does not land on PATH. Replace `neqsim` with `python -m neqsim_cli`
+> (`python3 -m neqsim_cli` on macOS/Linux) in every command above — the arguments
+> are identical. Run it from the same environment you installed into.
+
+For this multi-skill repository, each skill is cataloged by a path such as `skills/process/neqsim-separator-modelling/SKILL.md`.
 
 ## Skill Catalog
 
-The complete source of truth is [`community-skills.yaml`](community-skills.yaml). The catalog currently contains 68 community skills across these public domains:
+[Onshore pipeline design study](skills/process/neqsim-onshore-pipeline-design/SKILL.md) organizes
+route evidence and scenarios across location class, hydrotest, restraint, B31 design, fracture and
+route checks. It is an advisory workflow around runtime-discovered native Java capabilities;
+source factors, failed checks, specialist referrals and review status remain explicit.
+
+The complete source of truth is [`community-skills.yaml`](community-skills.yaml). The catalog covers these public domains:
 
 | Domain | Folder | Skills |
 | --- | --- | ---: |
-| Engineering data | [skills/engineering-data](skills/engineering-data) | 1 |
-| Environment | [skills/environment](skills/environment) | 2 |
-| Field development | [skills/field-development](skills/field-development) | 8 |
-| Flow assurance | [skills/flow-assurance](skills/flow-assurance) | 7 |
-| Process | [skills/process](skills/process) | 28 |
-| PVT | [skills/pvt](skills/pvt) | 6 |
-| Safety | [skills/safety](skills/safety) | 8 |
-| Subsea | [skills/subsea](skills/subsea) | 7 |
-| Visualization | [skills/visualization](skills/visualization) | 1 |
+| Developer tools | [skills/devtools](skills/devtools) | 2 |
+| Engineering data | [skills/engineering-data](skills/engineering-data) | 4 |
+| Environment | [skills/environment](skills/environment) | 3 |
+| Field development | [skills/field-development](skills/field-development) | 24 |
+| Flow assurance | [skills/flow-assurance](skills/flow-assurance) | 12 |
+| PVT | [skills/pvt](skills/pvt) | 9 |
+| Process | [skills/process](skills/process) | 49 |
+| Reporting | [skills/reporting](skills/reporting) | 5 |
+| Safety | [skills/safety](skills/safety) | 12 |
+| Subsea | [skills/subsea](skills/subsea) | 19 |
+| Subsurface | [skills/subsurface](skills/subsurface) | 19 |
 
 Representative skills include:
 
 | Skill | Catalog name | Purpose |
 | --- | --- | --- |
-| [skills/process/separator-modelling](skills/process/separator-modelling) | `neqsim-separator-modelling` | Educational gas/liquid separator screening indicators |
-| [skills/pvt/e300-fluid-io](skills/pvt/e300-fluid-io) | `neqsim-e300-fluid-io` | Eclipse E300 fluid import/export and public water-parameter handling |
-| [skills/flow-assurance/produced-water-scale-screening](skills/flow-assurance/produced-water-scale-screening) | `neqsim-produced-water-scale-screening` | Public produced-water brine builder and scale screening |
-| [skills/process/teg-dehydration-modeling](skills/process/teg-dehydration-modeling) | `neqsim-teg-dehydration-modeling` | Runnable NeqSim TEG dehydration flowsheet guidance |
-| [skills/safety/vacuum-collapse-screening](skills/safety/vacuum-collapse-screening) | `neqsim-vacuum-collapse-screening` | Public cooldown and external-pressure screening for blocked-in vessels |
-| [skills/subsea/subsea-layout-geometry](skills/subsea/subsea-layout-geometry) | `neqsim-subsea-layout-geometry` | Public subsea layout geometry and step-out screening |
-| [skills/environment/energy-emissions-screening](skills/environment/energy-emissions-screening) | `neqsim-energy-emissions-screening` | Field-life energy and CO2-equivalent emissions screening |
-| [skills/visualization/engineering-3d-illustration](skills/visualization/engineering-3d-illustration) | `neqsim-engineering-3d-illustration` | 3D figures of vessels, pipelines, layouts and process areas with their calculated results, using PyVista, CadQuery, OpenSCAD and Blender |
+| [skills/devtools/neqsim-skill-maintenance](skills/devtools/neqsim-skill-maintenance) | `neqsim-skill-maintenance` | Dependency-aware maintenance of one skill per PR |
+| [skills/devtools/neqsim-plugin-status](skills/devtools/neqsim-plugin-status) | `neqsim-plugin-status` | Privacy-conscious plugin version and settings status |
+| [skills/process/neqsim-labyrinth-seal-study](skills/process/neqsim-labyrinth-seal-study) | `neqsim-labyrinth-seal-study` | Compressor seal XML inputs, unit conversion and checks before leakage calculations |
+| [skills/process/neqsim-separator-modelling](skills/process/neqsim-separator-modelling) | `neqsim-separator-modelling` | Educational gas/liquid separator screening indicators |
+| [skills/pvt/neqsim-e300-fluid-io](skills/pvt/neqsim-e300-fluid-io) | `neqsim-e300-fluid-io` | Eclipse E300 fluid import/export and public water-parameter handling |
+| [skills/flow-assurance/neqsim-produced-water-scale-screening](skills/flow-assurance/neqsim-produced-water-scale-screening) | `neqsim-produced-water-scale-screening` | Public produced-water brine builder and scale screening |
+| [skills/flow-assurance/neqsim-meg-loop](skills/flow-assurance/neqsim-meg-loop) | `neqsim-meg-loop` | MEG loop sizing: lean MEG rate to a hydrate margin, rich MEG, reboiler duty, salt build-up and reclaimer slipstream |
+| [skills/flow-assurance/neqsim-ccs-transport-chain](skills/flow-assurance/neqsim-ccs-transport-chain) | `neqsim-ccs-transport-chain` | CO2 pipeline-to-injector chain: single-phase and water margins, impurities, blowdown dry ice, bottom-hole vs fracture pressure |
+| [skills/flow-assurance/neqsim-co2-corrosion-profile](skills/flow-assurance/neqsim-co2-corrosion-profile) | `neqsim-co2-corrosion-profile` | NORSOK M-506 Rev. 2 CO2 corrosion along a flowline, wall loss vs allowance, dense-phase CO2 and NeqSim materials review |
+| [skills/flow-assurance/neqsim-fluid-commingling-compatibility](skills/flow-assurance/neqsim-fluid-commingling-compatibility) | `neqsim-fluid-commingling-compatibility` | Blend-sweep screening of two commingled fluids (asphaltene, gas breakout, hydrate, sour gas) |
+| [skills/process/neqsim-active-learning-surrogate](skills/process/neqsim-active-learning-surrogate) | `neqsim-active-learning-surrogate` | Active-learning surrogate of a NeqSim flowsheet; learns where a capacity limit binds |
+| [skills/process/neqsim-teg-dehydration-modeling](skills/process/neqsim-teg-dehydration-modeling) | `neqsim-teg-dehydration-modeling` | Runnable NeqSim TEG dehydration flowsheet guidance |
+| [skills/safety/neqsim-vacuum-collapse-screening](skills/safety/neqsim-vacuum-collapse-screening) | `neqsim-vacuum-collapse-screening` | Public cooldown and external-pressure screening for blocked-in vessels |
+| [skills/subsea/neqsim-subsea-3d-illustration](skills/subsea/neqsim-subsea-3d-illustration) | `neqsim-subsea-3d-illustration` | Four-well design, field views and annotated subsea equipment |
+| [skills/visualization/neqsim-engineering-3d-illustration](skills/visualization/neqsim-engineering-3d-illustration) | `neqsim-engineering-3d-illustration` | 3D process, equipment and solved-field illustrations |
+| [skills/process/neqsim-process-plant-3d-design](skills/process/neqsim-process-plant-3d-design) | `neqsim-process-plant-3d-design` | Modular 3D concept design from a NeqSim process model |
+| [skills/visualization/neqsim-reservoir-to-topside-3d-illustration](skills/visualization/neqsim-reservoir-to-topside-3d-illustration) | `neqsim-reservoir-to-topside-3d-illustration` | One 3D picture from the reservoir to the inlet separator with calculated results |
+| [skills/subsea/neqsim-subsea-layout-geometry](skills/subsea/neqsim-subsea-layout-geometry) | `neqsim-subsea-layout-geometry` | Public subsea layout geometry and step-out screening |
+| [skills/environment/neqsim-energy-emissions-screening](skills/environment/neqsim-energy-emissions-screening) | `neqsim-energy-emissions-screening` | Field-life energy and CO2-equivalent emissions screening |
+| [skills/reporting/neqsim-final-report-writing-style](skills/reporting/neqsim-final-report-writing-style) | `neqsim-final-report-writing-style` | Selects `prose_english` or `standard_engineering_english` for final reports only |
 
 These skills are intentionally simple and public. They are suitable for learning, testing agent workflows, and demonstrating repository structure. They are not design tools.
 
 ## Install and Run
 
-Use Python 3.10 or newer.
+Users do not need `uv` to install or run skills. For example, install a skill
+with pip in your Python environment:
 
 ```bash
-python -m venv .venv
-python -m pip install --upgrade pip
-python -m pip install -e ".[test]"
-python -m pytest
+python -m pip install -e skills/process/neqsim-separator-modelling
+python skills/process/neqsim-separator-modelling/examples/basic_separator_screening.py
 ```
 
-Install a specific example skill in editable mode:
+The aggregate package supports Python 3.11 or newer. Individual skill packages
+specify their own Python and dependency requirements.
+In particular, the optional Completor integration needs Python 3.11–3.13;
+the aggregate runtime test extra only installs it on those versions.
+The NeqSim CLI installation described above also does not require `uv`.
 
-```bash
-python -m pip install -e skills/process/separator-modelling
-python skills/process/separator-modelling/examples/basic_separator_screening.py
-```
+### Repository development
+
+For repository development and validation, use Python 3.11 or newer and `uv`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks.
 
 The Python examples do not require confidential data. They detect whether the optional `neqsim` Python package is available and fall back to public placeholder logic when it is not installed.
 
@@ -112,7 +146,7 @@ A *harness* is any small driver program (a test, a script, a CLI, or the main Ne
 1. Install the skill package (from this repo or after `neqsim skill install <name>`):
 
    ```bash
-   python -m pip install -e skills/flow-assurance/hydrate-margin-check
+   python -m pip install -e skills/flow-assurance/neqsim-hydrate-margin-check
    ```
 
 2. Import the model and call it from your harness:
@@ -148,7 +182,7 @@ Each catalog entry maps to a harness `Skill` (name, description, `recommended_to
 
 ## Contribute
 
-Not sure which repository a contribution belongs in? See the shared [Contribution Router](https://github.com/equinor/idea-sharing-AI-agents/blob/main/CONTRIBUTION-ROUTER.md), then the NeqSim-specific [Where Does This Go? placement guide](docs/where-does-this-go.md) for core vs. community vs. enterprise and skill vs. agent.
+Not sure which repository a contribution belongs in? See the NeqSim [Where Does This Go? placement guide](docs/where-does-this-go.md) for core vs. community vs. enterprise and skill vs. agent.
 
 Start from [templates/skill-template](templates/skill-template), then add your skill under the most relevant domain folder in [skills](skills). Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the standards in [docs/skill-standard.md](docs/skill-standard.md).
 

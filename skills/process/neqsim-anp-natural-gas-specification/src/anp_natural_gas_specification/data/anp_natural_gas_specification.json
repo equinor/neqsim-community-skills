@@ -1,0 +1,268 @@
+{
+  "schema": "anp_natural_gas_specification.data.v1",
+  "regulator": "ANP - Agencia Nacional do Petroleo, Gas Natural e Biocombustiveis (Brazil)",
+  "instrument_chain": [
+    {
+      "id": "RANP-16-2008",
+      "title": "Resolucao ANP n 16, de 17/06/2008 (Regulamento Tecnico ANP n 2/2008)",
+      "role": "Original natural-gas specification; annex table transcribed here",
+      "status": "revised by RANP 982/2025",
+      "verification": "annex table read from the consolidated text at https://www.normasbrasil.com.br/norma/resolucao-16-2008_108978.html on 2026-12-07"
+    },
+    {
+      "id": "RANP-7-2010",
+      "title": "Resolucao ANP n 7, de 16/04/2010",
+      "role": "Reworded footnote (3) and the methane-number cell for the Urucu (North) gas",
+      "verification": "cited in the consolidated 16/2008 text"
+    },
+    {
+      "id": "RANP-8-2015",
+      "title": "Resolucao ANP n 8, de 30/01/2015",
+      "role": "Added the vehicular natural gas (GNV) definition and reworded article 4",
+      "verification": "cited in the consolidated 16/2008 text"
+    },
+    {
+      "id": "RANP-828-2020",
+      "title": "Resolucao ANP n 828, de 01/09/2020",
+      "role": "Reworded articles 5 and 6 (quality certificate and conformity bulletin) and revoked article 9 and some paragraphs",
+      "verification": "cited in the consolidated 16/2008 text"
+    },
+    {
+      "id": "RANP-982-2025",
+      "title": "Resolucao ANP n 982, de 21/05/2025 (DOU 22/05/2025)",
+      "role": "Current specification and quality-control obligations; revises RANP 16/2008",
+      "verification": "existence and headline changes confirmed from the ANP news item of 2025-05-15 (updated 2026-10-26); the full annex text could not be retrieved, so every limit that the news item does not mention is carried over from the 2008 annex and must be re-verified"
+    }
+  ],
+  "editions": {
+    "ranp_16_2008_as_amended_to_2020": {
+      "label": "RANP 16/2008 annex as amended to RANP 828/2020",
+      "annex_verified": true
+    },
+    "ranp_982_2025_press_confirmed": {
+      "label": "RANP 982/2025 - 2008 limits plus the changes confirmed by ANP's news item",
+      "annex_verified": false,
+      "confirmed_changes": [
+        "oxygen limit in the North region lowered to the 0.5 mol% used in the other regions",
+        "mercury analysis mandatory for domestically produced gas (limit still recorded, not capped, in the 2008 annex)",
+        "daily on-line sampling analysis at receipt and delivery points",
+        "special authorisation route for different hydrocarbon limits (for example pre-salt gas)",
+        "sale of gas with a different specification allowed only to industrial and power-generation consumers via dedicated pipeline or gas truck, with agreement of all parties"
+      ]
+    }
+  },
+  "default_edition": "ranp_982_2025_press_confirmed",
+  "regions": {
+    "N": {
+      "name": "Norte",
+      "description": "North region"
+    },
+    "NE": {
+      "name": "Nordeste",
+      "description": "Northeast region"
+    },
+    "CO_SE_S": {
+      "name": "Centro-Oeste, Sudeste e Sul",
+      "description": "Central-West, Southeast and South regions (the Southeast includes the Campos, Santos and Espirito Santo basins)"
+    }
+  },
+  "reference_conditions": {
+    "heating_value_and_wobbe": "293.15 K (20 C), 101.325 kPa, dry basis",
+    "other_limits": "293.15 K (20 C) and 101.325 kPa dry basis, except the water and hydrocarbon dew points",
+    "water_dew_point_pressure": "1 atm (101.325 kPa)",
+    "hydrocarbon_dew_point_pressure": "4.5 MPa",
+    "wobbe_formula": "Wobbe index = gross calorific value / sqrt(relative density), both from the dry gas on the same reference basis",
+    "composition_sampling": "ISO 10715 representative sample; composition by gas chromatography (NBR 14903, ASTM D 1945, ISO 6974); properties by NBR 15213, ASTM D 3588 or ISO 6976"
+  },
+  "parameters": {
+    "gcv_kj_m3": {
+      "label": "Gross calorific value (PCS)",
+      "unit": "kJ/m3",
+      "kind": "band",
+      "limits": {
+        "N": [34000.0, 38400.0],
+        "NE": [35000.0, 43000.0],
+        "CO_SE_S": [35000.0, 43000.0]
+      },
+      "methods": "NBR 15213 / ASTM D 3588 / ISO 6976",
+      "note": "kWh/m3 equivalents in the annex: 9.47-10.67 (N) and 9.72-11.94 (NE, CO/SE/S)."
+    },
+    "wobbe_kj_m3": {
+      "label": "Wobbe index",
+      "unit": "kJ/m3",
+      "kind": "band",
+      "limits": {
+        "N": [40500.0, 45000.0],
+        "NE": [46500.0, 53500.0],
+        "CO_SE_S": [46500.0, 53500.0]
+      },
+      "methods": "NBR 15213 / ISO 6976",
+      "note": "Calculated from the dry gross calorific value."
+    },
+    "methane_number": {
+      "label": "Methane number",
+      "unit": "-",
+      "kind": "min",
+      "limits": {
+        "N": "record",
+        "NE": 65.0,
+        "CO_SE_S": 65.0
+      },
+      "methods": "ISO 15403",
+      "note": "North: value must be recorded (anotar); the limit of 65 applies to the other regions."
+    },
+    "methane": {
+      "label": "Methane",
+      "unit": "mol%",
+      "kind": "min",
+      "limits": {"N": 68.0, "NE": 85.0, "CO_SE_S": 85.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974"
+    },
+    "ethane": {
+      "label": "Ethane",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 12.0, "NE": 12.0, "CO_SE_S": 12.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974"
+    },
+    "propane": {
+      "label": "Propane",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 3.0, "NE": 6.0, "CO_SE_S": 6.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974"
+    },
+    "c4_plus": {
+      "label": "Butanes and heavier",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 1.5, "NE": 3.0, "CO_SE_S": 3.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974"
+    },
+    "oxygen": {
+      "label": "Oxygen",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 0.8, "NE": 0.5, "CO_SE_S": 0.5},
+      "edition_limits": {
+        "ranp_982_2025_press_confirmed": {"N": 0.5, "NE": 0.5, "CO_SE_S": 0.5}
+      },
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974",
+      "note": "RANP 982/2025 lowers the North limit to the other regions' value (ANP news 2025-05-15); transition periods apply, check the resolution."
+    },
+    "inerts": {
+      "label": "Inerts (N2 + CO2)",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 18.0, "NE": 8.0, "CO_SE_S": 6.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974",
+      "note": "Derived from n2 + co2 when inerts is not supplied."
+    },
+    "co2": {
+      "label": "Carbon dioxide",
+      "unit": "mol%",
+      "kind": "max",
+      "limits": {"N": 3.0, "NE": 3.0, "CO_SE_S": 3.0},
+      "methods": "NBR 14903 / ASTM D 1945 / ISO 6974"
+    },
+    "total_sulfur_mg_m3": {
+      "label": "Total sulfur",
+      "unit": "mg/m3",
+      "kind": "max",
+      "limits": {"N": 70.0, "NE": 70.0, "CO_SE_S": 70.0},
+      "methods": "ASTM D 5504 / ISO 6326-3, -5 / ISO 19739"
+    },
+    "h2s_mg_m3": {
+      "label": "Hydrogen sulfide (H2S)",
+      "unit": "mg/m3",
+      "kind": "max",
+      "limits": {"N": 10.0, "NE": 13.0, "CO_SE_S": 10.0},
+      "methods": "ASTM D 5504 / ISO 6326-3 / ASTM D 6228"
+    },
+    "water_dewpoint_c": {
+      "label": "Water dew point at 1 atm",
+      "unit": "C",
+      "kind": "max",
+      "limits": {"N": -39.0, "NE": -39.0, "CO_SE_S": -45.0},
+      "methods": "ASTM D 5454 / ISO 6327 / ISO 10101 / ISO 11541",
+      "note": "Measured dew point must be at or below the limit; correct the dew point from line pressure to 1 atm (ISO 18453) before comparing."
+    },
+    "hc_dewpoint_c": {
+      "label": "Hydrocarbon dew point at 4.5 MPa",
+      "unit": "C",
+      "kind": "max",
+      "limits": {"N": 15.0, "NE": 15.0, "CO_SE_S": 0.0},
+      "methods": "ISO 6570 (potential liquid content); calculated from composition with ISO 23874",
+      "note": "Evaluate at 4.5 MPa on the phase envelope (cricondentherm branch); the pressure of the maximum dew-point temperature may be higher or lower than 4.5 MPa."
+    },
+    "mercury_ug_m3": {
+      "label": "Mercury",
+      "unit": "ug/m3",
+      "kind": "record",
+      "limits": {"N": "record", "NE": "record", "CO_SE_S": "record"},
+      "methods": "ISO 6978-1 / ISO 6978-2",
+      "note": "No numeric cap in the 2008 annex (value must be recorded); RANP 982/2025 makes the analysis mandatory for domestic gas."
+    }
+  },
+  "general_requirements": [
+    "The gas must not contain visible solid or liquid particles (annex footnote 1).",
+    "Urucu gas (North) for vehicle use only in vehicles meeting the specific environmental legislation, with the pump notice required by annex footnote 3 (RANP 7/2010).",
+    "Gas of a different specification may be sold or transported when all parties agree the delivery conditions and the environmental authority's emission limits are met (RANP 16/2008 art. 2 sole paragraph; narrowed to industrial and power-generation consumers by RANP 982/2025 per ANP)."
+  ],
+  "levers": {
+    "gcv_kj_m3": {
+      "low": [
+        "reduce inerts (N2, CO2): CO2 removal duty, less N2 ingress, or blend with richer gas",
+        "reduce NGL extraction depth (warmer dew-point-control temperature) so C3+ stays in the sales gas; re-check the hydrocarbon dew point",
+        "blend in LPG or richer gas upstream of the meter (check the dew point afterwards)"
+      ],
+      "high": [
+        "increase NGL/LPG extraction (colder dew-point-control temperature, higher turbo-expander recovery)",
+        "blend with lean gas or inerts (check the Wobbe, CO2 and inert limits)"
+      ]
+    },
+    "wobbe_kj_m3": {
+      "low": ["same levers as low gross calorific value; reduce N2 and CO2 content"],
+      "high": ["same levers as high gross calorific value; extract heavier hydrocarbons or dilute with inerts"]
+    },
+    "methane_number": {
+      "low": ["extract propane and heavier hydrocarbons (higher methane content raises the methane number); reduce C3+ in blended gas"]
+    },
+    "methane": {
+      "low": ["remove inerts (CO2, N2) and/or reduce C2+ in the blend"]
+    },
+    "ethane": {
+      "high": ["increase ethane recovery or blend with leaner gas"]
+    },
+    "propane": {
+      "high": ["increase LPG recovery (colder dew-point-control stage, higher fractionation duty)"]
+    },
+    "c4_plus": {
+      "high": ["increase condensate and LPG stabilisation; cool the dew-point-control stage and separate the liquid"]
+    },
+    "oxygen": {
+      "high": ["find and close air ingress (compressor suction under vacuum, sample points, vent systems); blend with low-oxygen gas; check analyser calibration"]
+    },
+    "inerts": {
+      "high": ["raise CO2 removal duty (amine or membrane); reduce N2 ingress; blend with gas low in inerts"]
+    },
+    "co2": {
+      "high": ["increase CO2 removal (membrane stages, amine circulation); reduce flow from the high-CO2 wells or reservoir; blend with low-CO2 gas"]
+    },
+    "total_sulfur_mg_m3": {
+      "high": ["increase H2S and mercaptan removal (amine, scavenger, adsorbent); check odorant dosing if the sample is downstream of odorisation"]
+    },
+    "h2s_mg_m3": {
+      "high": ["increase H2S removal (amine duty, scavenger dose); reduce the sour well contribution; check bed breakthrough"]
+    },
+    "water_dewpoint_c": {
+      "high": ["increase dehydration: TEG circulation rate or reboiler/stripping-gas duty, molecular-sieve cycle, lower contactor temperature; check TEG purity and carry-over"]
+    },
+    "hc_dewpoint_c": {
+      "high": ["lower the dew-point-control temperature (colder chiller, more expander cooling) and separate the condensate; blend with leaner gas; reduce C5+ carry-over at the inlet separator"]
+    },
+    "mercury_ug_m3": {
+      "high": ["record and report; install or regenerate a mercury removal bed; check aluminium-equipment exposure"]
+    }
+  }
+}

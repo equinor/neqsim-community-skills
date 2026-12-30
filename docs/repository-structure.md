@@ -31,7 +31,7 @@ The NeqSim community catalog identifies each skill by repository and path:
 
 ```yaml
 repo: "equinor/neqsim-community-skills"
-path: "skills/process/separator-modelling/SKILL.md"
+path: "skills/process/neqsim-separator-modelling/SKILL.md"
 ```
 
 This lets one public repository host several independent skills.
@@ -41,7 +41,7 @@ This lets one public repository host several independent skills.
 - `skills/process`: process equipment, process modeling, and operational screening workflows.
 - `skills/pvt`: fluid characterization, composition quality, and PVT workflow helpers.
 - `skills/flow-assurance`: hydrate, wax, corrosion, multiphase flow, and transport screening workflows.
-- `skills/visualization`: figures and 3D illustrations of designs and calculated results. These skills render data and run no engineering calculation of their own.
+- `skills/visualization` contains skills for drawing equipment, process layouts and calculated results in 3D.
 
 Add a new top-level domain only when an existing domain is clearly unsuitable.
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SealSystemConfiguration>
+  <GasComposition>
+    <EquationOfState>PR</EquationOfState>
+    <Components>
+      <Component name="Methane" mole_percent="95"/>
+      <Component name="CarbonDioxide" mole_percent="5"/>
+    </Components>
+  </GasComposition>
+  <ProcessConditions>
+    <inlet_pressure_barg>35</inlet_pressure_barg>
+    <outlet_pressure_barg>32</outlet_pressure_barg>
+    <inlet_temperature_c>42</inlet_temperature_c>
+  </ProcessConditions>
+  <LabyrinthGeometry>
+    <diameter_mm>150</diameter_mm>
+    <clearance_mm>0.25</clearance_mm>
+    <num_teeth>6</num_teeth>
+    <pitch_mm>4</pitch_mm>
+    <height_mm>3</height_mm>
+    <tip_width_mm>0.4</tip_width_mm>
+    <method>neumann</method>
+    <rpm>0</rpm>
+    <teeth_on>stator</teeth_on>
+    <inlet_swirl_ratio>0</inlet_swirl_ratio>
+    <surface_roughness_um>1.5</surface_roughness_um>
+    <include_windage>false</include_windage>
+  </LabyrinthGeometry>
+  <Orifice>
+    <pipe_diameter_mm>40</pipe_diameter_mm>
+    <orifice_diameter_mm>20</orifice_diameter_mm>
+    <tapping>Corner</tapping>
+  </Orifice>
+</SealSystemConfiguration>

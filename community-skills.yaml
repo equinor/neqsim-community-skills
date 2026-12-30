@@ -6,615 +6,1546 @@
 # To publish a skill, submit the corresponding entry to the main NeqSim repo.
 
 catalog_version: "1.0"
-last_updated: "2026-11-22"
+last_updated: "2026-12-20"
 trust: community
 
 skills:
-  - name: neqsim-document-intelligence-extraction
+  - name: neqsim-process-plant-3d-design
+    version: "0.2.1"
+    description: "Turn a NeqSim process model into a detailed, modular 3D concept design with sized equipment, internals, piping, utilities, instruments, safety systems, supports and registers. USE WHEN: asked to make, design or model a process plant, skid or module in 3D from a NeqSim model, to add detail to one, or to review pipe runs after moving equipment."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-process-plant-3d-design/SKILL.md"
+    tags: [process, 3d, layout, modules, piping, instrumentation, safety, pid, vibration, equipment-list]
+    min_neqsim_version: "3.32.0"
+
+  - name: neqsim-onshore-pipeline-design
     version: "0.1.0"
+    description: "Organize source-labelled onshore route inputs, design scenarios, native NeqSim calculation evidence and specialist handoffs. USE WHEN: an onshore gas or liquid pipeline study needs location classes, B31.4/B31.8 design, hydrotest sections, buried restraint, fracture screening or crossing, buoyancy and upheaval checks."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-onshore-pipeline-design/SKILL.md"
+    tags: [onshore, pipeline, route, b31, hydrotest, restraint, fracture, engineering-evidence]
+
+  - name: neqsim-plugin-status
+    version: "0.1.0"
+    description: "Report installed and GitHub NeqSim plugin versions alongside common setup settings, without disclosing secrets. USE WHEN: a user asks which NeqSim plugins are installed, whether they are current, or for a concise plugin and settings status."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/devtools/neqsim-plugin-status/SKILL.md"
+    tags: [devtools, plugins, versions, settings, privacy]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-skill-maintenance
+    version: "0.1.0"
+    description: "Maintain one skill at a time across the NeqSim plugin ecosystem, checking upstream dependencies, repository gates and plugin delivery. USE WHEN: updating an existing skill or its dependencies and preparing a focused pull request."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/devtools/neqsim-skill-maintenance/SKILL.md"
+    tags: [devtools, skills, dependencies, maintenance, pull-requests]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-desktop-dialog-guard
+    version: "1.0.0"
+    description: "Keeps pop-up dialogs from stopping desktop automation: a watcher answers modal dialogs of UniSim, UniSim Flare, PRO/II, Excel, NETool, Petex and other Windows apps driven via COM or batch - rules first, OK-only at once, unknown dialogs Cancel/Close/No after 20 s, sign-in/licence prompts left for the user - and reports every answer. USE WHEN: a script drives a Windows desktop application or a run hangs silently."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/devtools/neqsim-desktop-dialog-guard/SKILL.md"
+    tags: [devtools, automation, com, dialogs, popups, unisim, excel, windows]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-open-marine-constraints
+    version: "1.0.0"
+    description: "Keyless route and site screening against open marine constraint layers: fishing and trawl exposure, protected and vulnerable seabed areas (MAREANO corals and sponges), offshore wind areas, Norwegian grid, existing pipelines, wrecks, munitions and earthquakes, from EMODnet, Fiskeridirektoratet, Miljodirektoratet, NVE, NOAA and USGS. USE WHEN: a tie-back, pipeline, cable or drill-centre concept needs sourced seabed-use, environmental or grid constraints that Omnia Maps and Sodir do not hold."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-open-marine-constraints/SKILL.md"
+    tags: [subsea, fishing, trawl, environment, mareano, protected-areas, offshore-wind, grid, power-from-shore, emodnet, route-screening, open-data, keyless, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-final-report-writing-style
+    version: "1.1.0"
+    description: "Select and apply prose_english or standard_engineering_english only when generating a final engineering report or summary. USE WHEN: the reporting step is ready to compose final narrative content, or the user explicitly requests either writing style for a generated document. Do not activate during analysis, working notes, ordinary chat, code generation, or source extraction."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-final-report-writing-style/SKILL.md"
+    tags: [reporting, writing, style-selection, summaries, communication]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-prose-english
+    version: "1.0.0"
+    description: "Write direct, concrete, intellectually honest prose for final engineering reports and generated summaries while avoiding canned AI formatting. USE WHEN: the final reporting step needs an executive summary, discussion, conclusion, decision rationale, root-cause narrative, or other interpretive prose, or when the user requests prose_english. Do not activate during analysis, ordinary chat, code generation, or working notes."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-prose-english/SKILL.md"
+    tags: [reporting, writing, prose, summaries, communication]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-standard-engineering-english
+    version: "1.0.0"
+    description: "Apply a concise controlled-language house style inspired by ASD-STE100 to final engineering documents and generated summaries. USE WHEN: the final reporting step produces procedures, equipment descriptions, technical requirements, warnings, cautions, checklists, method summaries, or other text that readers must interpret consistently, or when the user requests standard_engineering_english. Do not claim ASD-STE100 compliance."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-standard-engineering-english/SKILL.md"
+    tags: [reporting, writing, controlled-language, procedures, communication]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-pid-pdf-to-dexpi
+    version: "1.1.1"
+    description: "P&ID PDF to NeqSim: extracts equipment, nozzles, connectors, pipe runs, valves with normal position, fittings and instruments; stitches sheets; reads scans best-effort; writes DEXPI, simulates and redraws the P&ID, with revision marks after reviewer corrections. Builds a safeguard register and runs trip tests, blowdown/flare and a HAZOP draft. USE WHEN: a P&ID exists only as PDF and must become DEXPI, a simulation, a safety study or a corrected drawing."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/engineering-data/neqsim-pid-pdf-to-dexpi/SKILL.md"
+    tags: [engineering-data, pid, dexpi, pdf, topology, simulation, process, safety, hazop, esd, blowdown]
+    min_neqsim_version: "3.29.0"
+  - name: neqsim-document-intelligence-extraction
+    version: "1.0.0"
     description: "Classify mixed engineering documents and images, route native text/table, OCR, and vision extraction, and produce source-traceable evidence packages with confidence and human-review gates. USE WHEN: a NeqSim task receives PDFs, scans, Word/Excel files, drawings, charts, photographs, or multiple conflicting engineering sources."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/engineering-data/document-intelligence-extraction/SKILL.md"
+    path: "skills/engineering-data/neqsim-document-intelligence-extraction/SKILL.md"
     tags: [engineering-data, documents, images, ocr, vision, provenance]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-separator-modelling
-    version: "0.1.0"
-    description: "Educational separator screening indicators for gas load, residence time, and capacity warnings. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
+    version: "2.0.0"
+    description: "Educational separator screening with the Souders-Brown gas limit and liquid residence time for a given vessel size, or the needed diameter when the size is unknown. USE WHEN: a task needs public separator capacity screening without proprietary design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/separator-modelling/SKILL.md"
+    path: "skills/process/neqsim-separator-modelling/SKILL.md"
     tags: [process, separator, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-fluid-quality-check
-    version: "0.1.0"
-    description: "Public checks for fluid composition quality before NeqSim simulation. USE WHEN: a task needs mole fraction sum checks, negative fraction checks, required component checks, or water/CO2/H2S flags."
+    version: "1.1.0"
+    description: "Public composition checks and contaminated petroleum PVT sample triage. USE WHEN: checking mole fractions, missing components, water/CO2/H2S flags, oil-based mud filtrate or known contaminant subtraction with uncertainty bounds."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/fluid-quality-check/SKILL.md"
+    path: "skills/pvt/neqsim-fluid-quality-check/SKILL.md"
     tags: [pvt, composition, validation, quality]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-e300-fluid-io
-    version: "0.1.0"
-    description: "Reads Eclipse E300 compositional files into NeqSim fluids, writes NeqSim fluids to E300, and adds water with the public PVTsim water parameters. USE WHEN: a task needs to load an E300 fluid, export a NeqSim fluid to E300, or add water to a fluid or E300 file (volume shift 0.084004, parachor 10.0, kij 0.5)."
+  - name: neqsim-hmb-equipment-bridge
+    version: "1.0.0"
+    description: "Early-phase equipment sizing from a process-simulator heat and mass balance: turn a UniSim/HYSYS extraction (or an equipment-summary table) into one NeqSim unit per equipment item, run EquipmentList in SIZED mode with NORSOK P-002 design pressure and a design flow factor, and check NeqSim power/duty against the simulator. USE WHEN: concept, DG1-DG2 or FEED-screening sizing, MEL, weights and cost from an existing H&MB without datasheets."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/e300-fluid-io/SKILL.md"
+    path: "skills/process/neqsim-hmb-equipment-bridge/SKILL.md"
+    tags: [process, equipment-list, sizing, mel, unisim, hmb, early-phase]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-forward-separator-train
+    version: "0.1.0"
+    description: "Run one fluid (E300 or composition) through a forward-only, no-recycle separator train (HP, MP, LP, stock tank) like PVTsim/ECL300 and return GOR, Bo, STO API and gas per stage; also fit ONE shared stage P/T set to reservoir-simulation oil and gas rates over many fluids. USE WHEN: 'kjør dette for et gitt fluid', surface GOR/Bo/STO for an E300 fluid, or fitting the pseudo-process P/T per tank/scrubber of a reservoir simulation."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-forward-separator-train/SKILL.md"
+    tags: [pvt, separator, e300, gor, bo, surface-process]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-e300-fluid-io
+    version: "2.0.0"
+    description: "Read, write, and add water to Eclipse E300 fluid files for NeqSim. USE WHEN: a task needs to load an E300 file into a NeqSim fluid, write a NeqSim fluid to E300, or add water to a fluid or E300 file with the public PVTsim water parameters (volume shift 0.084004, parachor 10.0, kij 0.5)."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-e300-fluid-io/SKILL.md"
     tags: [pvt, e300, fluid, water, io]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-benchmark-reference-data
-    version: "0.1.0"
-    description: "Turn the mandatory benchmark-validation step of a NeqSim task into a reproducible, source-traceable comparison: a registry of independent reference sources with authority tiers, validated ranges and stated uncertainties (IAPWS-95, Span-Wagner CO2, Setzmann-Wagner methane, GERG-2008, CoolProp HEOS, NIST WebBook), an offline anchor table that runs with no optional dependency, an optional CoolProp backend, and PASS/WARN/FAIL grading that rejects a reference which does not outrank the model basis and emits the benchmark_validation block for results.json. USE WHEN: a task must validate NeqSim output against independent reference data, a benchmark notebook is being written, a benchmark_validation block must be produced, or an existing benchmark claim must be audited for independence and resolution."
+    version: "1.0.0"
+    description: "Reproducible, source-traceable benchmark validation for NeqSim tasks: a registry of reference sources with authority tiers and uncertainties (IAPWS, Span-Wagner, GERG-2008, CoolProp, NIST), an offline anchor table, PASS/WARN/FAIL grading with the three-point minimum, and the benchmark_validation block the report and CI gate consume. USE WHEN: validating NeqSim against independent data, writing a benchmark notebook or block, tracing a deviation to a citable source, or checking a benchmark claim."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/benchmark-reference-data/SKILL.md"
+    path: "skills/pvt/neqsim-benchmark-reference-data/SKILL.md"
     tags: [pvt, benchmark, validation, reference-data, coolprop, uncertainty]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-uncertainty-quantification
-    version: "0.1.0"
-    description: "Monte Carlo uncertainty quantification, tornado sensitivity and global sensitivity analysis for NeqSim tasks: inverse-CDF marginals, Latin hypercube and Halton samplers, a technical/economic model split that caches the expensive flowsheet stage, ascending p10<=p50<=p90 percentiles with a scale-invariant convergence check, a swing-ranked tornado, optional SALib Saltelli/Sobol' and Morris backends that expose the interactions a tornado is blind to, an optional chaospy polynomial-chaos surrogate, and emission of the uncertainty block for results.json. USE WHEN: a task must report P10/P50/P90, a tornado diagram or a probability of a negative outcome, a Monte Carlo loop wraps an expensive NeqSim simulation, parameters must be ranked before a sensitivity budget is committed, or an existing uncertainty block must be audited."
+    version: "1.0.1"
+    description: "Monte Carlo uncertainty, tornado and global sensitivity for NeqSim tasks: P10/P90 marginals, LHS/Halton sampling, a cached technical/economic split, ascending p10<=p50<=p90 percentiles, convergence check, optional SALib Sobol/Morris and chaospy surrogate, and the uncertainty block the report and CI gate consume. USE WHEN: reporting P10/P50/P90, a tornado or a probability of a negative outcome, wrapping an expensive simulation, ranking parameters, or auditing an uncertainty block."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/uncertainty-quantification/SKILL.md"
+    path: "skills/process/neqsim-uncertainty-quantification/SKILL.md"
     tags: [process, uncertainty, monte-carlo, sensitivity, tornado, salib, chaospy]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-pseudocomponent-split-characterization
-    version: "0.1.0"
-    description: "Public plus-fraction (C7+) characterization by a controllable split factor: a Whitson three-parameter gamma molar split, a lumping split factor, and delumping reconstruction. USE WHEN: a task needs to divide a heavy end into pseudocomponents with one adjustable characterization/split factor, compute a delumping split factor from a reference fluid, or reconstruct a detailed composition from a lumped one, before rigorous NeqSim characterization."
+  - name: neqsim-active-learning-surrogate
+    version: "0.2.0"
+    description: "Active-learning Gaussian-process surrogate of a NeqSim flowsheet: runs NeqSim only where the surrogate is least certain, learns where a capacity or spec limit binds (AK-MCS), survives failed runs and feeds neqsim-uncertainty-quantification. USE WHEN: a study needs thousands of NeqSim runs (Monte Carlo, sensitivity, envelope maps) but each takes seconds, or the question is where a limit such as compressor power or a product spec starts to bind."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/pseudocomponent-split-characterization/SKILL.md"
+    path: "skills/process/neqsim-active-learning-surrogate/SKILL.md"
+    tags: [process, surrogate, active-learning, gaussian-process, kriging, uncertainty, capacity, limit-state]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-pseudocomponent-split-characterization
+    version: "1.1.0"
+    description: "USE WHEN: Pedersen or Whitson gamma plus-fraction characterization from laboratory PVT studies, heavy-end QC, contamination review and fluid reports via NeqSim. Also screening splits, lumping, delumping and universal paraffinic-aromatic split factors."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-pseudocomponent-split-characterization/SKILL.md"
     tags: [pvt, characterization, plus-fraction, split-factor, lumping, delumping]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-reference-fluid-synthetic-generation
-    version: "0.1.0"
-    description: "Public helpers to generate representative or synthetic fluid cases from a common reference fluid by adjusting a split/characterization factor, match that factor to measured PVT/separator data, and blend well/fluid compositions into a field composition by molar-rate allocation. USE WHEN: a task must calibrate a heavy-end split factor against measurements, produce field-level or per-case representative fluids from a reference model, or combine several wells/fluids into one allocated field fluid, before rigorous NeqSim characterization."
+    version: "1.0.0"
+    description: "Representative or synthetic fluids from a common reference fluid via a split factor, matched to PVT/separator data; molar-rate blending of well fluids; and, with NO PVT report, a declared best-guess fluid from geothermal gradient, GOR/API bands and analogue trends with low/base/high cases and an assumption register. USE WHEN: calibrating a heavy-end split factor, producing field or per-case fluids, allocating a combined field fluid, or establishing a fluid for a discovery without lab PVT."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/reference-fluid-synthetic-generation/SKILL.md"
+    path: "skills/pvt/neqsim-reference-fluid-synthetic-generation/SKILL.md"
     tags: [pvt, characterization, reference-fluid, synthetic-fluid, allocation, blending]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pvt-regression-characterization-factor
-    version: "0.1.0"
+    version: "1.1.0"
     description: "Public weighted multi-target regression of a split/characterization factor against measured PVT and separator data (saturation pressure, GOR, stock-tank-oil density, formation volume factor). USE WHEN: a task must calibrate one heavy-end characterization factor so a fluid model reproduces several measured PVT/separator quantities at once, with per-target weights and residual reporting, before rigorous NeqSim EOS regression."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/pvt/pvt-regression-characterization-factor/SKILL.md"
+    path: "skills/pvt/neqsim-pvt-regression-characterization-factor/SKILL.md"
     tags: [pvt, regression, characterization, split-factor, calibration]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-hydrate-screening
-    version: "0.1.0"
-    description: "Educational hydrate risk screening placeholder with public assumptions. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
+    version: "2.0.0"
+    description: "Educational hydrate risk screening for natural gas: a public boundary for 20 to 200 bara, or the NeqSim SRK-CPA hydrate temperature when a composition is given. USE WHEN: a task needs a quick hydrate risk triage and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/hydrate-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-hydrate-screening/SKILL.md"
     tags: [flow-assurance, hydrate, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-relief-load-screening
-    version: "0.1.0"
-    description: "Educational fire-case relief load screening placeholder with public assumptions. USE WHEN: a task needs a quick fire-zone relief load triage and should be directed to validated API 520/521 and NeqSim methods for real relief sizing."
+  - name: neqsim-firewater-deluge-design
+    version: "1.0.0"
+    description: "Fire-water and deluge coverage design per NORSOK S-001 / ISO 13702 / NFPA 15: area versus dedicated object demand, nozzle-net sizing from flow and spacing, fire monitors with wind drift, hydraulic feasibility, active-versus-passive substitution. USE WHEN: a task asks if an area has adequate deluge coverage, how many nozzles are needed, or whether monitors or PFP can replace fire water."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/relief-load-screening/SKILL.md"
+    path: "skills/safety/neqsim-firewater-deluge-design/SKILL.md"
+    tags: [safety, firewater, deluge, active-fire-protection, nozzle-layout, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-relief-load-screening
+    version: "1.0.0"
+    description: "Educational fire-case relief load screening indicators for pressure relief devices. USE WHEN: a task needs public, screening-level fire-case relief load estimates and capacity flags without proprietary relief design methods."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-relief-load-screening/SKILL.md"
     tags: [safety, relief, fire-case, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-depressurization-screening
-    version: "0.1.0"
+    version: "1.1.0"
     description: "Educational blowdown and depressurization screening with time-to-target and low-temperature flags. USE WHEN: a task needs a public, screening-level blowdown time indicator and auto-refrigeration low-temperature triage without proprietary blowdown design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/depressurization-screening/SKILL.md"
+    path: "skills/safety/neqsim-depressurization-screening/SKILL.md"
     tags: [safety, depressurization, blowdown, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-vacuum-collapse-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational vacuum-collapse (implosion) screening for a blocked-in vessel that cools down, with vacuum-depth and external-rating flags. USE WHEN: a task needs a public, screening-level check of whether a closed vessel cooldown or steam/vapour condensation can pull a vacuum below the external pressure rating, without proprietary vacuum-collapse design methods."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/vacuum-collapse-screening/SKILL.md"
+    path: "skills/safety/neqsim-vacuum-collapse-screening/SKILL.md"
     tags: [safety, vacuum, implosion, external-pressure, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-line-velocity-check
-    version: "0.1.0"
-    description: "Educational process line velocity screening against erosional velocity and a velocity guideline. USE WHEN: a task needs a public, screening-level check that a pipe flow velocity sits within erosional-velocity and NORSOK/API line-velocity guidelines before detailed line sizing."
+    version: "1.0.0"
+    description: "Educational process line velocity screening against erosional velocity and recommended velocity guidelines. USE WHEN: a task needs a public, screening-level check that a pipe or line operates within erosional and recommended velocity limits before detailed line sizing."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/line-velocity-check/SKILL.md"
+    path: "skills/process/neqsim-line-velocity-check/SKILL.md"
     tags: [process, line-sizing, velocity, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-sand-erosion-screening
+  - name: neqsim-erd-reach-screening
+    version: "1.0.0"
+    description: "Educational extended-reach well screening: build-and-hold path and Johancsik soft-string torque and drag, torque-limited reach versus friction and drill string, calibrated to a rig's longest historic well. USE WHEN: a task asks whether a platform or fixed-rig well can reach a target at a given horizontal departure and TVD, how reach depends on friction factor or drill-string torque rating, or how a new long-reach keeper or infill well compares with the rig's history before detailed well design."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-erd-reach-screening/SKILL.md"
+    tags: [wells, extended-reach, torque-drag, drilling, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-well-log-reading
+    version: "1.0.0"
+    description: "Read DLIS and LIS well logs with equinor/dlisio and LAS 1.2/2.0 with a built-in parser into one model: frames, curves, units, canonical mnemonics, nulls as NaN, depth in metres, curve inventory and SHA-256 provenance. Zone statistics, event-window contrast and resampling. USE WHEN: a task has well-log files (petrophysics, formation tops, loss or fault picks, H2S vs formation, offset-well evidence)."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-well-log-reading/SKILL.md"
+    tags: [wells, well-logs, dlis, lis, las, dlisio, petrophysics, formation-tops, data-reading, provenance]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-seismic-segy-reading
+    version: "1.0.0"
+    description: "Read SEG-Y seismic with equinor/segyio: geometry (inline/crossline ranges, header-byte fallback, unstructured 2-D), scaled trace coordinates, bin spacing, CRS hints, amplitude QA, inline/crossline/slice sections, nearest trace at a well, fences along map polylines, PNG sections and seismic_dataset_evidence.v1. USE WHEN: a task has SEG-Y files and needs structural context, a well tie or a fence."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-seismic-segy-reading/SKILL.md"
+    tags: [seismic, segy, segyio, structure, fence, well-tie, subsurface, data-reading, provenance]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-seismic-structure-to-reservoir
+    version: "1.0.0"
+    description: "Seismic or mapped structure to a screening reservoir model: finds surfaces, SEG-Y, logs and ties in task folders; reads IRAP/ZMAP+/XYZ or tracks a horizon from a well seed; time-to-depth on well ties; crest, spill and closure; area and GRV per contact; builder inputs, gate records and an OPM grid. USE WHEN: a reservoir model should use seismic or interpreted horizons."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-seismic-structure-to-reservoir/SKILL.md"
+    tags: [seismic, structure, horizon, closure, spill-point, grv, depth-conversion, reservoir-model, opm-flow, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-multisegment-well-completion
     version: "0.1.0"
+    description: "Multi-segment well completions with inflow-control devices: adds plain WELSEGS/COMPSEGS to standard wells, writes the completor case (AICD, spiral ICD, nozzle valve, DAR/density) and runs equinor/completor to an OPM/Eclipse deck; OPM device equations with NeqSim phase properties; zonal water and gas change at equal oil. USE WHEN: screening AICD/ICD/DAR completions or building a multi-segment deck."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-multisegment-well-completion/SKILL.md"
+    tags: [wells, completion, aicd, icd, dar, inflow-control, multisegment, completor, opm-flow, capacity-increase, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-crs-geodetic-checks
+    version: "1.0.0"
+    description: "CRS and datum checks for map, survey and layout data: explicit, provenance-recorded transforms (equinor/geodetic-engine, else pyproj with the same rules); named operations checked against their area of use; swapped lat/lon, degrees-as-metres and non-RFC 7946 GeoJSON; datum-ambiguity shift; grid convergence, scale factor and grid against geodesic route length. USE WHEN: positions, routes or distances come from maps, surveys or GIS."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/engineering-data/neqsim-crs-geodetic-checks/SKILL.md"
+    tags: [crs, datum, epsg, proj, geodesy, gis, geojson, surf-layout, coordinates, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-dynamic-model-identification
+    version: "1.1.0"
+    description: "Dynamic model identification from plant data with equinor/TimeSeriesAnalysis, joined to NeqSim physics: gain, time constant and delay; PID tuning; closed-loop model and disturbance; NeqSim gains to check identified ones; physics residuals that separate equipment change from sensor fault; replay of identified models; move forecasts with backtest; advisory loop: plan, pace and verify production moves; usability gate. USE WHEN: root cause, control-loop or monitoring studies use historian data."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-dynamic-model-identification/SKILL.md"
+    tags: [system-identification, pid, closed-loop, control-authority, historian, root-cause, timeseries, dynamics, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-well-test-calibration
+    version: "1.0.0"
+    description: "Calibrate a well's lift and inflow model on raw test-separator data with NeqSim: recombine the well stream from actual separator gas/oil volumes, convert to stock tank through the real separation train, tune heat transfer U and head factor kH with priors, update inflow only from gauge tests, gate on a held-out test, virtual flow meter from a gauge. USE WHEN: well tests should tune a well model automatically."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-well-test-calibration/SKILL.md"
+    tags: [wells, well-test, test-separator, recombination, vlp, calibration, virtual-flow-meter, production-optimization]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-well-design-study
+    version: "1.0.0"
+    description: "Screening well design study and well-plan document: pressure/fracture window, casing seats, kick tolerance, casing and tubing design (API TR 5C3) with load-basis comparison, torque and drag, ECD, offset calibration, time and cost P10/P50/P90, fail-closed validation, A3 well schematic, BOP and barrier sketches, Gantt, risk matrix and a professional Word report. USE WHEN: a concept or pre-FEED well design or well plan is needed, especially with offset wells."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-well-design-study/SKILL.md"
+    tags: [wells, well-design, well-plan, casing, kick-tolerance, torque-drag, offset-wells, time-cost, report, screening]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-integrated-well-planning
+    version: "1.0.2"
+    description: "Integrated well planning for oil, gas-condensate, water- and gas-injection wells (onshore, platform, subsea): provenance-tracked basis, NeqSim reservoir-well-facility chain (IPR, drift-flux VLP, injectivity, hydrate, annulus pressure, tubing movement), operating envelopes, barrier schematics, alternatives, A3 drawings, hand-off schemas, report and capability ledger. USE WHEN: a well must be sized, compared or documented from reservoir, fluid, host and completion data."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-integrated-well-planning/SKILL.md"
+    tags: [wells, well-planning, nodal-analysis, injectivity, operating-envelope, barriers, flow-assurance, integrity, drawings, report]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-h2s-phase-partitioning
+    version: "1.0.0"
+    description: "Educational H2S gas/oil/water partitioning with NeqSim SRK-CPA through a separator train, and back-calculation of wellstream H2S from measured separator-gas H2S. USE WHEN: a task has H2S measured in separator or export gas and needs wellstream H2S, the H2S split between gas, oil and produced water, a sour-service pH2S screen, or a gas-to-well H2S conversion table."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-h2s-phase-partitioning/SKILL.md"
+    tags: [h2s, souring, partitioning, separator, sour-service, cpa, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reservoir-souring-correlation
+    version: "1.1.0"
+    description: "Educational reservoir souring screening: seawater fraction from tracers, automatic per-well H2S-versus-seawater-fraction correlations updated from new data, and a substrate-limited mixing-zone H2S bound. USE WHEN: a task asks how well or produced-water H2S develops with seawater breakthrough, needs per-well H2S correlations for a production model, or an upper bound on biogenic souring."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-souring-correlation/SKILL.md"
+    tags: [h2s, souring, waterflood, seawater-fraction, correlation, reservoir, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-h2s-safety-impact
+    version: "0.1.0"
+    description: "Screening workflow and helpers for the safety impact of H2S in produced gas: partial pressure and sour-service flag per location, toxic reach of the release scenarios, detector equivalence, SO2 from flare and fuel gas, export-gas blending, scavenger demand and vapour over produced water, with an evidence gate. USE WHEN: a tie-in, SURF or process safety study must say what the H2S content (estimated or measured) changes in materials, detection, consequence and gas quality."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-h2s-safety-impact/SKILL.md"
+    tags: [h2s, sour-service, toxic, safety, detection, flare, export-gas, scavenger, screening, evidence-gate]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reservoir-mercury-estimation
+    version: "0.1.0"
+    description: "Screening estimate of elemental mercury in the gas of a reservoir, prospect or discovery: shrinkage model calibrated on tested wells (reservoir age class, province, temperature), analogue tests, NeqSim mineral limits (cinnabar and liquid mercury) and a report with P10/P50/P90. USE WHEN: asked what mercury to expect from a new reservoir, how certain it is, whether a measured value is plausible, or which mineral reaction limits mercury."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-mercury-estimation/SKILL.md"
+    tags: [mercury, reservoir, prospect, mineral-equilibrium, cinnabar, uncertainty, screening, report]
+    min_neqsim_version: "3.30.0"
+  - name: neqsim-reservoir-h2s-mineral-buffer
+    version: "0.1.0"
+    description: "Original (pre-souring) H2S in reservoir fluids from mineral buffering: pyrite + Fe-carbonate with the CH4/CO2 of the fluid fixes the H2S fugacity, which explains the exponential rise of H2S with reservoir temperature (Haaland 1999 correlation, about 54 kJ/mol). USE WHEN: a task asks what H2S to expect in a new reservoir or discovery, why H2S rises with temperature, whether a measured H2S is natural or souring, or which mineral reaction controls H2S."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-h2s-mineral-buffer/SKILL.md"
+    tags: [h2s, reservoir, mineral-buffer, pyrite, siderite, thermodynamics, sour-gas, screening]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-reservoir-h2s-estimation
+    version: "0.1.0"
+    description: "Screening estimate of H2S in the test gas of a reservoir, prospect or discovery: NeqSim pyrite and Fe-carbonate buffer flashed to separator gas, calibrated on measured wells per depositional setting, with an uncertainty budget (temperature, CO2, pressure), P10/P50/P90, sour-service and gas-specification screening and a report. USE WHEN: asked what H2S to expect from a new reservoir, how certain it is, or whether a reading is plausible."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-h2s-estimation/SKILL.md"
+    tags: [h2s, reservoir, prospect, mineral-buffer, uncertainty, sour-service, screening, report]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-well-trajectory-anticollision
+    version: "1.0.0"
+    description: "Educational 3D well path and anti-collision screening: minimum curvature, curve-hold from kick-off or sidetrack tie-in, reduced MWD uncertainty, ISCWSA separation factor against offsets, parent exit, slot check and target pull-back. USE WHEN: a task needs a concept well path, whether it clears existing wellbores, the governing offset, how far to move a target, or if a slot is free before an official anti-collision run."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-well-trajectory-anticollision/SKILL.md"
+    tags: [wells, trajectory, anti-collision, directional-drilling, separation-factor, iscwsa, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-sand-erosion-screening
+    version: "1.0.0"
     description: "Educational sand-erosion and remaining-wall-life screening for solids-bearing lines. USE WHEN: a task needs a public, screening-level estimate of sand erosion rate, cumulative wall loss, and remaining wall life from a sand production rate before detailed DNV RP O501 erosion analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/sand-erosion-screening/SKILL.md"
+    path: "skills/process/neqsim-sand-erosion-screening/SKILL.md"
     tags: [process, erosion, sand, integrity, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-compressor-operating-window-check
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational compressor operating window screening against surge and stonewall margins. USE WHEN: a task needs a public, screening-level check that a centrifugal compressor operating point sits inside the surge and stonewall limits before detailed performance review."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/compressor-operating-window-check/SKILL.md"
+    path: "skills/process/neqsim-compressor-operating-window-check/SKILL.md"
     tags: [process, compressor, operating-window, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-compressor-antisurge-recycle
-    version: "0.1.0"
-    description: "Set up anti-surge recycle control for a centrifugal compressor in NeqSim, including compressor-chart generation, steady-state AntiSurgeRecycleCalculator use, dynamic AntiSurgeController PI control, and CompressorAntiSurgeApplication topology binding for hot/cold recycle valves and speed runback. USE WHEN: a task needs to protect a NeqSim compressor from surge with a recycle (spill-back) loop and a compressor performance chart is either supplied or must be generated."
+    version: "2.0.0"
+    description: "Anti-surge recycle for centrifugal compressors in NeqSim: chart generation, AntiSurgeRecycleCalculator, dynamic AntiSurgeController, CompressorAntiSurgeApplication binding, MinimumSpeedRecycleControllerStructure split-range control, speed-solve convergence and recycle power/CO2 savings. USE WHEN: a task must protect a compressor from surge with a recycle loop, coordinate speed and recycle at minimum speed, or value avoided recycle."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/compressor-antisurge-recycle/SKILL.md"
+    path: "skills/process/neqsim-compressor-antisurge-recycle/SKILL.md"
     tags: [process, compressor, anti-surge, recycle, compressor-chart, surge, stonewall]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-dynamic-process-preparation
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Prepare NeqSim ProcessSystem and ProcessModel flowsheets for dynamic simulation, including equipment holdup, mechanical-design, and volume-readiness checks. USE WHEN: a task needs to convert a steady-state NeqSim process into a dynamic-ready model before runTransient calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/dynamic-process-preparation/SKILL.md"
+    path: "skills/process/neqsim-dynamic-process-preparation/SKILL.md"
     tags: [process, dynamic-simulation, process-system, process-model, mechanical-design]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-dynamic-instrument-controller-setup
-    version: "0.2.0"
+    version: "1.0.0"
     description: "Set up measurement devices and PID-style controllers for NeqSim dynamic process simulations. USE WHEN: a task needs to add transmitters, controller devices, valve manipulation, setpoints, controller action, and autotuning workflow guidance before runTransient calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/dynamic-instrument-controller-setup/SKILL.md"
+    path: "skills/process/neqsim-dynamic-instrument-controller-setup/SKILL.md"
     tags: [process, dynamic-simulation, instruments, controllers, pid]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-hydrate-margin-check
-    version: "0.1.0"
+    version: "1.1.0"
     description: "Educational hydrate operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a hydrate equilibrium temperature and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/hydrate-margin-check/SKILL.md"
+    path: "skills/flow-assurance/neqsim-hydrate-margin-check/SKILL.md"
     tags: [flow-assurance, hydrate, margin, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-meg-loop
+    version: "0.1.2"
+    description: "MEG hydrate-inhibition loop screening with NeqSim (SRK-CPA): lean MEG rate to meet a hydrate margin at the design pressure and coldest temperature, rich MEG and Hammerschmidt cross-check, MEG losses, regeneration water, reboiler temperature and duty, salt build-up and reclaimer slipstream, and lean-quality trade-off. USE WHEN: sizing MEG injection or regeneration for a gas tie-back."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-meg-loop/SKILL.md"
+    tags: [flow-assurance, hydrate, meg, glycol, inhibition, regeneration, reclaimer, salt, tie-back]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-ccs-transport-chain
+    version: "0.2.0"
+    description: "CO2 transport chain screening for CCS with NeqSim: pipeline profile, single-phase margin to the two-phase boundary at every station, water solubility margin, impurity specification (DensePhaseCO2Corrosion), depressurisation temperature and dry ice, and the injection well (CO2InjectionWellAnalyzer) against reservoir and fracture pressure. USE WHEN: screening a CO2 pipeline-to-injector chain, its CO2 specification, operating pressure or blowdown."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-ccs-transport-chain/SKILL.md"
+    tags: [flow-assurance, ccs, co2, dense-phase, pipeline, injection, depressurisation, dry-ice, dnv-rp-f104]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-co2-corrosion-profile
+    version: "0.2.1"
+    description: "CO2 corrosion along a flowline with NeqSim: Beggs-Brill or own profile, CPA-flash free water and acid gas, M-506 pH, NORSOK M-506 Rev. 2 rate with glycol correction and inhibitor availability, wall loss vs allowance, top-of-line condensation screen, H2S regime and ISO 15156 region, dense-phase CO2, NeqSim materials review. USE WHEN: screening internal corrosion, allowance or carbon steel vs CRA for a flowline, tie-in or CO2 line."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-co2-corrosion-profile/SKILL.md"
+    tags: [flow-assurance, corrosion, co2, norsok-m-506, materials, norsok-m-001, ccs, flowline, integrity]
+    min_neqsim_version: "3.30.0"
+
+  - name: neqsim-fluid-commingling-compatibility
+    version: "0.3.0"
+    description: "Blend-sweep screening of two commingled fluids with NeqSim: asphaltene destabilisation (live-oil refractive index, de Boer, blend onset pressure from a solid model calibrated to a measured onset), gas breakout, blend hydrate and wax appearance temperature, calcium naphthenates, separator H2S/CO2. USE WHEN: a tie-in, commingled well or shared flowline mixes a new fluid with a host fluid and the question is whether the mixture behaves worse than either fluid alone, or which blend ratio is worst."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-fluid-commingling-compatibility/SKILL.md"
+    tags: [flow-assurance, commingling, tie-in, asphaltene, refractive-index, hydrate, h2s, compatibility]
+    min_neqsim_version: "3.29.0"
+
   - name: neqsim-wax-margin-check
-    version: "0.1.0"
+    version: "1.1.0"
     description: "Educational wax operating-margin screening placeholder with public assumptions. USE WHEN: a task needs a quick check of whether an operating point keeps a safe temperature margin above a wax appearance temperature and should be directed to validated NeqSim methods for real calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/wax-margin-check/SKILL.md"
+    path: "skills/flow-assurance/neqsim-wax-margin-check/SKILL.md"
     tags: [flow-assurance, wax, margin, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-produced-water-scale-screening
-    version: "0.1.0"
-    description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), and should be directed to validated NeqSim checkScalePotential methods for design-grade work."
+    version: "2.1.0"
+    description: "Public produced-water brine builder and screening-level scale evaluation. USE WHEN: a task needs to turn an ion analysis, preset, or TDS value into a NeqSim-ready electrolyte ion mapping and a quick scale/mixing-incompatibility screening (BaSO4, SrSO4, CaSO4, CaCO3), with a temperature-dependent MCP screening handoff."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/produced-water-scale-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-produced-water-scale-screening/SKILL.md"
     tags: [flow-assurance, produced-water, scale, brine, electrolyte, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-surf-cooldown-screening
-    version: "0.1.0"
+    version: "2.0.0"
     description: "Educational SURF flowline/riser cooldown and no-touch-time screening placeholder with public assumptions. USE WHEN: a task needs a quick, public estimate of how long an insulated subsea flowline stays above its hydrate formation temperature after shutdown, and should be directed to validated NeqSim methods for real cooldown and hydrate calculations."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/surf-cooldown-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-surf-cooldown-screening/SKILL.md"
     tags: [flow-assurance, surf, subsea, cooldown, hydrate, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pressure-drop-screening
-    version: "0.1.0"
+    version: "1.1.0"
     description: "Educational single-phase line pressure-drop screening against a recommended pressure-gradient guideline. USE WHEN: a task needs a public, screening-level Darcy-Weisbach pressure-drop estimate and a check against NORSOK P-002 / GPSA style line pressure-gradient guidelines before detailed hydraulic design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/pressure-drop-screening/SKILL.md"
+    path: "skills/process/neqsim-pressure-drop-screening/SKILL.md"
     tags: [process, pressure-drop, hydraulics, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-umbilical-design
+    version: "1.0.0"
+    description: "Subsea umbilical sizing and drawings with the NeqSim umbilical physics: tube wall, cross-section and weights, armour from catenary tension, chemical and hydraulic line friction and response, power cable with charging current, design checks, figures and study hand-off. USE WHEN: a SURF or tie-back task needs an umbilical sized and drawn instead of a cost-library line item, or chemical injection, hydraulic response, power step-out or bend radius must be answered."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-umbilical-design/SKILL.md"
+    tags: [subsea, surf, umbilical, hydraulics, chemical-injection, power-cable, visualization, screening]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-marine-operations-weather-window
+    version: "1.0.0"
+    description: "Educational weather-window planning for offshore marine campaigns: a sequence of Hs and wind restricted operations simulated over every start date of a hindcast gives P10/P50/P90 duration including waiting on weather, a monthly view, probability of finishing inside a budget, and a cost ranking of vessel options. USE WHEN: a tie-back, survey, lay, installation or intervention concept needs campaign duration, season choice or vessel option screening before a marine contractor study."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-marine-operations-weather-window/SKILL.md"
+    tags: [subsea, marine-operations, weather-window, vessel, installation, tie-back, screening]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-polymeric-flowline-screening
+    version: "1.0.0"
+    description: "Educational screening of thermoplastic (polymeric) subsea flowlines: hoop pressure from a vendor table or thin-wall relation, external collapse, gas permeation against annulus vent capacity, steady arrival temperature against bare steel, and bend radius from a strain limit; missing evidence is reported as data gaps. USE WHEN: a tie-back concept considers polymeric or reinforced thermoplastic flowlines instead of steel or flexibles and needs a first screen before vendor qualification."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-polymeric-flowline-screening/SKILL.md"
+    tags: [subsea, surf, polymeric, thermoplastic, flowline, permeation, collapse, screening]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-riser-well-assignment
+    version: "1.1.0"
+    description: "Mixed-integer optimisation of which well connects to which riser and manifold: splitter risers (several wells per riser), LP-only and HP-only risers, temperature-limited injection risers, riser reach versus well slot, shared manifold and facility limits, and ROV swap cost, shut-in loss and swap budget over multi-year periods. USE WHEN: planning or reviewing a riser plan, a riser swap campaign or well-riser pairing on a floating host."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-riser-well-assignment/SKILL.md"
+    tags: [subsea, riser, wells, optimization, milp, swap-campaign, manifold, splitter]
+    min_neqsim_version: "3.29.0"
+
+  - name: neqsim-subsea-hot-tap-screening
+    version: "1.0.0"
+    description: "Educational screening of a mechanical-clamp hot tap on a live subsea pipeline: branch-to-run ratio, tee pressure and temperature rating, remaining wall against a hoop minimum, line velocity during cutting, hydrate margin and branch bending moment, with missing evidence reported as data gaps. USE WHEN: a tie-in concept proposes tapping an existing flowline or pipeline instead of a planned tie-in spool and needs a first go/no-go screen before a hot-tap contractor study."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-subsea-hot-tap-screening/SKILL.md"
+    tags: [subsea, tie-in, hot-tap, pipeline, hydrate, screening]
+    min_neqsim_version: "3.29.0"
+
   - name: neqsim-flow-induced-vibration-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational flow-induced vibration (FIV) screening using a public fluid kinetic-energy (rho v^2) likelihood-of-failure index. USE WHEN: a task needs a public, screening-level check of whether a main-line flow velocity and density produce a kinetic-energy level that warrants a detailed Energy Institute style FIV assessment before piping vibration design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/flow-induced-vibration-screening/SKILL.md"
+    path: "skills/process/neqsim-flow-induced-vibration-screening/SKILL.md"
     tags: [process, vibration, piping, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-thermowell-wake-frequency
+    version: "1.0.0"
+    description: "Screening wake-frequency check of thermowells (fs/fn at most 0.4, ASME PTC 19.3 TW-2016 style) and how pressure or flow changes move it. USE WHEN: a pressure reduction, rate increase or bypass change raises gas velocity at a thermowell, operations trend a frequency ratio, or a thermowell vibration or fatigue question needs a velocity, margin or lowest-pressure estimate."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-thermowell-wake-frequency/SKILL.md"
+    tags: [process, vibration, piping, thermowell, screening]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-pipe-wall-thickness-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational process-pipe wall-thickness screening using the public ASME B31.3 hoop-stress (Barlow style) equation. USE WHEN: a task needs a public, screening-level minimum wall-thickness estimate and a check against a nominal schedule wall before detailed piping or pipeline mechanical design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/pipe-wall-thickness-screening/SKILL.md"
+    path: "skills/process/neqsim-pipe-wall-thickness-screening/SKILL.md"
     tags: [process, piping, mechanical, wall-thickness, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-flare-radiation-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational flare thermal-radiation screening using the public API 521 / API 537 point-source equation. USE WHEN: a task needs a public, screening-level estimate of radiant heat flux at a distance from a flare and a check against allowable radiation limits before detailed flare and radiation design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/flare-radiation-screening/SKILL.md"
+    path: "skills/safety/neqsim-flare-radiation-screening/SKILL.md"
     tags: [safety, flare, radiation, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-psv-orifice-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational pressure-safety-valve orifice screening using the public API 520 Part I critical gas-flow equation. USE WHEN: a task needs a public, screening-level required PSV orifice area and a mapped API orifice letter before detailed relief-valve sizing and selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/psv-orifice-screening/SKILL.md"
+    path: "skills/safety/neqsim-psv-orifice-screening/SKILL.md"
     tags: [safety, relief, psv, orifice, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-hazop-node-pack
+    version: "1.0.0"
+    description: "Vendor-neutral HAZOP preparation from P&ID layouts. USE WHEN: a facilitator needs a node pack (marked-up P&ID per node, item/mode tables, seeded guide-word deviations incl. well, SURF, riser, HIPPS, pig receiver) with evidence gates, or a P&ID needs a screening check of safeguard placement (thermal relief, pig trap, ESDV, HIPPS voting, EDP orifice, vents, duplicate tags). Prompts for the team, not findings or compliance."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-hazop-node-pack/SKILL.md"
+    tags: [safety, hazop, pid, node-pack, placement-rules, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-process-safety-study
+    version: "0.3.0"
+    description: "Vendor-neutral workflow for a full process safety study of a tie-in, modification or new facility: scoping, evidence gates and document register, HAZID, consequence, relief/blowdown/flare, transient and OLGA verification, SIL/LOPA/SRS, explosion CFD, QRA, HAZOP preparation, barriers, ESD cause and effect, reporting. USE WHEN: a safety study needs the order of work, the skill or agent per step, acceptance gates, and the traps found in earlier studies."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-process-safety-study/SKILL.md"
+    tags: [safety, process-safety, study-workflow, evidence-gate, hazid, hazop, sil, qra, orchestration]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-safety-function-coverage-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational process safety-function coverage screening using the public API RP 14C / ISO 10418 SAFE-chart concept. USE WHEN: a task needs a public, screening-level check of whether a process component has the typically required protective functions (PSH, PSL, PSV, LSH, LSL, etc.) before a formal SAFE-chart and safety analysis review."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/safety-function-coverage-screening/SKILL.md"
+    path: "skills/safety/neqsim-safety-function-coverage-screening/SKILL.md"
     tags: [safety, safe-chart, protective-functions, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-water-dewpoint-dehydration-screening
-    version: "0.1.0"
-    description: "Educational gas water-content and dehydration screening using a public saturated-water-content correlation. USE WHEN: a task needs a public, screening-level estimate of saturated water content in natural gas and a check against a sales-gas water spec before detailed dehydration design."
+    version: "1.1.0"
+    description: "Educational gas water-content and dehydration screening using the public GPSA Bukacek saturated-water-content correlation. USE WHEN: a task needs a public, screening-level estimate of saturated water content in natural gas, a check against a sales-gas water spec, or a decision on whether a stated stream composition is already DEHYDRATED or merely cooled and knocked out (the saturation test), before detailed dehydration design or before asserting any hydrate/ice finding."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/water-dewpoint-dehydration-screening/SKILL.md"
+    path: "skills/process/neqsim-water-dewpoint-dehydration-screening/SKILL.md"
     tags: [process, dehydration, water-content, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-adsorbent-capillary-condensation-screening
+    version: "1.0.0"
+    description: "Educational screening of the maximum allowable condensable-contaminant concentration in a gas feeding a fixed adsorbent bed (mercury guard bed, molecular sieve, catalyst guard) before capillary condensation floods the sorbent pores. USE WHEN: a task needs a public, screening-level contaminant ppmv limit from the Kelvin equation and a sorbent pore radius, or needs to explain why a bed degrades with no free liquid at the inlet."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-adsorbent-capillary-condensation-screening/SKILL.md"
+    tags: [process, adsorbent, guard-bed, capillary-condensation, methanol, mercury, screening, education]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-teg-dehydration-modeling
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Build a validated, closed-loop TEG (triethylene glycol) gas dehydration plant in NeqSim, including absorber, flash drum, regeneration column, stripper, lean-TEG recycle, and still-vent emission classification. USE WHEN: a task needs a runnable NeqSim TEG dehydration flowsheet (water dew point, lean-TEG purity, NMVOC/methane/benzene still-vent emissions) rather than a screening-level water-content estimate."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/teg-dehydration-modeling/SKILL.md"
+    path: "skills/process/neqsim-teg-dehydration-modeling/SKILL.md"
     tags: [process, dehydration, teg, glycol, emissions]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-compressor-power-screening
-    version: "0.1.0"
+    version: "1.0.1"
     description: "Educational centrifugal-compressor power screening using the public polytropic-head equation (API 617 / API 619 style). USE WHEN: a task needs a public, screening-level estimate of polytropic head, discharge temperature, and gas power for a single compression stage before detailed compressor selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/compressor-power-screening/SKILL.md"
+    path: "skills/process/neqsim-compressor-power-screening/SKILL.md"
     tags: [process, compressor, power, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-fired-heater-duty-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational fired-heater duty and radiant-flux screening using public energy-balance relations (API 560 style). USE WHEN: a task needs a public, screening-level estimate of process duty, fired duty, fuel rate, and average radiant flux for a fired heater before detailed thermal design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/fired-heater-duty-screening/SKILL.md"
+    path: "skills/process/neqsim-fired-heater-duty-screening/SKILL.md"
     tags: [process, fired-heater, duty, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-resource-classification-screening
-    version: "0.1.0"
-    description: "Educational petroleum resource classification screening using the public SPE-PRMS framework and the open Norwegian Petroleum Directorate resource-class scheme. USE WHEN: a task needs a public, screening-level mapping of a project maturity stage to a reserves, contingent-resources, or prospective-resources category before a formal resource estimate."
+    version: "1.0.0"
+    description: "Educational petroleum resource classification screening using public SODIR RC0-RC9 project maturity and SPE-PRMS categories as independent axes. USE WHEN: a task needs to classify historical production, reserves, contingent resources, or undiscovered/prospective resources without confusing maturity with 1P/2P/3P or 1C/2C/3C uncertainty."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/resource-classification-screening/SKILL.md"
-    tags: [field-development, reserves, resource-classification, screening, education]
+    path: "skills/field-development/neqsim-resource-classification-screening/SKILL.md"
+    tags: [field-development, sodir, prms, reserves, resource-classification, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-reservoir-depletion-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational reservoir tank-depletion vs time screening with gas/oil and water-cut evolution. USE WHEN: a task needs a public, screening-level pressure-decline and production profile over time from a recoverable volume and offtake rate before detailed NeqSim SimpleReservoir or reservoir-engineering modelling."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/reservoir-depletion-screening/SKILL.md"
+    path: "skills/field-development/neqsim-reservoir-depletion-screening/SKILL.md"
     tags: [field-development, reservoir, depletion, production-profile, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-norwegian-continental-shelf-data
-    version: "0.4.0"
-    description: "Public Norwegian Continental Shelf (NCS) reference-facts database, carbon-cost basis, decline-curve forecasting, and screening analysis. USE WHEN: a task needs offline, source-attributed NCS production, resource, field, carbon-cost/emission-abatement, or Arps decline-forecast facts (from norskpetroleum.no / Norwegian Offshore Directorate FactPages) to orient a production, resource-accounting, field-inventory, emission-reduction, or production-forecast screening before a validated NeqSim reservoir/process study."
+  - name: neqsim-reservoir-facility-value-chain
+    version: "1.0.0"
+    description: "History-match and forecast a gas chain from reservoir to export: p/z tank from shut-in wellhead pressure, well deliverability, facility capacity from process-model sweeps, separation pressure at the supply/capacity crossing, multi-field export coupling, scenarios, P10/P90. USE WHEN: linking reservoir depletion to a platform or export system, history matching, finding whether wells or facility limit production, or valuing compression and well levers."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/norwegian-continental-shelf-data/SKILL.md"
+    path: "skills/field-development/neqsim-reservoir-facility-value-chain/SKILL.md"
+    tags: [field-development, reservoir, material-balance, deliverability, facility-capacity, value-chain, history-match, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reservoir-surface-coupling
+    version: "0.2.0"
+    description: "Couples a reservoir-simulator agent (OPM Flow/Eclipse) and a NeqSim surface model in a fixed-point loop: surface THP/lift/rate constraints per year, reservoir profile under them, repeat until they agree; downstream NeqSim calculations read only the converged profile. USE WHEN: a tie-back or field-development study combines reservoir simulation with surface hydraulics, or two agents would otherwise hand off one-way with an assumed BHP floor."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-reservoir-surface-coupling/SKILL.md"
+    tags: [field-development, reservoir, network, vfp, coupling, tie-back, opm-flow, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reservoir-model-builder
+    version: "1.0.0"
+    description: "Screening-level reservoir model from whatever data exists, on a maturity ladder from one public volume to a full static model, with ranked source ladders per ingredient. USE WHEN: a field has only open data, a best-guess structure without seismic/logs/contacts is needed, volumetrics or depth defaults, recovery and well count from analogues, static arrays to OPM Flow GRID/PROPS reconciled to P90/P50/P10, or a SimpleReservoir/WellFlow spec with provenance."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-reservoir-model-builder/SKILL.md"
+    tags: [field-development, reservoir, volumetrics, material-balance, provenance, data-maturity, screening, structural-model, assumption-register, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-norwegian-continental-shelf-data
+    version: "1.0.0"
+    description: "Public Norwegian Continental Shelf reference facts, carbon-cost basis, Arps decline forecasting and screening analysis. USE WHEN: a task needs offline, source-attributed NCS production, resource, field, carbon-cost/abatement or decline-forecast facts (norskpetroleum.no / Sodir FactPages) to orient a production, resource-accounting, field-inventory, emission-reduction or forecast screening before a validated NeqSim study."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-norwegian-continental-shelf-data/SKILL.md"
     tags: [field-development, norwegian-continental-shelf, production, resources, open-data, database, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-field-layout-import
+  - name: neqsim-ncs-infrastructure-network
+    version: "1.0.0"
+    description: "Open-data graph of the Norwegian Continental Shelf export system - fields, discoveries, hosts, trunklines, processing plants, receiving terminals and markets - built live from Sodir, norskpetroleum.no and Gassco, with NeqSim hand-offs (TiebackAnalyzer, HostFacility, LoopedPipeNetwork). USE WHEN: a task must know how NCS fields reach market, which fields share a pipeline or plant, trunkline/plant loading, what an outage strands, single points of failure, or which host a discovery can tie into."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-ncs-infrastructure-network/SKILL.md"
+    tags: [field-development, norwegian-continental-shelf, infrastructure, pipelines, gas-transport, network, open-data, open-api, tie-back, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-ncs-area-process-model
     version: "0.1.0"
+    description: "Assemble one common NeqSim ProcessModel for an NCS catchment: all field/platform models that deliver to one terminal (Kollsnes, Kaarstoe, Nyhamna, Mongstad) plus shared structures and export pipelines, with back-pressure coupling, common fluid basis and verification against terminal flow. USE WHEN: field models exist and a value-chain model to a terminal is wanted, or a shared export line couples several platforms."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-ncs-area-process-model/SKILL.md"
+    tags: [field-development, norwegian-continental-shelf, value-chain, process-model, export-pipeline, terminal, kollsnes, network, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-ncs-ownership-equity
+    version: "1.0.0"
+    description: "Reads who owns Norwegian Continental Shelf fields, discoveries and licences from Sodir (partners, equity %, operator, history, company portfolio) and turns it into net-equity inputs for field evaluation and economics. Prospect equity is not public: user-supplied or a labelled licence proxy. USE WHEN: an evaluation needs partners and working interests, a net-to-company view of volumes, capex, opex or cash flow, a portfolio roll-up, or a check of an equity assumption."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-ncs-ownership-equity/SKILL.md"
+    tags: [field-development, norwegian-continental-shelf, ownership, equity, licensee, discovery, prospect, economics, open-data, open-api, screening]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-sodir-open-data
+    version: "1.0.0"
+    description: "Map and read-only client for ALL Sodir (Sokkeldirektoratet) open data: DataService REST with 112 FactPages tables/layers (wellbores, DST, tops, fields, reserves, production, owners, facilities, pipelines, licences, surveys, CO2), FactPages CSV, FactMaps, bulk files. USE WHEN: a task needs an official NCS fact or must pick the right Sodir layer. Keyless, NLOD 2.0."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-sodir-open-data/SKILL.md"
+    tags: [field-development, norwegian-continental-shelf, sodir, factpages, factmaps, open-data, open-api, wellbore, reserves, production, licence, pipelines, co2-storage, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-near-field-discoveries
+    version: "1.0.0"
+    description: "Inventory and map of the discoveries, fields, evaluation plans and hosts around a target on the NCS (Sodir) and in Brazil (ANP): common development-stage ladder, public volumes and resource class, concept text, nearest hosts, joint-development clusters, CSV/GeoJSON export. USE WHEN: a field-development, tie-back, bid or area study needs the best public knowledge of what is near the target, what is planned there, and a map of it (e.g. around a Santos or Campos discovery)."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-near-field-discoveries/SKILL.md"
+    tags: [field-development, discoveries, near-field, tie-back, norwegian-continental-shelf, brazil, sodir, anp, map, open-data, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-ncs-value-chain-optimization
+    version: "1.0.0"
+    description: "Multi-year, capacity-constrained NCS value-chain optimisation: forecasts fields from Sodir history, phases in discoveries, routes oil and gas through real trunklines, plants and terminals with a HiGHS LP, and returns production, curtailment, shadow prices, ullage, tie-in rankings and uplift lists for NeqSim follow-up. USE WHEN: maximising NCS value or production, finding the binding pipeline/plant and its capacity value, testing an outage or tie-in, or fitting discoveries into spare capacity."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-ncs-value-chain-optimization/SKILL.md"
+    tags: [field-development, norwegian-continental-shelf, value-chain, optimization, linear-programming, debottlenecking, tie-back, production-forecast, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-field-layout-import
+    version: "1.0.0"
     description: "Educational subsea field-layout import and normalization from supplied GeoJSON or tabular rows. USE WHEN: a task needs to turn an already-parsed subsea map (GeoJSON point features or CSV-like rows) into a clean, validated node list of wells, manifolds, and a host before geometry and routing screening."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/field-layout-import/SKILL.md"
+    path: "skills/subsea/neqsim-field-layout-import/SKILL.md"
     tags: [subsea, field-development, layout, geojson, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-subsea-layout-geometry
-    version: "0.2.0"
-    description: "Educational subsea field-layout geometry screening and schematic plan-view illustration from supplied coordinates. USE WHEN: a task needs public, screening-level step-out distances, tie-back lengths, a node-to-node distance matrix, or a schematic plan-view map of wells, manifolds, templates, and a host from a subsea map before detailed routing and hydraulic design."
+    version: "1.0.0"
+    description: "Educational subsea field-layout geometry screening from supplied coordinates. USE WHEN: a task needs public, screening-level step-out distances, tie-back lengths, a node-to-node distance matrix, or a schematic plan-view illustration for wells, manifolds, templates, and a host from a subsea map before detailed routing and hydraulic design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/subsea-layout-geometry/SKILL.md"
+    path: "skills/subsea/neqsim-subsea-layout-geometry/SKILL.md"
     tags: [subsea, field-development, layout, step-out, illustration, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-pipe-route-profile
+  - name: neqsim-subsea-equipment-placement
+    version: "1.0.0"
+    description: "Constraint-based siting of subsea equipment and routes (drill centres, templates, manifolds, PLETs, tie-ins): screens and ranks sites against clearances, existing lines and crossings, exclusion zones, seabed slope, fishing exposure and well reach, and checks the route. USE WHEN: a tie-back or SURF study must decide where equipment goes, or defend a placement against map data, standards and installation constraints."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-subsea-equipment-placement/SKILL.md"
+    tags: [subsea, surf, placement, template, manifold, plet, crossings, exclusion-zones, reach, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-surf-field-layout-design
+    version: "2.0.0"
+    description: "Design a screening SURF field layout and host position from open map, bathymetry and licence data: drill centres, trees, templates, manifolds, riser bases, routed and sized flowlines, umbilicals and risers, GeoJSON export and a reservoir-to-host cutaway. USE WHEN: a layout must be designed, not screened - template count, host location, loop/single/daisy-chain architecture, line sizes, umbilical lengths, or a georeferenced hand-off to flow assurance, cost or NeqSim network models."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-surf-field-layout-design/SKILL.md"
+    tags: [subsea, surf, field-development, layout, design, fpso, geojson, open-data, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-brazil-presalt-well-reach-and-layout
     version: "0.1.0"
+    description: "Drilling-reach constraints for Brazilian deepwater pre-salt SURF layouts: wells are near vertical (max about 30 deg) with about 500 m step-out, so templates and drill centres are replaced by loops or daisy chains of single vertical wells. USE WHEN: a Santos or Campos pre-salt layout, well count, drill-centre or template question, or well step-out check is requested. Not for the NCS or other regions."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-brazil-presalt-well-reach-and-layout/SKILL.md"
+    tags: [subsea, surf, brazil, pre-salt, wells, step-out, layout, daisy-chain, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-pipe-route-profile
+    version: "1.0.0"
     description: "Educational pipe-route length and elevation-profile screening from supplied waypoints. USE WHEN: a task needs a public, screening-level flowline or riser route length, segment list, and seabed elevation profile from a subsea map before detailed pressure-drop and flow assurance design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/pipe-route-profile/SKILL.md"
+    path: "skills/subsea/neqsim-pipe-route-profile/SKILL.md"
     tags: [subsea, pipeline, route, elevation-profile, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-capex-opex-screening
-    version: "0.1.0"
-    description: "Educational CAPEX/OPEX cost screening that turns installed-equipment cost drivers, an installation/contingency basis, and field-life OPEX into a transparent total cost picture. USE WHEN: a task needs a public, screening-level CAPEX and OPEX summary before detailed NeqSim CostEstimationCalculator or AACE class cost estimation."
+  - name: neqsim-tie-in-pipeline-concept
+    version: "1.0.0"
+    description: "Screening of a new export or tie-in pipeline between two facilities: ranked landing points on neighbouring hosts, seabed profile from open EMODnet bathymetry, pressure drop, thermal decay, DNV-ST-F101 wall thickness and a recommended nominal size per rate case. USE WHEN: a task asks where an oil or gas line can be tied in, what size and wall thickness it needs, what inlet pressure a pump must deliver, or wants a pipe profile before a NeqSim pipeline study."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/capex-opex-screening/SKILL.md"
+    path: "skills/subsea/neqsim-tie-in-pipeline-concept/SKILL.md"
+    tags: [subsea, pipeline, tie-in, export, profile, wall-thickness, screening, open-data]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-tie-in-pid-sketch
+    version: "1.1.0"
+    description: "Conceptual P&IDs of a tie-in: one-line oil-export sketches of both line ends, and full subsea sheets (trees, manifold, flowline, riser, topside landing, water injection, umbilical and chemical supply) with symbols, isolation counts, a layout-checker spec and a 48-item tie-in considerations register. USE WHEN: a tie-in or tie-back needs a drawing of isolation, pigging, chemical injection, metering and a checklist of design considerations before a controlled P&ID exists."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-tie-in-pid-sketch/SKILL.md"
+    tags: [subsea, pid, tie-in, drawing, svg, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-subsea-slot-tee-reuse-inventory
+    version: "1.0.0"
+    description: "Inventory of tie-in capacity in existing subsea infrastructure (free template/manifold slots, spare tees and hubs, J-tube/riser slots, spare or reusable pipelines, flowlines, gas-lift, injection and MEG lines, umbilical cores) with status, size, remaining life, source and verification level, and a reuse-versus-new-build ranking. USE WHEN: a tie-in needs to know which existing slots, tees or lines can be used or re-purposed, or which line could raise production."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-subsea-slot-tee-reuse-inventory/SKILL.md"
+    tags: [subsea, tie-in, slots, tee, hub, reuse, infrastructure, lifetime, screening, open-data]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-jv-cost-control-screening
+    version: "1.0.0"
+    description: "Educational JV cost-control toolkit for a non-operating partner: parse JIB-style statements with subtotal checks, rank budget/forecast variances with fact-only commentary, split unit cost into volume and rate effects, check partner-share PI, and reconcile reports by roll-forward and arithmetic identities. USE WHEN: a partner receives JIB, budget, operations and cost-recovery reports from an operator and wants extraction and cross-report controls before human review."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-jv-cost-control-screening/SKILL.md"
+    tags: [field-development, economics, joint-venture, jib, cost-control, variance, cost-recovery, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-capex-opex-screening
+    version: "1.0.0"
+    description: "Educational factored CAPEX/OPEX screening that turns a bare equipment cost into a total installed CAPEX (Lang/Hand-style installation factor + contingency), an annual OPEX, and a lifecycle total cost of ownership. USE WHEN: a task needs a public, screening-level CAPEX and OPEX magnitude before detailed NeqSim CostEstimationCalculator estimating or qualified cost-engineering review."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-capex-opex-screening/SKILL.md"
     tags: [field-development, economics, capex, opex, cost, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-asset-value-npv-screening
-    version: "0.1.0"
-    description: "Educational asset-value screening that discounts a net cash-flow profile into a screening NPV with discounted payback and a value verdict. USE WHEN: a task needs a public, screening-level NPV and payback for a field-development concept before detailed NeqSim field-economics DCF or fiscal-regime modelling."
+  - name: neqsim-stage-gate-project-timeline
+    version: "1.0.0"
+    description: "Educational stage-gate project timelines for field-development screening: prospect maturation (exploration, appraisal, DG1-DG3, execution, first oil at a turnaround), host modification projects scheduled ASAP or just in time with cost in the phases that incur it, and host life-extension decision deadlines, combined into a portfolio plan, capex calendar and Gantt. USE WHEN: a tie-in, area-development or debottlenecking screening must respect that projects take time."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/asset-value-npv-screening/SKILL.md"
+    path: "skills/field-development/neqsim-stage-gate-project-timeline/SKILL.md"
+    tags: [field-development, project-plan, stage-gate, timeline, tie-in, host-modification, life-extension, gantt, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-concept-longlist-shortlist-screening
+    version: "1.0.0"
+    description: "Educational concept long-list to short-list screening for field development: long list from a decision-element matrix with rules and givens, capacity-variant and undecided-element flags, must-pass screens, weighted ranking with Pareto front, weight robustness and crossovers, a robust diverse short list with reference and elimination log, and traceable screening figures. USE WHEN: a concept long list must be generated, reduced to a short list or illustrated."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-concept-longlist-shortlist-screening/SKILL.md"
+    tags: [field-development, concept-selection, long-list, short-list, decision-matrix, mcda, robustness, screening, education]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-asset-value-npv-screening
+    version: "1.1.0"
+    description: "Educational discounted-cash-flow (DCF) asset-value screening that builds a year-by-year net cash flow from revenue, OPEX, and a CAPEX schedule and returns NPV, IRR, and payback with a simple flat tax. USE WHEN: a task needs a public, screening-level NPV/IRR/payback before detailed NeqSim field-development economics or qualified commercial review."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-asset-value-npv-screening/SKILL.md"
     tags: [field-development, economics, npv, asset-value, cash-flow, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-economy-basis-screening
-    version: "0.1.0"
-    description: "Educational economy-basis assembly and range-check screening that collects price, discount-rate, inflation, currency, and tax-regime assumptions and checks them against public typical ranges. USE WHEN: a task needs a public, screening-level economic-basis sanity check before detailed NeqSim field-economics DCF or fiscal-regime modelling."
+    version: "1.0.0"
+    description: "Educational economy-basis assembly and range-check screening for prices, discount rate, currency, inflation, and tax regime. USE WHEN: a task needs a public, screening-level economic assumptions basis with sanity flags before an asset-value (NPV) screening or detailed NeqSim field-economics modelling."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/economy-basis-screening/SKILL.md"
+    path: "skills/field-development/neqsim-economy-basis-screening/SKILL.md"
     tags: [field-development, economics, economy-basis, discount-rate, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-design-basis-screening
-    version: "0.1.0"
-    description: "Educational design-basis margin screening that checks operating-versus-design flow, pressure, and temperature margins and notes applicable standards. USE WHEN: a task needs a public, screening-level design-margin sanity check before detailed NeqSim equipment sizing and mechanical design."
+    version: "1.0.0"
+    description: "Educational design-basis margin screening for flow, pressure, and temperature design margins versus operating conditions, with a standards-basis echo. USE WHEN: a task needs a public, screening-level check that proposed design capacities and conditions carry sensible margins over operating before detailed mechanical design and code rating."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/design-basis-screening/SKILL.md"
+    path: "skills/field-development/neqsim-design-basis-screening/SKILL.md"
     tags: [field-development, design-basis, margins, standards, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-energy-emissions-screening
-    version: "0.1.0"
-    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, a carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
+    version: "1.0.0"
+    description: "Educational field-life energy and CO2-equivalent emissions roll-up that turns a year-by-year energy use into annual and total CO2e, annual and field-life carbon intensity (kg CO2e/boe), and an optional CO2-tax cost. USE WHEN: a task needs a public, screening-level field-life emissions and carbon-intensity picture before detailed NeqSim combustion modelling or certified emission reporting."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/environment/energy-emissions-screening/SKILL.md"
+    path: "skills/environment/neqsim-energy-emissions-screening/SKILL.md"
     tags: [environment, economics, emissions, co2, carbon-intensity, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-bathymetry-profile-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational bathymetry profile screening from supplied soundings. USE WHEN: a task needs public, screening-level seabed depth interpolation along a route, slope screening, and steep-section flags from sounding points before detailed free-span and on-bottom-stability design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/bathymetry-profile-screening/SKILL.md"
+    path: "skills/subsea/neqsim-bathymetry-profile-screening/SKILL.md"
     tags: [subsea, bathymetry, seabed, slope, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pipeline-survey-processing
-    version: "0.1.0"
-    description: "Educational as-built pipeline survey processing that turns raw survey rows (KP, depth to top of pipe, seabed depth, easting/northing or latitude/longitude) into a cleaned, sign-normalised, resolution-filtered pipeline profile with flagged erroneous points, free-span and cover/burial candidates, a repeat-survey change comparison, a traceable processing log, and an elevation profile a NeqSim pipe model can consume. USE WHEN: a task needs a public, screening-level pipeline profile built from survey or inspection data before detailed DNV-RP-F105 free-span, DNV-RP-F109 on-bottom-stability, DNV-RP-F114 pipe-soil, or NeqSim thermal-hydraulic analysis."
+    version: "1.0.0"
+    description: "Educational as-built pipeline survey processing: raw KP/depth/seabed/coordinate rows to a cleaned, sign-normalised pipeline profile with flagged points, free-span and cover candidates, repeat-survey comparison, processing log and a NeqSim-ready elevation profile. USE WHEN: a task needs a screening-level pipeline profile from survey or inspection data before DNV-RP-F105, F109, F114 or NeqSim thermal-hydraulic analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/pipeline-survey-processing/SKILL.md"
+    path: "skills/subsea/neqsim-pipeline-survey-processing/SKILL.md"
     tags: [subsea, pipeline, survey, as-built, elevation-profile, free-span, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-seabed-protection-screening
+    version: "1.0.0"
+    description: "Trenching, burial and rock-dump screening from route and map-layer data. Samples substrate, fishing intensity, ice scour and no-rock zones; finds crossings; selects protection by segment; estimates cover, rock quantities, supports, durations and a burial hand-off to NeqSim cooldown models. USE WHEN: early flow-assurance, SURF or tie-back studies need protection scope, burial thermal effects or rock quantities before detailed DNV assessments and contractor estimates."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-seabed-protection-screening/SKILL.md"
+    tags: [subsea, pipeline, trenching, rock-dump, burial, cover, crossings, map-data, flow-assurance, surf, screening, education]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-step-out-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational subsea tie-back step-out and arrival-pressure screening with optional hydrate-margin input. USE WHEN: a task needs a public, screening-level check of whether a tie-back step-out distance and arrival pressure stay within simple guidelines before detailed flow-assurance and hydraulic design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/step-out-screening/SKILL.md"
+    path: "skills/subsea/neqsim-step-out-screening/SKILL.md"
     tags: [subsea, tie-back, step-out, arrival-pressure, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-production-network-routing
-    version: "0.1.0"
-    description: "Educational production-network routing screening that routes wells through manifolds and flowlines/risers to a host and rolls up an arrival pressure. USE WHEN: a task needs a public, screening-level inflow rate per well, aggregated manifold rates, and a platform arrival-pressure roll-up before detailed NeqSim inflow and multiphase-hydraulics design."
+    version: "2.0.0"
+    description: "Educational production-network routing: wells through manifolds and flowlines/risers to a host with an arrival-pressure roll-up, and multiwell flow regulated by an inlet/separator pressure. USE WHEN: a task needs screening-level per-well inflow, manifold rates, a platform arrival-pressure roll-up, or pressure-regulated multiwell flow before detailed NeqSim inflow and multiphase hydraulics."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/subsea/production-network-routing/SKILL.md"
+    path: "skills/subsea/neqsim-production-network-routing/SKILL.md"
     tags: [subsea, production, wells, manifold, arrival-pressure, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-co2-emissions-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational combustion-CO2 emission screening that estimates the CO2 mass rate from a fuel-gas flow and composition using public per-component carbon-count stoichiometry and the IPCC basis. USE WHEN: a task needs a public, screening-level CO2 emission rate (kg/s or tonnes/day) from burning a fuel-gas stream before detailed combustion or emission-factor reporting."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/environment/co2-emissions-screening/SKILL.md"
+    path: "skills/environment/neqsim-co2-emissions-screening/SKILL.md"
     tags: [environment, emissions, co2, combustion, screening, education]
     min_neqsim_version: "3.7.0"
 
+  - name: neqsim-weather-data
+    version: "1.0.0"
+    description: "Live, forecast and historical weather, wind and sea-state data for installations from open, keyless APIs - Open-Meteo worldwide and MET Norway/Sodir for the Norwegian Continental Shelf. USE WHEN: a task needs current, forecast or historical temperature, wind, humidity, pressure or wave data for an installation - by name on the NCS or by coordinates anywhere - for gas-turbine derating, fire-water/flare wind screening, dispersion stability class, or subsea cooldown screening."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/environment/neqsim-weather-data/SKILL.md"
+    tags: [environment, weather, wind, meteorology, marine, norwegian-continental-shelf, open-data, open-api, data-retrieval]
+    min_neqsim_version: "3.7.0"
+
   - name: neqsim-two-phase-flow-regime-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational two-phase flow-regime screening that classifies a horizontal gas-liquid flow pattern from superficial velocities using a simplified public Mandhane-style map and flags slug risk. USE WHEN: a task needs a public, screening-level flow-regime flag (stratified, slug, annular, bubble) and slug-risk triage to pair with slug-flow and flow-induced-vibration work."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/two-phase-flow-regime-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-two-phase-flow-regime-screening/SKILL.md"
     tags: [flow-assurance, two-phase, flow-regime, slug, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-control-valve-cv-screening
-    version: "0.1.0"
+    version: "1.0.1"
     description: "Educational control-valve sizing screening that estimates the required flow coefficient (Kv/Cv) and flags choked flow per public IEC 60534-2-1 / ISA-75.01 equations for liquid and gas service. USE WHEN: a task needs a public, screening-level required Cv and a choked-flow flag before detailed control-valve selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/control-valve-cv-screening/SKILL.md"
+    path: "skills/process/neqsim-control-valve-cv-screening/SKILL.md"
     tags: [process, control-valve, cv, sizing, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-noise-screening
-    version: "0.1.0"
-    description: "Educational valve and line aerodynamic-noise indicator that estimates a screening sound-pressure level from gas mass flow, pressure drop, and density using a public IEC 60534-8 style energy approach. USE WHEN: a task needs a public, screening-level noise indicator and an action/high flag for a gas valve or restriction before detailed IEC 60534-8 noise prediction."
+  - name: neqsim-control-authority-screening
+    version: "1.0.0"
+    description: "Educational control-authority screening from controller output history: saturation fraction and trend, saturated vs modulating variance and disturbance gain, off-set-point time and time-to-limit. USE WHEN: a controlled variable worsened while the disturbance looks unchanged, a valve is wide open or bottomed out, a loop may have stopped controlling, or an investigation must separate a growing disturbance from a loop out of authority."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/noise-screening/SKILL.md"
-    tags: [process, noise, valve, acoustic, screening, education]
+    path: "skills/process/neqsim-control-authority-screening/SKILL.md"
+    tags: [process, control, valve-saturation, control-authority, disturbance-rejection, root-cause, operability, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-production-loss-accounting
+    version: "1.0.0"
+    description: "Screening-level production loss accounting from daily operating history: well potential from rolling P90 on-stream-normalised rates, gas capacity per compression train from data, achievable rate, loss split (well potential, gas capacity, train availability, operational) and power N-1 check. USE WHEN: asked where oil was lost, what limits a gas-constrained host, how much train downtime cost, or whether generators carry N-1 trains."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-production-loss-accounting/SKILL.md"
+    tags: [process, production-loss, deferment, constraint-attribution, well-potential, compression, train-availability, gas-handling, power-n-minus-1, regularity, surveillance, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-heat-exchanger-fouling-assessment
+    version: "1.0.0"
+    description: "Educational heat-exchanger monitoring and fouling assessment for plate and shell-and-tube coolers, condensers and cooling-medium loops: operating U-value, flow normalisation without scaling the deposit, fouling vs film resistance, maldistribution rule-out, capacity loss and cleaning interval. USE WHEN: a task asks whether an exchanger or cooling loop has fouled, by how much against design U, what it costs in duty or capacity, or how often to clean."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-heat-exchanger-fouling-assessment/SKILL.md"
+    tags: [process, heat-exchanger, fouling, u-value, effectiveness-ntu, cleaning-interval, degradation, seawater, glycol, cooling-water, capacity-limitation, monitoring, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-noise-screening
+    version: "1.0.0"
+    description: "Standards-based gas-valve and restriction noise screening at a stated receiver distance using either a current measured A-weighted level or a conservative pressure-drop energy model. USE WHEN: a task needs noise triage, receiver/workplace assessment, or routing to detailed IEC 60534-8-3 prediction while keeping acoustic-induced-vibration assessment separate."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-noise-screening/SKILL.md"
+    tags: [process, noise, valve, acoustic, measurement, standards, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-pump-hydraulics-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational centrifugal-pump hydraulics screening for hydraulic/shaft power, NPSH-available, and best-efficiency-point window using public pump relations and affinity laws. USE WHEN: a task needs a public, screening-level pump power, NPSH-available estimate, and BEP-window check before detailed pump selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/pump-hydraulics-screening/SKILL.md"
+    path: "skills/process/neqsim-pump-hydraulics-screening/SKILL.md"
     tags: [process, pump, hydraulics, npsh, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-gas-dispersion-distance-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational Gaussian point-source gas-dispersion screening that estimates the downwind distance to a target concentration (LFL or toxic ppm) using the public Pasquill-Gifford / Briggs rural model. USE WHEN: a task needs a public, screening-level distance-to-LFL or distance-to-ppm estimate for a continuous gas release before detailed dispersion or consequence analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/gas-dispersion-distance-screening/SKILL.md"
+    path: "skills/safety/neqsim-gas-dispersion-distance-screening/SKILL.md"
     tags: [safety, dispersion, gas-release, lfl, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-jet-fire-radiation-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational jet-fire thermal-radiation screening that estimates the radiative flux at a distance, or the distance to a target flux, using the public single-point-source flame radiation model. USE WHEN: a task needs a public, screening-level jet-fire radiation flux or a distance to a personnel/equipment thermal limit before detailed fire-consequence analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/safety/jet-fire-radiation-screening/SKILL.md"
+    path: "skills/safety/neqsim-jet-fire-radiation-screening/SKILL.md"
     tags: [safety, jet-fire, radiation, thermal, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-dry-gas-seal-screening
+  - name: neqsim-labyrinth-seal-study
     version: "0.1.0"
+    description: "Prepare compressor labyrinth seal XML for a NeqSim leakage study. USE WHEN: converting gauge pressure, radial clearance and gas composition, checking the requested EOS and rotation, or separating a process labyrinth from a meter or dry gas seal."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-labyrinth-seal-study/SKILL.md"
+    tags: [process, compressor, labyrinth, seal, leakage, xml]
+    min_neqsim_version: "3.27.0"
+
+  - name: neqsim-dry-gas-seal-screening
+    version: "1.0.0"
     description: "Educational dry gas seal supply and condensation screening for centrifugal compressors. USE WHEN: a task needs a public, screening-level estimate of seal-gas and separation-gas supply demand and a seal-gas condensation-margin check (cavity temperature versus hydrocarbon dew point) before detailed dry gas seal system design per API 692."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/dry-gas-seal-screening/SKILL.md"
+    path: "skills/process/neqsim-dry-gas-seal-screening/SKILL.md"
     tags: [process, compressor, dry-gas-seal, api692, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-multiphase-flow-slug-screening
-    version: "0.1.0"
+    version: "1.0.0"
     description: "Educational multiphase slug-flow regime and slug-catcher volume screening. USE WHEN: a task needs a public, screening-level indicator of whether a multiphase line is in an intermittent/slug regime and a first-pass slug-catcher volume estimate before validated multiphase flow analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/flow-assurance/multiphase-flow-slug-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-multiphase-flow-slug-screening/SKILL.md"
     tags: [flow-assurance, multiphase, slug, slug-catcher, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-reciprocating-compressor-screening
-    version: "0.1.0"
-    description: "Educational reciprocating compressor staging, volumetric-efficiency, discharge-temperature, and rod-load screening. USE WHEN: a task needs a public, screening-level check of reciprocating compressor staging, volumetric efficiency, discharge temperature, and rod load before detailed machine selection per API 618/619."
+  - name: neqsim-olga-multiphase-simulator
+    version: "1.1.1"
+    description: "Run the OLGA transient multiphase simulator from Python: locate it, build, configure and report its PVT table and hydrate curve from a NeqSim fluid, rule-check a genkey case, launch the batch engine, decode the exit code, and read .tpl/.ppl results. USE WHEN: executing or sweeping OLGA cases, building or documenting an OLGA PVT table or HYDRATECURVE, diagnosing an OLGA failure, or benchmarking OLGA against NeqSim pipe models."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/reciprocating-compressor-screening/SKILL.md"
+    path: "skills/flow-assurance/neqsim-olga-multiphase-simulator/SKILL.md"
+    tags: [flow-assurance, olga, multiphase, transient, simulator, batch, slugging]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reciprocating-compressor-screening
+    version: "1.0.0"
+    description: "Educational reciprocating-compressor screening using the public clearance volumetric-efficiency relation (API 618 / API 619 style). USE WHEN: a task needs a public, screening-level estimate of volumetric efficiency, actual inlet capacity, staging, discharge temperature, and rod-load utilisation for a reciprocating compressor before detailed selection."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-reciprocating-compressor-screening/SKILL.md"
     tags: [process, compressor, reciprocating, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-gas-turbine-performance-screening
-    version: "0.1.0"
-    description: "Educational gas-turbine driver site-rating, heat-rate, and exhaust screening. USE WHEN: a task needs a public, screening-level estimate of gas-turbine site-rated power, heat rate, and exhaust mass flow/temperature with ambient and pressure-loss derates before detailed performance analysis per ISO 3977."
+    version: "1.0.0"
+    description: "Educational gas-turbine performance screening using open ISO 3977 / GL1029 style derate factors. USE WHEN: a task needs a public, screening-level estimate of site-rated shaft power, site heat rate, thermal efficiency, fuel heat input, exhaust mass flow, and exhaust temperature for a gas-turbine driver before detailed package selection."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/gas-turbine-performance-screening/SKILL.md"
+    path: "skills/process/neqsim-gas-turbine-performance-screening/SKILL.md"
     tags: [process, gas-turbine, power, performance, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-piping-flexibility-screening
-    version: "0.1.0"
-    description: "Educational piping flexibility, hoop-stress, thermal-expansion, and flange-rating screening. USE WHEN: a task needs a public, screening-level check of pipe hoop stress, thermal displacement stress range, and flange pressure rating before detailed stress analysis per ASME B31.3 and ASME B16.5."
+    version: "1.0.0"
+    description: "Educational piping-flexibility screening using open ASME B31.3 / B16.5 style relations. USE WHEN: a task needs a public, screening-level check of hoop (sustained) stress, thermal expansion, displacement (expansion) stress range, and a flange-rating pressure check for a process pipe run before detailed pipe-stress analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/piping-flexibility-screening/SKILL.md"
+    path: "skills/process/neqsim-piping-flexibility-screening/SKILL.md"
     tags: [process, piping, flexibility, stress, asme-b31.3, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-acoustic-induced-vibration-screening
-    version: "0.1.0"
-    description: "Educational acoustic-induced vibration (AIV) likelihood-of-failure screening for gas pressure-reducing devices. USE WHEN: a task needs a public, screening-level AIV sound-power-level and likelihood-of-failure index for control valves, relief valves, or restriction orifices before detailed Energy Institute AIV assessment."
+    version: "1.0.1"
+    description: "Educational acoustic-induced-vibration (AIV) screening using the public Energy Institute likelihood-of-failure form for gas pressure-reducing devices. USE WHEN: a task needs a public, screening-level estimate of sound power level, pipe diameter-to-thickness ratio, allowable sound power level, and an AIV likelihood-of-failure index for a control valve, relief valve, or restriction orifice before detailed vibration assessment."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/acoustic-induced-vibration-screening/SKILL.md"
+    path: "skills/process/neqsim-acoustic-induced-vibration-screening/SKILL.md"
     tags: [process, vibration, aiv, energy-institute, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-gas-scrubber-sizing-screening
-    version: "0.1.0"
-    description: "Educational Souders-Brown gas scrubber sizing and mist-eliminator load screening. USE WHEN: a task needs a public, screening-level vertical gas scrubber diameter, velocity utilisation, and mist-eliminator gas-load check before detailed separator sizing per GPSA and API RP 12J."
+  - name: neqsim-unisim-flare-automation
+    version: "1.4.0"
+    description: "Runs Honeywell UniSim Flare (Flarenet) .usf networks through the 32-bit COM server: lists and loads saved scenarios, sets PSV relieving pressures and rates, solves stepwise, exports per-pipe Mach, pressure and sound power and PSV back pressure, builds NeqSim PsvFlareRateLimit inputs and checks Mach per pipe class, tip Mach, rho-v2, back pressure and AIV together per trial. USE WHEN: a user has a UniSim Flare model and needs PSV maximum rates, header Mach or back pressure."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/gas-scrubber-sizing-screening/SKILL.md"
+    path: "skills/process/neqsim-unisim-flare-automation/SKILL.md"
+    tags: [process, flare, psv, unisim, flarenet, aiv, mach, back-pressure, automation]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-gas-scrubber-sizing-screening
+    version: "1.0.0"
+    description: "Educational gas-scrubber sizing screening using the public Souders-Brown / K-factor relation for vertical separators with a mist-eliminator gas-load check. USE WHEN: a task needs a public, screening-level estimate of the Souders-Brown velocity, required vessel diameter, velocity utilisation, and mist-eliminator load for a vertical gas scrubber before detailed separator design."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-gas-scrubber-sizing-screening/SKILL.md"
     tags: [process, scrubber, separator, souders-brown, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-utility-balance-screening
-    version: "0.1.0"
-    description: "Educational utility-system balance screening for instrument air, fuel gas Wobbe index, and cooling water. USE WHEN: a task needs a public, screening-level instrument-air demand, fuel-gas Wobbe-index band check, and cooling-water flow estimate before detailed utility-system design per NORSOK U-001."
+    version: "1.0.0"
+    description: "Educational utility-balance screening for instrument air demand, fuel gas Wobbe index, and cooling water duty/flow with a simple capacity margin roll-up (NORSOK U-001 / ISA-7.0.01 style). USE WHEN: a task needs a public, screening-level estimate of instrument air demand, cooling water flow, fuel gas Wobbe index band screening, and utility capacity utilisation before detailed utility-system design."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/utility-balance-screening/SKILL.md"
+    path: "skills/process/neqsim-utility-balance-screening/SKILL.md"
     tags: [process, utilities, instrument-air, fuel-gas, cooling-water, screening, education]
     min_neqsim_version: "3.7.0"
 
   - name: neqsim-reliability-data-screening
-    version: "0.1.0"
-    description: "Educational ISO 14224 / OREDA reliability and availability screening for equipment and simple redundant systems. USE WHEN: a task needs a public, screening-level availability, MTBF, and reliability estimate for an equipment item or k-out-of-n redundant configuration before detailed RAM analysis."
+    version: "1.0.0"
+    description: "Educational reliability and availability screening from an ISO 14224 / OREDA style failure rate and repair time, with simple parallel-redundancy and planned-downtime handling. USE WHEN: a task needs a public, screening-level estimate of MTBF, steady-state availability, mission reliability, and expected failures for an equipment item or a simple redundant system before detailed RAM analysis."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/reliability-data-screening/SKILL.md"
+    path: "skills/process/neqsim-reliability-data-screening/SKILL.md"
     tags: [process, reliability, availability, iso14224, oreda, screening, education]
     min_neqsim_version: "3.7.0"
 
-  - name: neqsim-artificial-lift-screening
-    version: "0.1.0"
-    description: "Educational artificial-lift feasibility screening of gas lift versus ESP against a simple IPR. USE WHEN: a task needs a public, screening-level check of whether a well meets a target rate by natural flow, gas lift, or ESP before detailed artificial-lift design."
+  - name: neqsim-ageing-life-extension-screening
+    version: "1.0.0"
+    description: "Educational ageing-trend and remaining-life screening (Laplace test, Crow-AMSAA fit, failure projection, maintain-vs-replace) plus the installation technical life basis (design life, cut-off, life-limiting populations). USE WHEN: asked whether equipment ages, how long a host or installation can operate, or whether a study horizon fits technical life."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/field-development/artificial-lift-screening/SKILL.md"
+    path: "skills/process/neqsim-ageing-life-extension-screening/SKILL.md"
+    tags: [process, reliability, ageing, life-extension, technical-life, remaining-life, crow-amsaa, laplace-trend, rocof, screening, education]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-artificial-lift-screening
+    version: "1.0.0"
+    description: "Educational artificial-lift screening that compares a simple straight-line IPR natural deliverability against a target rate and screens gas lift and ESP feasibility from a required bottomhole-pressure reduction. USE WHEN: a task needs a public, screening-level recommendation of natural flow, gas lift, or ESP for a well before detailed inflow/outflow (nodal) analysis and lift design."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-artificial-lift-screening/SKILL.md"
     tags: [field-development, artificial-lift, gas-lift, esp, ipr, screening, education]
     min_neqsim_version: "3.7.0"
   - name: neqsim-cfd-coupling
-    version: "0.3.0"
-    description: "Link a NeqSim process simulation and engineering documents to a CFD study, single-phase or multiphase. Merges P&ID, STID, datasheet and plant-data inputs into a traceable design basis, converts a flashed NeqSim fluid into CFD boundary conditions, takes both phases and the interfacial tension from a multiphase flash and screens which multiphase model is defensible, writes and runs a complete OpenFOAM case (steady single-phase RANS or transient volume of fluid) for arbitrary geometry, reads the solved fields back, gates the study on wall treatment / mesh independence / turbulence model, and converts local-versus-bulk results into enhancement factors for one-dimensional models. USE WHEN: a task needs local flow detail a one-dimensional model cannot generate - velocity or shear peaks at bends, welds, restrictions, tees, headers or tube bundles, flow maldistribution across a bundle or manifold, stratified or slug two-phase behaviour in a line, or a pressure-drop check on real geometry - or when an existing CFD report must be qualified before its numbers are trusted."
+    version: "1.1.0"
+    description: "Link NeqSim and engineering documents to single- or multiphase CFD: traceable design basis, NeqSim boundary conditions, runnable OpenFOAM RANS/VOF cases, mesh/wall/turbulence gates, enhancement factors for 1-D models, and fail-closed gas dispersion and vapour-cloud explosion cases (PDRFoam) with verification and GCI. USE WHEN: local velocity/shear peaks, maldistribution, stratified/slug flow, CFD/FEM report qualification, gas cloud or explosion in a module, aeroacoustic readiness."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/cfd-coupling/SKILL.md"
-    tags: [process, cfd, openfoam, multiphase, vof, design-basis, stid, p-and-id, mass-transfer, wall-shear, mesh-quality, y-plus, coupling]
+    path: "skills/process/neqsim-cfd-coupling/SKILL.md"
+    tags: [process, cfd, openfoam, multiphase, vof, aeroacoustics, tonal-noise, fsi-readiness, design-basis, tag_register, p-and-id, mass-transfer, wall-shear, mesh-quality, y-plus, coupling]
     min_neqsim_version: "3.7.0"
   - name: neqsim-fem-coupling
-    version: "0.2.0"
-    description: "Link a NeqSim process simulation and engineering documents to a finite-element model of the solid: heat conduction through a layered wall, transient cooldown, species diffusion in porous rock, and the thermal and pressure stress that follow. Merges P&ID, STID, datasheet, insulation-specification and inspection inputs into a traceable design basis, converts a flashed NeqSim fluid into a film coefficient, a Biot and Fourier number and a mesh and time-step target, solves the layered one-dimensional problem with a dependency-free finite-element solver verified against the closed-form resistance, generates a structured Gmsh mesh in two dimensions or swept into three (revolved pipe or vessel wall, extruded plate or block) and a runnable scikit-fem or FEniCSx case, screens which backend is defensible (scikit-fem, FEniCSx, SfePy, MFEM, OpenSeesPy, PyNite), renders the mesh and the solved field off-screen with PyVista including surface, cut-plane and clipped three-dimensional views, gates the study on discretisation, mesh independence, energy balance and boundary placement, and reduces the field to the U-value, U-multiplier, hot-spot factor and no-touch time a one-dimensional NeqSim model consumes. USE WHEN: a task needs a temperature or stress field inside a solid that a one-dimensional heat-transfer coefficient cannot produce - a local insulation defect, a support or clamp short-circuit, a buried or non-radial soil path, a nozzle or wall discontinuity, a cooldown or thermal-shock transient, diffusion through a porous medium - when a three-dimensional geometry or a rendered field is needed, or when an existing thermal or stress finite-element report must be qualified before its numbers are trusted."
+    version: "1.0.0"
+    description: "Link NeqSim and engineering documents to finite-element models of the solid: layered-wall conduction, transient cooldown, porous diffusion and thermal/pressure stress, with NeqSim film coefficients, closed-form checks, Gmsh 2-D/3-D meshes, scikit-fem/FEniCSx cases, PyVista renders and 1-D outputs (U-value, hot-spot factor, no-touch time). USE WHEN: insulation defects, clamp short-circuits, buried/non-radial soil paths, wall discontinuities, cooldown or thermal shock, or FEM report qualification."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/process/fem-coupling/SKILL.md"
+    path: "skills/process/neqsim-fem-coupling/SKILL.md"
     tags: [process, fem, finite-element, scikit-fem, fenicsx, gmsh, pyvista, visualization, 3d, heat-transfer, conduction, cooldown, thermal-stress, insulation, diffusion, mesh-quality, coupling]
     min_neqsim_version: "3.7.0"
-  - name: neqsim-engineering-3d-illustration
-    version: "0.1.0"
-    description: "3D figures of NeqSim designs and results with open tools. One scene - a vessel cutaway with levels and internals, a pipeline coloured by a calculated field, a layout coloured by utilisation, or a process area with equipment, valves and routed piping - is drawn with PyVista (report figures), CadQuery (STEP, STL, glTF), OpenSCAD (editable model) or Blender (render). Draws a NeqSim ProcessSystem, a DEXPI P&ID or a neqsim layout-study alternative directly, marks new and modified items for a tie-in, draws the fields of a solved OpenFOAM case, and states every out-of-scale or assumed value in the caption. USE WHEN: a study, report or presentation needs a 3D figure of equipment, piping, a pipeline or a layout with its results; a NeqSim separator, pipeline, process model, DEXPI P&ID or layout study should be shown rather than tabulated; a tie-in scope (existing, new, modified) should be shown in 3D; a STEP, STL or OpenSCAD model is needed; or an OpenFOAM result needs a figure."
+  - name: neqsim-near-well-and-injectivity
+    version: "0.4.3"
+    description: "Derive productivity and injectivity indices from the rock with OPM Flow, pyscal and resdata, convert a NeqSim fluid to black-oil (PVTO/PVDG) or gas-condensate (VAPOIL/PVTG/PVDO) tables, and use NeqSim VFPPROD lift curves in the deck. USE WHEN: a PI/II is about to be assumed, injectors vs voidage, productivity decay below bubble point, retrograde dropout, sizing a model to a mandated profile, a fluid or lift curve must enter a deck, or an Eclipse-format model must be built and run."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
-    path: "skills/visualization/engineering-3d-illustration/SKILL.md"
+    path: "skills/subsurface/neqsim-near-well-and-injectivity/SKILL.md"
+    tags: [subsurface, wells, injectivity, productivity, relative-permeability, opm-flow, reservoir-simulation, black-oil, pyscal, resdata]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-reservoir-history-match-forecast
+    version: "1.0.1"
+    description: "Compositional material-balance model of a gas-condensate field with several formations, compartments and wells: history match to rates, pressure and condensate yield, produced composition versus depletion, forecast under wellhead-pressure limits, and wellstreams for process models. USE WHEN: a multi-formation or multi-well gas field must be matched and forecast, composition change is needed, or a process model needs reservoir-driven feeds."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-history-match-forecast/SKILL.md"
+    tags: [subsurface, reservoir, history-matching, material-balance, compositional, gas-condensate, forecast, multi-reservoir, process-integration]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-reservoir-material-balance
+    version: "0.1.0"
+    description: "Screen gas and oil reservoir in-place volumes with pressure-production material balance, including gas p/z, Havlena-Odeh, black-oil and volatile-oil fits, aquifer-support scenarios, uncertainty and identifiability checks. USE WHEN: an MBAL model, STOIIP/OOIP/GIIP estimate, pressure history match, lower-in-place-volume claim, gas-cap or water-drive evaluation is needed."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-material-balance/SKILL.md"
+    tags: [subsurface, reservoir, material-balance, mbal, history-matching, in-place-volumes, ooip, giip, black-oil, aquifer]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-reservoir-3d-visualisation
+    version: "0.2.0"
+    description: "Render a reservoir grid in 3D from Eclipse-format output (EGRID geometry, INIT and UNRST properties) with well tubes, crinkle cutaways, threshold views and exploded layers, avoiding the exaggeration, camera, corner-order and scalar-range traps. USE WHEN: an OPM Flow or Eclipse run needs a presentation-grade 3D figure, a sweep or bypassed-oil claim needs visual evidence, a property field must be inspected for spatial correlation, or a reservoir illustration goes into a report or decision gate."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-reservoir-3d-visualisation/SKILL.md"
+    tags: [subsurface, reservoir-simulation, visualization, 3d, pyvista, resdata, opm-flow, eclipse, sweep, reporting]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-continuous-improvement-toolkit
+    version: "1.0.0"
+    description: "Building blocks for NeqSim living tasks: a tagreader PI/IP.21 adapter for cycle_plan.yaml, Gaussian-process Bayesian optimisation with expected improvement, an ensemble Kalman parameter update, and an SVD identifiability check. USE WHEN: a living task needs historian data without enterprise adapters, a solve loop must pick the next trial and its expected gain, parameters must update each cycle from measurements, or a calibration must be checked for unidentifiable parameters."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-continuous-improvement-toolkit/SKILL.md"
+    tags: [process, continuous-improvement, living-task, historian, tagreader, bayesian-optimization, enkf, identifiability]
+    min_neqsim_version: "3.22.0"
+  - name: neqsim-psc-bid-economics-screening
+    version: "1.0.0"
+    description: "Educational PSC exploration-block bid screening: royalty, capped cost oil, profit-oil split (optionally the Brazilian ANP Annex XX Brent and rate-per-well adjustment table), tax, bonus and exploration programme, with EMV, break-even offered share, break-even chance of discovery and volume. USE WHEN: judging a bid-round offer or how much State profit-oil share a block can bear, or comparing a tie-back with stand-alone."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-psc-bid-economics-screening/SKILL.md"
+    tags: [field-development, economics, psc, bid-round, emv, exploration, brazil, screening, education]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-brazil-presalt-analogue-basis
+    version: "0.1.0"
+    description: "Declared best-guess fluid and flow-assurance basis for Santos Basin pre-salt blocks when no PVT exists: analogue ranges, CO2-rich gas handling, material and EOS checks, and an assumption register. USE WHEN: a frontier block in Santos or Campos pre-salt must be evaluated, a CO2-rich associated gas or CO2 re-injection case is in play, or a near-field analogue fluid is needed."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-brazil-presalt-analogue-basis/SKILL.md"
+    tags: [pvt, brazil, pre-salt, co2, analogue, fluid-characterization, flow-assurance]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-anp-open-data
+    version: "1.0.0"
+    description: "Reads Brazilian ANP open data: bid-round blocks, field and well production, well data bank, GeoANP layers (blocks, fields, wells, gas pipelines), installation positions from wellheads and tie-in host ranking, with CRS, unit and date checks. USE WHEN: a task needs Brazilian block, field or well facts, a host such as a pre-salt FPSO, nearby installations or export lines for a tie-in, or a Sodir-like open-data basis."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-anp-open-data/SKILL.md"
+    tags: [field-development, brazil, anp, open-data, production, blocks]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-anp-well-production-history
+    version: "1.0.0"
+    description: "Reads Brazilian ANP well-level production open data into unit-explicit series: merges onshore, offshore and pre-salt files without double counting, builds well/field histories with GOR and water cut, checks data features, prepares decline-fit input and a declared fluid basis. USE WHEN: a task needs production history of Brazilian wells or fields, decline or GOR analysis, a fluid basis from public data, or what public data can support for an MBAL or well-flow model."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-anp-well-production-history/SKILL.md"
+    tags: [field-development, brazil, anp, open-data, production, wells, decline, gor, fluid-basis]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-brazil-offshore-infrastructure-market
+    version: "1.0.0"
+    description: "Public data and helpers for Brazilian offshore (Santos and Campos pre-salt) gas export routes, processing plants, tariff status, third-party access, gas spec, oil marketing and host capacity, with explicit UNKNOWNs and source ids. USE WHEN: a Brazilian block or tie-back evaluation needs gas export, CO2 removal, wellhead net-back, host ullage or market context, and no numeric offshore tariff is public."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-brazil-offshore-infrastructure-market/SKILL.md"
+    tags: [field-development, brazil, pre-salt, gas-export, tariffs, market, host-capacity, screening]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-technology-assessment
+    version: "1.0.0"
+    description: "Educational technology assessment for new or step-out technology: decomposition, novelty categorisation (1-4), technology readiness level (TRL 0-7) roll-up, enabling vs enhancing, step-out, benefits and risks, standardisation potential and a preliminary qualification outline. USE WHEN: a project study must decide which technology elements need qualification before FMIRR, a qualification programme or a technology assessment report."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/field-development/neqsim-technology-assessment/SKILL.md"
+    tags: [field-development, technology-qualification, technology-assessment, trl, novelty, step-out, screening]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-technology-fmirr
+    version: "1.0.0"
+    description: "Educational failure-mode identification and risk ranking (FMIRR) register for any new technology: separate failed item, mode, mechanism and cause (ISO 14224 terms), 5x5 consequence-probability ranking, critical modes linked to qualification tests, re-rating history. USE WHEN: a technology assessment has identified novel elements and the project needs a ranked failure-mode register to define the qualification plan."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-technology-fmirr/SKILL.md"
+    tags: [safety, technology-qualification, fmirr, failure-modes, risk-ranking, iso-14224, screening]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-technology-assessment-report
+    version: "1.0.0"
+    description: "Builds a full technology assessment report (Markdown and Word) for any technology from technology_assessment.v1 and technology_fmirr.v1 results: qualification basis, decomposition, novelty and TRL, step-out, benefits and risks, FMIRR, qualification outline, conclusions, open points. USE WHEN: a project study needs a technology assessment report as a deliverable, or an assessment and FMIRR must be turned into a reviewable document."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-technology-assessment-report/SKILL.md"
+    tags: [reporting, technology-qualification, technology-assessment, report, docx, advisory]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-task-grill
+    version: "0.1.0"
+    description: "USE WHEN: an engineering task is about to start and its basis is not settled - interview the user one question at a time, each with a recommended answer, on the decision or question, the quality bar, the available data and its sources, access to tools and data, constraints, open decisions and the weakest assumptions, then write a task brief, data requests and a run plan that names which NeqSim, community and enterprise agents produce which reports. Never invents data; unknown stays OPEN."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-task-grill/SKILL.md"
+    tags: [reporting, intake, planning, workflow]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-asset-scene
+    version: "0.1.0"
+    description: "One 3D scene contract (neqsim_asset_scene.v1) for process equipment, SURF and wells, existing and proposed, coloured by NeqSim results or live values, with nozzle-to-nozzle routed piping, span/slope/clash screening and B31.3 pipe stress in NeqSim PipeStressModel. Renders GLB, an offline HTML viewer and report PNGs with provenance. USE WHEN: a study needs a 3D figure of a plant, tie-back, well path or modification option from NeqSim models, layouts, subsea layouts or trajectories."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/reporting/neqsim-asset-scene/SKILL.md"
+    tags: [reporting, visualisation, 3d, glb, process, surf, wells, illustration]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-jurisdiction-regulatory-basis
+    version: "1.0.0"
+    description: "Identifies the country and regulatory regime of the evaluated asset and records authorities, governing laws, regulation families, recognised standards and fiscal basis, with NO, GB, US, BR, AO, CA and EU profiles and a per-topic well and SURF register. USE WHEN: any study, design, safety, emissions, layout, well-planning, SURF or economics task evaluates an asset in a specific country, or the country is not stated and must be asked or declared as an assumption."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/engineering-data/neqsim-jurisdiction-regulatory-basis/SKILL.md"
+    tags: [engineering-data, jurisdiction, regulation, compliance, standards, safety, environment, advisory]
+    min_neqsim_version: "3.7.0"
+  - name: neqsim-standard-equipment-sizes
+    version: "1.0.0"
+    description: "Rounds calculated equipment sizes up to standard industry sizes - pipe NPS/DN, API 526 relief-valve orifices, ASME B16.5 flange classes, typical IEC motor ratings, exchanger tube lengths, vessel diameter steps - and defines the size-source precedence of project/company datasheet, vendor, then public standard. USE WHEN: a design or study produces a calculated diameter, area, power or rating that must be reported as a buildable standard size, or a report quotes an equipment size."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/engineering-data/neqsim-standard-equipment-sizes/SKILL.md"
+    tags: [engineering-data, standard-sizes, piping, relief, flanges, motors, equipment, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-thermoml-experimental-data
+    version: "1.0.0"
+    description: "Fetch published experimental thermophysical data (density, VLE, viscosity, solubility, heat capacity) from the NIST/TRC ThermoML Archive by DOI with no login, flatten it into state points with expanded uncertainties, and score a NeqSim model against it with AAD, bias and within-uncertainty statistics. USE WHEN: validating or tuning an EOS or kij against measured data, finding measurements for a binary or mixture, or backing a benchmark with citable experiments rather than another model."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-thermoml-experimental-data/SKILL.md"
+    tags: [pvt, thermoml, nist, experimental-data, benchmark, validation, eos, open-data, keyless]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-opm-open-reservoir-decks
+    version: "1.0.0"
+    description: "Open, login-free reservoir benchmark decks from the OPM opm-data repository (Norne full field, SPE1/3/5/9/10 comparative solution projects, Sleipner CO2) with per-case licence, size guard, deck summary and PVTO/PVTG/PVDG/SWOF table extraction. USE WHEN: a NeqSim reservoir, PVT, material-balance or reservoir-to-facility task needs a real published reference case, a black-oil table to compare against a NeqSim fluid, or a realistic well/schedule example that is not company data."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-opm-open-reservoir-decks/SKILL.md"
+    tags: [subsurface, reservoir, norne, spe-benchmark, opm, eclipse-deck, black-oil, open-data, keyless]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-simulator-state-proxy
+    version: "1.0.0"
+    description: "Turn Eclipse or OPM Flow summary results into reservoir-state proxy tables (pressure, water cut, GOR, productivity index against cumulative volumes) for the NeqSim hybrid reservoir-well-network production model, with result inventory, profile-replay baseline and error metrics. USE WHEN: an existing reservoir simulation should drive a fast production-profile or network what-if model (choke, routing, separator pressure, injection), or a hybrid model must be validated against simulator runs."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsurface/neqsim-simulator-state-proxy/SKILL.md"
+    tags: [subsurface, reservoir, eclipse, opm, proxy, production-profile, network, ipr, vlp, resdata, validation]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-open-incident-data
+    version: "1.0.0"
+    description: "Open, login-free offshore incident statistics from the US BSEE Data Center: accident investigations by type (fire, explosion, blowout, fatality, crane, pollution) divided by platform structure-years, with exact Poisson intervals and explicit caveats. USE WHEN: a safety, consequence or reliability task needs a sourced open order-of-magnitude frequency or trend to cross-check an assumed fire, explosion or blowout frequency, or needs to state what open incident data can and cannot support."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-open-incident-data/SKILL.md"
+    tags: [safety, incident-data, bsee, fire, explosion, blowout, frequency, poisson, open-data, keyless, screening]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-flare-helideck-dispersion
+    version: "1.1.0"
+    description: "Screening dispersion of unignited release gas (flare tip, cold vent, PSV tail pipe, vent) from any source on a facility to any receptor - helideck and flight paths, air intakes, accommodation, muster areas, escape routes, crane cabs, ignition sources - with Briggs rise, Gaussian plume, wind-weighted conditional exceedance of 10 and 20 % LFL, tilt scan, figures and results.json. USE WHEN: asking whether gas from a release point can reach a place on a facility."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/safety/neqsim-flare-helideck-dispersion/SKILL.md"
+    tags: [safety, dispersion, flare, vent, helideck, flight-path, air-intake, muster-area, escape-route, receptor, facility, unignited-gas, lfl, psv, api520, screening, sensitivity, reporting]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-anp-natural-gas-specification
+    version: "0.1.0"
+    description: "Screen natural gas against the Brazilian ANP gas specification (RANP 16/2008 annex, revised by RANP 982/2025) per region: Wobbe, calorific value, composition, inerts, CO2, O2, H2S, sulfur, water and hydrocarbon dew point, mercury. USE WHEN: asked whether Brazilian export or sales gas is off-spec, what ANP requires, which parameter fails by how much, which process lever to test, or how to convert 15 C values to the ANP 20 C basis."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-anp-natural-gas-specification/SKILL.md"
+    tags: [process, gas-quality, specification, anp, brazil, off-spec, wobbe, dew-point]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-anp-regulatory-framework
+    version: "0.1.0"
+    description: "Map of the Brazilian ANP rules and regulations that govern oil and gas operations, with a verified-versus-recalled flag on every instrument: natural-gas specification (RANP 16/2008 to 982/2025), gas law, measurement, flaring and venting, offshore operational safety, decommissioning, biomethane, sanctions. USE WHEN: an agent must name, cite or apply an ANP regulation, decide which ANP rule governs a topic, or check the status of an ANP act before an engineering or compliance statement."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-anp-regulatory-framework/SKILL.md"
+    tags: [regulation, anp, brazil, compliance, gas-quality, flaring, measurement, offshore-safety]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-subsea-3d-illustration
+    version: "0.2.0"
+    description: "Create labelled field views, drill-centre views, equipment close-ups and offline HTML or GLB models with quality reports. USE WHEN: illustrating a subsea layout, a four-well NeqSim design or a tie-back study with traceable dimensions, units and scale."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/subsea/neqsim-subsea-3d-illustration/SKILL.md"
+    tags: [subsea, illustration, 3d, visualization, surf, field-development, reporting]
+    min_neqsim_version: "3.7.0"
+
+  - name: neqsim-engineering-3d-illustration
+    version: "0.1.0"
+    description: "Build 3D scenes from NeqSim equipment, process models, DEXPI, layouts or solved OpenFOAM fields. USE WHEN: illustrating vessels, routes, process areas, tie-in changes or simulation results with traceable data, scale notes, PyVista, CAD or Blender."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/visualization/neqsim-engineering-3d-illustration/SKILL.md"
     tags: [visualization, 3d, illustration, pyvista, cadquery, openscad, blender, openfoam, dexpi, p-and-id, tie-in, step, stl, separator, pipeline, piping, valves, layout, reporting]
     min_neqsim_version: "3.7.0"
+
+  - name: neqsim-reservoir-to-topside-3d-illustration
+    version: "0.1.0"
+    description: "Draw one joined 3D picture from reservoir layers and fluid contacts through the well, flowline and riser to the inlet separator, with solved NeqSim pressures and temperatures on it. USE WHEN: illustrating a reservoir, a deviated well or a complete production system from reservoir to topside with traceable results."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/visualization/neqsim-reservoir-to-topside-3d-illustration/SKILL.md"
+    tags: [visualization, 3d, illustration, reservoir, well, flowline, riser, separator, fluid-contact, production-system, reporting]
+    min_neqsim_version: "3.32.0"
+
+  - name: neqsim-flowsheet-optimization
+    version: "0.1.0"
+    description: "Optimize a constrained flowsheet. USE WHEN: asked to select separator pressures, reboiler duty or compressor stages under export limits."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-flowsheet-optimization/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-gor-rate-sweep
+    version: "0.1.0"
+    description: "Map utilization across rate and GOR. USE WHEN: asked to sweep producing gas/oil ratio and throughput to find a capacity boundary."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-gor-rate-sweep/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-debottlenecking-options
+    version: "0.1.0"
+    description: "Screen debottlenecking options. USE WHEN: asked to compare replacement and parallel equipment at a production constraint."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-debottlenecking-options/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-export-product-check
+    version: "0.1.0"
+    description: "Check oil and gas export limits. USE WHEN: asked to check TVP, RVP, cricondentherm, CO2 or gas dew points against a contract."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-export-product-check/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-screening-plot-plan
+    version: "0.1.0"
+    description: "Draw a scaled screening plot plan. USE WHEN: asked to turn equipment dimensions into a to-scale layout with line sizing."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-screening-plot-plan/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-lab-report-to-e300
+    version: "0.1.0"
+    description: "Build and audit a characterized oil from a laboratory report. USE WHEN: tuning Pedersen cuts against a single flash, checking held-out properties and round-tripping E300."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/pvt/neqsim-lab-report-to-e300/SKILL.md"
+    tags: [pvt, characterization, regression, e300]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-flowline-solids-study
+    version: "0.1.0"
+    description: "Screen wax and hydrate margins along a measured or simulated flowline. USE WHEN: asked to compare live and flashed oil WAT, hydrate inhibition and cold spots."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-flowline-solids-study/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-water-mixing-scale-study
+    version: "0.1.0"
+    description: "Connect measured water chemistry to scale screening along the process. USE WHEN: asked to screen produced and injection water mixtures for precipitation over pressure and temperature profiles."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/flow-assurance/neqsim-water-mixing-scale-study/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"
+
+  - name: neqsim-process-model-lifecycle
+    version: "0.1.0"
+    description: "Build, save, reload and verify a process model. USE WHEN: asked to extend a flowsheet step by step and prove replay before a utilization sweep."
+    author: "neqsim-community"
+    repo: "equinor/neqsim-community-skills"
+    path: "skills/process/neqsim-process-model-lifecycle/SKILL.md"
+    tags: [process, screening]
+    min_neqsim_version: "3.31.0"

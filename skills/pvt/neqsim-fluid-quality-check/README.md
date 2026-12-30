@@ -33,3 +33,4 @@ python -m pytest skills/pvt/neqsim-fluid-quality-check/tests
 ## Public Scope
 
 This skill performs transparent data-quality checks only. It does not include confidential fluid data, internal quality procedures, or proprietary PVT interpretation logic.
+When the installed NeqSim wheel has a readable packaged component catalog, the checker reports names absent from that catalog as an advisory; custom components and plus fractions remain usable if the composition passes the existing checks. The catalog basis is returned explicitly, and unavailable catalogs never imply that names were verified. No JVM is started for this check.

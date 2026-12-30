@@ -23,6 +23,9 @@ def main() -> None:
     print(f"Objective     : {result.objective:.3e}")
     print("Predicted     :", {k: round(v, 2) for k, v in result.predicted.items()})
     print("Residuals     :", {k: round(v, 4) for k, v in result.residuals.items()})
+    print("Bounds active :", result.at_lower_bound, result.at_upper_bound)
+    print("Sensitive     :", result.factor_sensitive)
+    print("Interval converged:", result.converged)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,8 @@ def weighted_ssr(
     :param targets: measured targets with weights.
     :returns: the weighted sum of squared relative residuals (non-negative).
     :raises ValueError: if a target is missing from ``predicted``, a measured
-        value is zero, or a weight is negative.
+        value is zero or non-finite, a weight is invalid, or the objective
+        is non-finite.
     """
     total = 0.0
     for target in targets:
@@ -53,12 +54,21 @@ def weighted_ssr(
             )
         if target.name not in predicted:
             raise ValueError(f"predicted value for target '{target.name}' is missing")
-        if target.measured == 0.0:
+        if target.measured == 0.0 or not math.isfinite(target.measured):
             raise ValueError(
-                f"measured value for target '{target.name}' must be non-zero"
+                f"measured value for target '{target.name}' must be non-zero and finite"
             )
-        rel = (float(predicted[target.name]) - target.measured) / target.measured
+        value = float(predicted[target.name])
+        if not math.isfinite(value):
+            raise ValueError(
+                f"predicted value for target '{target.name}' is non-finite"
+            )
+        rel = (value - target.measured) / target.measured
+        if not math.isfinite(rel):
+            raise ValueError(f"relative residual for '{target.name}' is non-finite")
         total += target.weight * rel * rel
+    if not math.isfinite(total):
+        raise ValueError("weighted objective is non-finite")
     return total
 
 
@@ -71,7 +81,13 @@ class RegressionResult:
     :ivar residuals: per-target relative residual at ``factor``.
     :ivar predicted: per-target predicted value at ``factor``.
     :ivar iterations: number of golden-section iterations performed.
-    :ivar converged: whether the search interval shrank below the tolerance.
+    :ivar converged: whether the refined interval shrank below the tolerance;
+        not a statement of fit quality or global optimality.
+    :ivar at_lower_bound: fitted factor is within tol of the original low bound.
+    :ivar at_upper_bound: fitted factor is within tol of the original high bound.
+    :ivar objective_span: max minus min objective across the evaluated factors.
+    :ivar factor_sensitive: objective_span exceeds the dimensionless
+        sensitivity_tol. This is a sampled diagnostic, not an identifiability proof.
     """
 
     factor: float
@@ -80,6 +96,10 @@ class RegressionResult:
     predicted: dict[str, float]
     iterations: int
     converged: bool
+    at_lower_bound: bool | None = None
+    at_upper_bound: bool | None = None
+    objective_span: float | None = None
+    factor_sensitive: bool | None = None
 
 
 def regress_characterization_factor(
@@ -89,43 +109,81 @@ def regress_characterization_factor(
     high: float,
     tol: float = 1.0e-4,
     max_iter: int = 100,
+    *,
+    grid_points: int = 0,
+    sensitivity_tol: float = 1.0e-12,
 ) -> RegressionResult:
     """Regress one characterization factor against weighted PVT/separator targets.
 
-    Uses a robust golden-section 1-D search over ``[low, high]`` — no gradients,
-    suitable for the noisy forward models produced by flash/PVT calculations.
+    Golden-section search assumes a unimodal objective on its bracket. An
+    optional uniform grid (including both original endpoints) selects a bracket
+    around the best sampled factor before local refinement. Neither method
+    guarantees the global optimum for multimodal objectives.
 
-    :param forward_model: callable mapping a candidate factor to a mapping of
-        predicted quantities keyed by target name (for example a NeqSim
-        characterization + saturation-pressure/GOR/density evaluation).
+    :param forward_model: deterministic callable mapping a factor to predictions.
     :param targets: measured targets with weights.
-    :param low: lower bound of the factor search interval.
-    :param high: upper bound of the factor search interval, must exceed ``low``.
+    :param low: finite lower bound of the factor search interval.
+    :param high: finite upper bound, must exceed low.
     :param tol: absolute tolerance on the factor interval width. Default 1e-4.
-    :param max_iter: maximum number of iterations. Default 100.
-    :returns: a :class:`RegressionResult` with the fitted factor and residuals.
-    :raises ValueError: if ``high <= low``, ``tol`` is not positive, or ``targets``
-        is empty.
+    :param max_iter: positive maximum number of iterations. Default 100.
+    :param grid_points: 0 disables pre-scan; otherwise at least 3 samples.
+    :param sensitivity_tol: non-negative finite threshold for sampled objective
+        variation (weighted squared relative residuals). Default 1e-12.
+    :returns: fitted factor, residuals and numerical search diagnostics.
+    :raises ValueError: for invalid inputs or a non-finite target/objective
+        at any evaluated factor, including the endpoints. Narrow the bounds
+        to a physically valid region if the forward model fails.
     """
-    if not high > low:
-        raise ValueError("high must be greater than low")
+    width = high - low
+    if not math.isfinite(width) or width <= 0.0:
+        raise ValueError("high must be greater than low with finite interval width")
     if tol <= 0.0 or not math.isfinite(tol):
         raise ValueError("tol must be a positive finite number")
-    if not list(targets):
+    if not isinstance(max_iter, int) or max_iter <= 0:
+        raise ValueError("max_iter must be a positive integer")
+    if not isinstance(grid_points, int) or (grid_points != 0 and grid_points < 3):
+        raise ValueError("grid_points must be zero or an integer of at least 3")
+    if sensitivity_tol < 0.0 or not math.isfinite(sensitivity_tol):
+        raise ValueError("sensitivity_tol must be non-negative and finite")
+    if not targets:
         raise ValueError("at least one regression target is required")
 
+    samples: dict[float, tuple[float, dict[str, float]]] = {}
+
     def objective(factor: float) -> float:
-        return weighted_ssr(forward_model(factor), targets)
+        if factor not in samples:
+            try:
+                raw = forward_model(factor)
+                value = weighted_ssr(raw, targets)
+                predicted = {target.name: float(raw[target.name]) for target in targets}
+            except ValueError as exc:
+                raise ValueError(
+                    f"invalid objective at factor {factor!r}: {exc}"
+                ) from exc
+            samples[factor] = (value, predicted)
+        return samples[factor][0]
+
+    center = low + width / 2.0
+    objective(low)
+    objective(high)
+    a, b = low, high
+    if grid_points:
+        grid = [low + width * (i / (grid_points - 1)) for i in range(grid_points)]
+        grid[-1] = high
+        values = [objective(factor) for factor in grid]
+        best = min(range(grid_points), key=lambda i: (values[i], abs(grid[i] - center)))
+        a = grid[max(0, best - 1)]
+        b = grid[min(grid_points - 1, best + 1)]
 
     inv_phi = (math.sqrt(5.0) - 1.0) / 2.0
-    a, b = low, high
     c = b - inv_phi * (b - a)
     d = a + inv_phi * (b - a)
     fc = objective(c)
     fd = objective(d)
     iterations = 0
-    converged = False
-    for iterations in range(1, max_iter + 1):
+    converged = b - a < tol
+    while not converged and iterations < max_iter:
+        iterations += 1
         if fc < fd:
             b, d, fd = d, c, fc
             c = b - inv_phi * (b - a)
@@ -134,21 +192,28 @@ def regress_characterization_factor(
             a, c, fc = c, d, fd
             d = a + inv_phi * (b - a)
             fd = objective(d)
-        if abs(b - a) < tol:
-            converged = True
-            break
+        converged = b - a < tol
 
-    factor = (a + b) / 2.0
-    predicted = {name: float(value) for name, value in forward_model(factor).items()}
+    objective(a + (b - a) / 2.0)
+    # Include original endpoints and all sampled points, so a monotone
+    # objective returns its actual bound and a grid minimum is not lost.
+    factor = min(samples, key=lambda x: (samples[x][0], abs(x - center)))
+    value, predicted = samples[factor]
+    objectives = [sample[0] for sample in samples.values()]
+    span = max(objectives) - min(objectives)
     residuals = {
         target.name: (predicted[target.name] - target.measured) / target.measured
         for target in targets
     }
     return RegressionResult(
         factor=factor,
-        objective=weighted_ssr(predicted, targets),
+        objective=value,
         residuals=residuals,
-        predicted={target.name: predicted[target.name] for target in targets},
+        predicted=predicted,
         iterations=iterations,
         converged=converged,
+        at_lower_bound=factor - low <= tol,
+        at_upper_bound=high - factor <= tol,
+        objective_span=span,
+        factor_sensitive=span > sensitivity_tol,
     )

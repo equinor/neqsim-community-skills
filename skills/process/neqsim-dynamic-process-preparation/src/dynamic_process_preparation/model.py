@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib.util import find_spec
-from math import isfinite, pi
+from math import acos, isfinite, pi, sin
 from typing import Any, ClassVar
 
 
@@ -36,8 +36,9 @@ class DynamicProcessPreparationModel:
     VALID_PROCESS_KINDS: ClassVar[set[str]] = {"ProcessSystem", "ProcessModel"}
     VESSEL_TYPES: ClassVar[set[str]] = {
         "separator",
+        "twophaseseparator",
         "threephaseseparator",
-        "gas scrubber",
+        "gasscrubber",
         "vessel",
         "tank",
     }
@@ -72,6 +73,12 @@ class DynamicProcessPreparationModel:
         dynamic_ready = not warnings and all(
             not item.warnings for item in equipment_actions
         )
+        if total_time_seconds is not None:
+            if time_step_seconds >= total_time_seconds:
+                warnings.append("time step must be smaller than the transient duration")
+                dynamic_ready = False
+            elif time_step_seconds > total_time_seconds / 10:
+                warnings.append("time step exceeds one tenth of the transient duration")
 
         return DynamicPreparationPlan(
             process_name=process_name,
@@ -98,7 +105,9 @@ class DynamicProcessPreparationModel:
         self._require_text("equipment.name", name)
         self._require_text(f"{name}.equipment_type", equipment_type)
 
-        normalized_type = equipment_type.lower().replace("-", " ").replace("_", " ")
+        normalized_type = "".join(
+            equipment_type.lower().replace("-", " ").replace("_", " ").split()
+        )
         length = self._optional_positive(item.get("length_m"), f"{name}.length_m")
         diameter = self._optional_positive(item.get("diameter_m"), f"{name}.diameter_m")
         level = self._optional_fraction(
@@ -111,6 +120,12 @@ class DynamicProcessPreparationModel:
         holdup = None
         is_vessel = normalized_type in self.VESSEL_TYPES
         if is_vessel:
+            orientation = item.get("orientation")
+            if orientation is not None and orientation not in (
+                "vertical",
+                "horizontal",
+            ):
+                raise ValueError(f"{name}.orientation must be vertical or horizontal")
             if length is None or diameter is None:
                 warnings.append(
                     "vessel geometry is missing; set length and internal diameter"
@@ -118,7 +133,15 @@ class DynamicProcessPreparationModel:
             else:
                 volume = round(pi * diameter**2 / 4.0 * length, 6)
                 if level is not None:
-                    holdup = round(volume * level, 6)
+                    if orientation is None and length > diameter:
+                        warnings.append(
+                            "vessel orientation is unspecified; holdup assumes vertical"
+                        )
+                    fraction = level
+                    if orientation == "horizontal":
+                        angle = 2.0 * acos(1.0 - 2.0 * level)
+                        fraction = (angle - sin(angle)) / (2.0 * pi)
+                    holdup = round(volume * fraction, 6)
             if level is None:
                 warnings.append("initial liquid level fraction is missing")
         elif length is not None or diameter is not None or level is not None:

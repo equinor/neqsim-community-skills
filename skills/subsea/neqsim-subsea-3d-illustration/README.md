@@ -35,6 +35,11 @@ python -m pytest skills/subsea/neqsim-subsea-3d-illustration/tests
 
 ## Public Scope
 
+For jumpers, `rise_m` controls the crown height. The low run and sag use the
+hub clearance above the seabed. Scene generation samples the centre line
+against its terrain and names any jumper it cannot route above the seabed
+within the chosen crown height.
+
 Equipment shapes are generic and representative. The skill contains no vendor geometry, field layouts or company data; coordinates and sizes must be public or synthetic. The pictures are illustrations only: they are not engineering drawings and prove no clearances. Engineering numbers shown on them must come from validated NeqSim calculations and qualified review.
 
 ## NeqSim design example

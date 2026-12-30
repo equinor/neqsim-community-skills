@@ -20,6 +20,7 @@ from subsea_3d_illustration import (
     scale_note,
     scene_from_layout,
 )
+from subsea_3d_illustration.scene import _Terrain
 
 SMALL = RenderSettings(width=320, height=200, supersample=1)
 
@@ -99,6 +100,66 @@ def test_jumper_path_connects_both_hubs():
         assert np.allclose(path[0], (0, 0, 2)) and np.allclose(path[-1], (30, 5, 3))
     with pytest.raises(ValueError):
         equipment.jumper_path((0, 0, 2), (0, 0, 3))
+
+
+@pytest.mark.parametrize("style", ["rigid_m", "flexible"])
+@pytest.mark.parametrize("seabed_z", [0.0, -300.0])
+def test_tall_jumper_stays_above_seabed(style, seabed_z):
+    start = (0.0, 0.0, seabed_z + 1.2)
+    end = (25.0, 0.0, seabed_z + 1.2)
+    path = equipment.jumper_path(start, end, style, rise=8.0, seabed_z=seabed_z)
+    assert np.allclose(path[0], start)
+    assert np.allclose(path[-1], end)
+    assert path[:, 2].min() >= seabed_z + 0.1
+
+
+def test_rigid_jumper_crown_changes_without_deepening_low_run():
+    start, end = (0.0, 0.0, 2.5), (25.0, 0.0, 2.5)
+    baseline = equipment.jumper_path(start, end, rise=3.0)
+    taller = equipment.jumper_path(start, end, rise=8.0)
+    assert baseline[:, 2].min() == pytest.approx(1.75)
+    assert taller[:, 2].min() == pytest.approx(1.75)
+    assert taller[:, 2].max() == pytest.approx(10.5)
+
+
+def test_jumper_buried_hub_is_rejected():
+    with pytest.raises(ValueError, match="hubs must be at or above"):
+        equipment.jumper_path((0, 0, -2), (25, 0, 1), seabed_z=-1.0)
+
+
+@pytest.mark.parametrize("ridge_height", [1.0, 20.0])
+def test_scene_checks_jumper_against_terrain_between_hubs(monkeypatch, ridge_height):
+    def terrain_height(self, x, y):
+        return -300.0 + ridge_height * np.maximum(
+            1.0 - np.abs(np.asarray(x) - 12.5) / 4.0, 0.0
+        )
+
+    monkeypatch.setattr(_Terrain, "height", terrain_height)
+    spec = {
+        "water_depth_m": 300.0,
+        "equipment": [{"name": "W1", "type": "xmas_tree", "x": 0.0, "y": 0.0}],
+        "lines": [
+            {
+                "type": "jumper",
+                "name": "J-01",
+                "from": [0.0, 0.0],
+                "to": [25.0, 0.0],
+                "rise_m": 8.0,
+            }
+        ],
+    }
+    if ridge_height > 8.0:
+        with pytest.raises(ValueError, match="J-01.*below the seabed"):
+            build_subsea_scene(spec)
+    else:
+        original_line_mesh = equipment.line_mesh
+
+        def check_path(path, *args, **kwargs):
+            assert np.all(path[:, 2] >= terrain_height(None, path[:, 0], path[:, 1]))
+            return original_line_mesh(path, *args, **kwargs)
+
+        monkeypatch.setattr(equipment, "line_mesh", check_path)
+        assert build_subsea_scene(spec).kinds["J-01"] == "jumper"
 
 
 def test_true_scale_scene_places_equipment_on_the_seabed(

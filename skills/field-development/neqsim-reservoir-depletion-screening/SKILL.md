@@ -46,8 +46,10 @@ workflow for real depletion behaviour.
   `recovery_factor`, `water_cut_fraction`, `hydrocarbon_rate_sm3_per_day`,
   `water_rate_sm3_per_day`, and `depleted` flag.
 - `final_pressure_bara`, `final_recovery_factor`.
-- `plateau_years`: years before production can no longer be sustained (or `None`).
-- `years_to_abandonment`: first year the reservoir reaches abandonment (or `None`).
+- `plateau_years`: end of the last interval entirely at full offtake (0 if
+  depletion occurs during the first interval; `None` if not depleted within the study).
+- `years_to_abandonment`: exact screening time to exhaust recoverable volume,
+  `Vrec / (365 * offtake)`, or `None` if beyond the study horizon.
 - `depletion_warning`: `ok`, `watch`, or `high`.
 - `neqsim_available`: whether the optional NeqSim package is importable.
 - `assumptions`: public assumptions and required follow-up.
@@ -56,10 +58,20 @@ workflow for real depletion behaviour.
 
 Reservoir pressure declines linearly with recovery factor between the initial
 and abandonment pressure: `P = Pi - (Pi - Pabn) * (Gp / Vrec)`. Cumulative
-production `Gp` accrues at the constant offtake rate each step until the
-recoverable volume is reached or the abandonment pressure is hit. Water cut
-follows a supplied linear trend, and the water rate is derived from the
-hydrocarbon rate and the water-cut fraction. The verdict is `high` once the
+production `Gp` accrues at the constant offtake rate until the recoverable
+volume is reached. This deliberately assumes constant offtake with an abrupt
+stop at depletion; there is no pressure-dependent deliverability or decline tail.
+A row is the end of an interval, starting at year zero; the final interval is
+shortened if the study horizon is not a multiple of the time step.
+Hydrocarbon rates are interval averages: each equals its cumulative volume
+increment divided by the actual interval length in days (365 days per year).
+Thus the first `depleted` row can still have production, and strictly subsequent
+rows have zero rates. Integrating the rates over these intervals reproduces
+cumulative production to floating-point tolerance; the numeric time, volume,
+water-cut and rate fields retain calculation precision for this purpose.
+Water cut follows a supplied linear trend; water rate is the average hydrocarbon
+rate times the end-of-interval water-to-hydrocarbon ratio. This is a discrete
+water screening approximation, not a continuous water mass-balance model. The verdict is `high` once the
 reservoir is depleted, `watch` past a configurable recovery-factor threshold,
 otherwise `ok`.
 

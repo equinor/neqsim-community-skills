@@ -40,11 +40,15 @@ skills.
 - `targets`: a list of `RegressionTarget(name, measured, weight)`.
 - `low`, `high`: bounds of the factor search interval.
 - `tol`, `max_iter`: search controls.
+- `grid_points`: optional uniform pre-scan (0 by default, or at least 3 points).
+- `sensitivity_tol`: absolute variation threshold in the dimensionless weighted
+  objective (default 1e-12), independent of the factor interval tolerance.
 
 ## Outputs
 
 - `RegressionResult`: fitted factor, objective, per-target residuals and
-  predictions, iterations, and convergence flag.
+  predictions, iterations, interval convergence flag, `at_lower_bound`,
+  `at_upper_bound`, `objective_span` and `factor_sensitive`.
 - `weighted_ssr(predicted, targets)`: the weighted sum of squared relative
   residuals, usable as a standalone objective.
 
@@ -53,8 +57,15 @@ skills.
 Each residual is normalized: `(predicted - measured) / measured`, so quantities
 of different magnitude and units contribute comparably. The objective is the
 weighted sum of squared relative residuals. The factor is fitted by a robust
-golden-section 1-D search over `[low, high]` — no gradients, suitable for the
-noisy forward models produced by flash and PVT calculations.
+golden-section 1-D search — no gradients, but it assumes a unimodal objective
+on the refinement bracket. The original endpoints are evaluated explicitly.
+For broad or potentially multimodal bounds, `grid_points=21` samples the
+interval and refines around the best sampled point. This costs additional
+forward evaluations and cannot guarantee a global minimum. Non-finite target
+predictions, residuals or objectives raise with the failing factor; use a
+physically valid interval rather than interpreting a failed evaluation as a fit.
+`objective_span` and `factor_sensitive` describe variation over sampled points,
+not proof of parameter identifiability.
 
 Typical targets and units:
 
@@ -102,6 +113,7 @@ targets = [
 ]
 result = regress_characterization_factor(forward, targets, low=0.6, high=3.0)
 print(result.factor, result.residuals)
+print(result.at_lower_bound, result.at_upper_bound, result.factor_sensitive)
 ```
 
 ## Related NeqSim Functionality
@@ -121,10 +133,12 @@ and `neqsim-reference-fluid-synthetic-generation` (generate the fluids).
 
 - Each measured target has a stated value, unit, source, and weight.
 - The forward model returns every target name the regression expects.
-- The returned `converged` flag is checked and per-target residuals are within a
+- Check `converged` (interval width only) and per-target residuals against a
   documented acceptable-match threshold.
-- The fitted factor lies inside (not on) the search bounds; widen bounds if it
-  sits at an endpoint.
+- Check both original-bound flags and `factor_sensitive`; a flat sampled
+  objective cannot identify the factor, even when the residuals are zero.
+- If a bound is active, review its physical basis before changing it; compare
+  plausible brackets or use a coarse pre-scan rather than blindly widening.
 - Assumptions and limitations are recorded and qualified PVT review is planned.
 
 ## Common Mistakes
@@ -132,6 +146,8 @@ and `neqsim-reference-fluid-synthetic-generation` (generate the fluids).
 - A forward model that omits a target name (raises a missing-prediction error).
 - A measured value of zero (relative residual is undefined; raises).
 - Passing `low >= high` (raises).
+- Treating interval convergence as an acceptable fit or global optimum.
+- Ignoring a non-finite objective (raises with the failing factor).
 - Interpreting a single-factor fit as a full EOS regression.
 - Reporting only the fitted factor: also show raw vs tuned vs lab per target, the
   per-sample *predicted* CME/DLE/viscosity error, and a bound flag when the factor
@@ -169,7 +185,9 @@ Also required (Visund task 2026-10-06, `63_tuning_quality.py`):
 ## Limitations
 
 - Screening-level and single-factor; it does not tune the full EOS.
-- The caller's forward model determines physical accuracy.
+- The caller's deterministic forward model determines physical accuracy.
+- A coarse grid can miss narrow basins; sampled sensitivity is not a formal
+  identifiability or uncertainty analysis.
 - Acceptable-match criteria (residual thresholds) must be set by the engineer.
 - Results require qualified PVT review before design or operational use.
 

@@ -83,7 +83,7 @@ class ReservoirDepletionModel:
             raise ValueError("water_cut_rise_per_year must be non-negative")
 
         pressure_span = initial_pressure_bara - abandonment_pressure_bara
-        days_per_step = 365.0 * time_step_years
+        abandonment_year = recoverable_volume_sm3 / offtake_rate_sm3_per_day / 365.0
 
         steps: list[DepletionStep] = []
         cumulative = 0.0
@@ -91,52 +91,59 @@ class ReservoirDepletionModel:
         years_to_abandonment: float | None = None
         depleted = False
 
-        n_steps = round(years / time_step_years)
-        for index in range(1, n_steps + 1):
-            year = round(index * time_step_years, 6)
-
-            if not depleted:
-                cumulative += offtake_rate_sm3_per_day * days_per_step
-            cumulative = min(cumulative, recoverable_volume_sm3)
+        previous_year = 0.0
+        last_full_rate_year = 0.0
+        index = 0
+        while previous_year < years:
+            index += 1
+            year = min(index * time_step_years, years)
+            days_per_step = 365.0 * (year - previous_year)
+            previous_cumulative = cumulative
+            # Evaluate cumulative at the end of each interval, avoiding
+            # time-step-dependent accumulation drift at abandonment.
+            step_depleted = year >= abandonment_year
+            cumulative = (
+                recoverable_volume_sm3
+                if step_depleted
+                else min(
+                    offtake_rate_sm3_per_day * (365.0 * year),
+                    recoverable_volume_sm3,
+                )
+            )
 
             recovery_factor = cumulative / recoverable_volume_sm3
             pressure = initial_pressure_bara - pressure_span * recovery_factor
             pressure = max(pressure, abandonment_pressure_bara)
-
             water_cut = self._clamp_fraction(
                 initial_water_cut_fraction + water_cut_rise_per_year * year
             )
 
-            if pressure <= abandonment_pressure_bara or recovery_factor >= 1.0:
-                step_depleted = True
-                if years_to_abandonment is None:
-                    years_to_abandonment = year
-            else:
-                step_depleted = False
-
-            hydrocarbon_rate = 0.0 if step_depleted else offtake_rate_sm3_per_day
+            # Rates are interval averages, including the last producing
+            # interval, even though its end-of-step depleted flag is true.
+            hydrocarbon_rate = (cumulative - previous_cumulative) / days_per_step
             water_rate = (
-                0.0
-                if step_depleted
-                else offtake_rate_sm3_per_day
-                * self._water_to_hydrocarbon_ratio(water_cut)
+                hydrocarbon_rate * self._water_to_hydrocarbon_ratio(water_cut)
+                if hydrocarbon_rate > 0.0
+                else 0.0
             )
 
+            if year <= abandonment_year:
+                last_full_rate_year = year
             if step_depleted and not depleted:
                 depleted = True
-
-            if plateau_years is None and step_depleted:
-                plateau_years = round(year - time_step_years, 6)
+                years_to_abandonment = abandonment_year
+                plateau_years = last_full_rate_year
+            previous_year = year
 
             steps.append(
                 DepletionStep(
                     year=year,
                     pressure_bara=round(pressure, 3),
-                    cumulative_production_sm3=round(cumulative, 3),
+                    cumulative_production_sm3=cumulative,
                     recovery_factor=round(recovery_factor, 5),
-                    water_cut_fraction=round(water_cut, 5),
-                    hydrocarbon_rate_sm3_per_day=round(hydrocarbon_rate, 3),
-                    water_rate_sm3_per_day=round(water_rate, 3),
+                    water_cut_fraction=water_cut,
+                    hydrocarbon_rate_sm3_per_day=hydrocarbon_rate,
+                    water_rate_sm3_per_day=water_rate,
                     depleted=step_depleted,
                 )
             )
@@ -148,8 +155,8 @@ class ReservoirDepletionModel:
             fluid_type=fluid,
             initial_pressure_bara=round(initial_pressure_bara, 3),
             abandonment_pressure_bara=round(abandonment_pressure_bara, 3),
-            recoverable_volume_sm3=round(recoverable_volume_sm3, 3),
-            years_simulated=round(n_steps * time_step_years, 6),
+            recoverable_volume_sm3=recoverable_volume_sm3,
+            years_simulated=final.year,
             final_pressure_bara=final.pressure_bara,
             final_recovery_factor=final.recovery_factor,
             plateau_years=plateau_years,
@@ -162,6 +169,8 @@ class ReservoirDepletionModel:
                 "Pressure declines linearly with recovery factor (constant-property screening).",
                 "No PVT, aquifer, injection, or coning physics is modelled.",
                 "Water cut follows a supplied linear screening trend, not a saturation model.",
+                "Rates are interval averages; constant offtake stops at depletion without a decline tail.",
+                "Water rates use the end-of-interval water cut and average hydrocarbon rate.",
                 "Recoverable volume and offtake rate are user inputs, not a reservoir estimate.",
                 "Use NeqSim SimpleReservoir (runTransient) or MCP runReservoir for real depletion.",
             ),

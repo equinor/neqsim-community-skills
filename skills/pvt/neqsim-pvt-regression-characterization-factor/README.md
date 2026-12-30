@@ -4,7 +4,10 @@ Public, dependency-free weighted multi-target regression of one split /
 characterization factor against measured PVT and separator data (saturation
 pressure, GOR, stock-tank-oil density, Bo), with per-target residual reporting.
 
-See [SKILL.md](SKILL.md) for the method and NeqSim mapping.
+See [SKILL.md](SKILL.md) for the method and NeqSim mapping. The result reports
+original-bound flags and sampled objective sensitivity; non-finite objectives
+raise. Golden-section convergence is not fit acceptance or global optimality.
+Use the optional `grid_points` pre-scan to investigate multimodal intervals.
 
 ## Install and test
 

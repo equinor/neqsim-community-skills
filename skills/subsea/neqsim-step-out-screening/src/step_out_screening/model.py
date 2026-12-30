@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from importlib.util import find_spec
 from math import isfinite
 
-_SEVERITY = {"ok": 0, "watch": 1, "high": 2, "not_assessed": -1}
+# Missing evidence prevents an all-clear, but must not hide a known hazard.
+_SEVERITY = {"ok": 0, "not_assessed": 1, "watch": 2, "high": 3}
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,11 @@ class StepOutScreeningModel:
         overall_warning = self._worst(
             step_out_warning, pressure_warning, hydrate_warning
         )
+        missing_assumptions = (
+            ("Hydrate margin not assessed; obtain a validated hydrate margin.",)
+            if hydrate_warning == "not_assessed"
+            else ()
+        )
 
         return StepOutScreeningResult(
             step_out_km=round(step_out_km, 3),
@@ -73,7 +79,9 @@ class StepOutScreeningModel:
                 "Arrival pressure and hydrate margin must come from validated tools.",
                 "Guideline thresholds are illustrative public values only.",
                 "Escalate any 'watch' or 'high' verdict to detailed flow-assurance review.",
-            ),
+                "An overall 'not_assessed' verdict requires missing evidence before an all-clear.",
+            )
+            + missing_assumptions,
         )
 
     def _step_out_warning(self, step_out_km: float) -> str:
@@ -104,10 +112,7 @@ class StepOutScreeningModel:
 
     @staticmethod
     def _worst(*warnings: str) -> str:
-        assessed = [w for w in warnings if w != "not_assessed"]
-        if not assessed:
-            return "not_assessed"
-        return max(assessed, key=lambda w: _SEVERITY[w])
+        return max(warnings, key=lambda w: _SEVERITY[w], default="not_assessed")
 
     @staticmethod
     def _require_finite(name: str, value: float) -> None:

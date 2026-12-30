@@ -909,9 +909,38 @@ def build_subsea_scene(
             )
             radius = max(0.5 * diameter * local, 0.55 * default_radius)
             rise = _number(line, "rise_m", 3.0) * local
-            path = eq.jumper_path(
-                start, end, str(line.get("style", "rigid_m")), rise, radius
+            seabed_z = float(
+                min(terrain.height(start[0], start[1]), terrain.height(end[0], end[1]))
             )
+            path = eq.jumper_path(
+                start,
+                end,
+                str(line.get("style", "rigid_m")),
+                rise,
+                radius,
+                seabed_z=seabed_z,
+            )
+            # Terrain can rise between the hubs. Raise interior samples locally
+            # while retaining both hubs and the requested crown height.
+            fractions = np.arange(4) / 4.0
+            samples = (
+                path[:-1, None, :]
+                + fractions[None, :, None] * np.diff(path, axis=0)[:, None, :]
+            )
+            samples = np.vstack((samples.reshape(-1, 3), path[-1]))
+            bed = terrain.height(samples[:, 0], samples[:, 1])
+            penetration = bed - samples[:, 2]
+            if np.any(penetration > 1e-8):
+                blocked = (penetration > 1e-8) & (bed >= np.max(path[:, 2]))
+                blocked[[0, -1]] = penetration[[0, -1]] > 1e-8
+                if np.any(blocked):
+                    depth = float(np.max(penetration[blocked]))
+                    raise ValueError(
+                        f"Jumper {name!r} centre line goes {depth:.3f} m below the seabed"
+                    )
+                clearance = np.minimum(radius, np.max(path[:, 2]) - bed[1:-1])
+                samples[1:-1, 2] = np.maximum(samples[1:-1, 2], bed[1:-1] + clearance)
+                path = samples
             parts.append(eq.line_mesh(path, radius, service, segments=12))
             for point in (start, end):
                 parts.append(

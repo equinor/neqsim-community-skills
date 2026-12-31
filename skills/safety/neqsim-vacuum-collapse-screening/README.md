@@ -24,12 +24,26 @@ python -m pytest skills/safety/neqsim-vacuum-collapse-screening/tests
 
 ## Rating interpretation
 
-The optional `external_pressure_rating` is the minimum rated internal absolute pressure in bara.
-Omitting it (or passing `None`) leaves the rating margin and exceeds-rating flag as `None`:
-a predicted vacuum returns `vacuum_no_rating_given`, not a rating pass. An explicit `0.0`
-represents a verified full-vacuum rating; positive values retain the same margin calculation.
+State exactly one rating convention, using the applicable external pressure:
+- `minimum_internal_pressure_bara`: minimum allowed internal absolute pressure
+  in bara. Margin = final absolute pressure minus this rating.
+- `maximum_external_differential_bar`: maximum allowed external-minus-internal
+  pressure in bar. Margin = rating minus (atmospheric pressure − final pressure).
+
+For a synthetic vessel at 1.013 bara ambient rated for 0.10 bar external
+differential, the equivalent minimum internal pressure is 0.913 bara. An
+explicit full vacuum rating is 0 bara absolute, or an allowed differential
+at least equal to the applicable external pressure. Ratings must come from
+the vessel's qualified design basis, not this model.
+
+Omitting both ratings leaves margin and exceeds-rating as `None`, and a
+predicted vacuum returns `vacuum_no_rating_given`. The deprecated
+`external_pressure_rating` keyword now **requires** `rating_basis="absolute"`
+or `rating_basis="external_differential"`; ambiguous inputs raise an error.
+Do not guess the basis based on magnitude or pass both rating conventions.
 The warning is a screening flag, not a shell-buckling assessment.
 
 ## Public Scope
 
 The model does not contain proprietary vessel geometry, confidential external-pressure ratings, or company-specific vacuum design bases. For real calculations, use the validated NeqSim `VacuumCollapseAnalyzer` constant-volume cooldown model, a code external-pressure (buckling) review such as ASME BPVC Section VIII, vacuum relief sizing, and qualified process safety review.
+

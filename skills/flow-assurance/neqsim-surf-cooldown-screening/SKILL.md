@@ -31,12 +31,12 @@ hydrate workflows for real work.
 
 ## Inputs
 
-- `initial_temperature`: fluid temperature at shutdown in C.
-- `seabed_temperature`: ambient seabed (sink) temperature in C.
-- `hydrate_equilibrium_temperature`: hydrate formation temperature in C from a
+- `initial_temperature`: fluid temperature at shutdown.
+- `seabed_temperature`: ambient seabed (sink) temperature.
+- `hydrate_equilibrium_temperature`: hydrate formation temperature from a
   validated NeqSim calculation.
 - `time_constant_hours`: lumped exponential cooldown time constant in hours.
-- `hydrate_margin`: configurable margin above the hydrate temperature in C
+- `hydrate_margin`: configurable nonnegative margin above the hydrate temperature
   (constructor, default 3.0).
 - `required_no_touch_time`: optional operational target in hours (constructor).
 
@@ -44,10 +44,19 @@ A helper, `time_constant_from_lumped_mass`, estimates `time_constant_hours` from
 fluid density, specific heat, internal diameter, and an overall U-value using the
 public lumped relation `tau = rho * cp * D / (4 * U)`.
 
+Supply all absolute temperatures in one scale. Set `temperature_unit="C"`
+or `temperature_unit="K"` when the scale is known. Omitted units use a
+plausibility check: all values below 150 are interpreted as Celsius, all
+values at or above 150 as Kelvin, and values on both sides are rejected.
+The check cannot identify every mislabelled input. Use explicit units for
+unusual temperatures and verify that inputs have been converted consistently.
+The hydrate margin is a nonnegative temperature difference in °C or K, and
+`target_temperature_c` is always in Celsius.
+
 ## Outputs
 
 - `no_touch_time_hours`: time to cool to the hydrate target temperature. `None` when not evaluated, infinite when the target is never reached.
-- `target_temperature_c`: hydrate equilibrium temperature plus the margin.
+- `target_temperature_c`: hydrate equilibrium temperature plus the margin, expressed in Celsius.
 - `verdict`: `ok`, `marginal`, `critical`, `no_hydrate_risk`, or `not_evaluated`.
 - `margin_kept_at_seabed`: whether the margin is still kept after the line has cooled to the seabed temperature.
 - `reason`: one sentence behind the verdict.
@@ -114,7 +123,7 @@ not, the example still runs with fallback placeholder logic.
 
 ## Validation Checklist
 
-- [ ] Initial, seabed, and hydrate temperatures are finite.
+- [ ] Initial, seabed, and hydrate temperatures are finite and use one declared scale.
 - [ ] The hydrate equilibrium temperature came from a validated NeqSim calculation.
 - [ ] The time constant came from a validated lumped or distributed model.
 - [ ] No-hydrate-risk and in-region cases are tested.

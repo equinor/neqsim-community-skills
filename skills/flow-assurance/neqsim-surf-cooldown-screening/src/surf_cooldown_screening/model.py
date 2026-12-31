@@ -4,6 +4,10 @@ from dataclasses import dataclass
 from importlib.util import find_spec
 from math import isfinite, log
 
+_KELVIN_OFFSET = 273.15
+# A plausibility split for legacy calls with undeclared units.
+_AUTO_KELVIN_THRESHOLD = 150.0
+
 
 @dataclass(frozen=True)
 class SurfCooldownResult:
@@ -31,6 +35,8 @@ class SurfCooldownModel:
         required_no_touch_time: float | None = None,
     ) -> None:
         self._require_finite("hydrate_margin", hydrate_margin)
+        if hydrate_margin < 0.0:
+            raise ValueError("hydrate_margin must be zero or positive")
         if required_no_touch_time is not None:
             self._require_positive("required_no_touch_time", required_no_touch_time)
         self.hydrate_margin = hydrate_margin
@@ -68,10 +74,21 @@ class SurfCooldownModel:
         seabed_temperature: float,
         hydrate_equilibrium_temperature: float | None,
         time_constant_hours: float,
+        temperature_unit: str | None = None,
     ) -> SurfCooldownResult:
+        """Screen three absolute temperatures supplied on a common scale.
+
+        Use ``temperature_unit="C"`` or ``"K"`` when the scale is known.
+        Without an explicit scale, values below 150 are treated as Celsius
+        and values at or above it as Kelvin. A split set is refused.
+        The hydrate margin is a temperature difference and the result's
+        target is always in Celsius.
+        """
         self._require_finite("initial_temperature", initial_temperature)
         self._require_finite("seabed_temperature", seabed_temperature)
         self._require_positive("time_constant_hours", time_constant_hours)
+        if temperature_unit not in (None, "C", "K"):
+            raise ValueError('temperature_unit must be "C" or "K"')
 
         if hydrate_equilibrium_temperature is None or not isfinite(
             hydrate_equilibrium_temperature
@@ -84,6 +101,35 @@ class SurfCooldownModel:
                 reason="The hydrate equilibrium temperature is missing or not a number.",
             )
 
+        temperatures = (
+            ("initial_temperature", initial_temperature),
+            ("seabed_temperature", seabed_temperature),
+            ("hydrate_equilibrium_temperature", hydrate_equilibrium_temperature),
+        )
+        if temperature_unit is None:
+            apparent_kelvin = [
+                value >= _AUTO_KELVIN_THRESHOLD for _, value in temperatures
+            ]
+            if any(apparent_kelvin) and not all(apparent_kelvin):
+                scales = ", ".join(
+                    f"{name}={value:g} ({'K' if looks_kelvin else 'C'})"
+                    for (name, value), looks_kelvin in zip(
+                        temperatures, apparent_kelvin
+                    )
+                )
+                raise ValueError(
+                    f"Mixed apparent temperature scales: {scales}. "
+                    "Convert all three to a common scale and specify temperature_unit."
+                )
+            temperature_unit = "K" if all(apparent_kelvin) else "C"
+
+        offset = _KELVIN_OFFSET if temperature_unit == "K" else 0.0
+        for name, value in temperatures:
+            if value <= offset - _KELVIN_OFFSET:
+                raise ValueError(f"{name} must be above absolute zero")
+        initial_temperature -= offset
+        seabed_temperature -= offset
+        hydrate_equilibrium_temperature -= offset
         target_temperature = hydrate_equilibrium_temperature + self.hydrate_margin
         if target_temperature <= seabed_temperature:
             return self._build_result(

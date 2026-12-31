@@ -107,3 +107,84 @@ def test_rejects_non_positive_time_constant() -> None:
             hydrate_equilibrium_temperature=20.0,
             time_constant_hours=0.0,
         )
+
+
+@pytest.mark.parametrize(
+    ("start", "seabed", "hydrate", "named_field"),
+    [
+        (344.15, 278.15, 19.5, "hydrate_equilibrium_temperature"),
+        (71.0, 5.0, 292.65, "hydrate_equilibrium_temperature"),
+        (71.0, 278.15, 19.5, "seabed_temperature"),
+        (344.15, 5.0, 19.5, "initial_temperature"),
+    ],
+)
+def test_reported_mixed_temperature_scales_are_refused(
+    start, seabed, hydrate, named_field
+):
+    with pytest.raises(ValueError, match=rf"apparent.*{named_field}"):
+        SurfCooldownModel(hydrate_margin=4.0, required_no_touch_time=12.0).evaluate(
+            initial_temperature=start,
+            seabed_temperature=seabed,
+            hydrate_equilibrium_temperature=hydrate,
+            time_constant_hours=11.4222,
+        )
+
+
+@pytest.mark.parametrize("margin", [-4.0, -15.0, -50.0])
+def test_negative_hydrate_margin_is_refused(margin):
+    with pytest.raises(ValueError, match="hydrate_margin must be zero or positive"):
+        SurfCooldownModel(hydrate_margin=margin)
+
+
+@pytest.mark.parametrize(
+    ("offset", "unit"), [(0.0, None), (273.15, None), (273.15, "K")]
+)
+def test_consistent_temperature_scales_match_reproducer(offset, unit):
+    units = {} if unit is None else {"temperature_unit": unit}
+    result = SurfCooldownModel(
+        hydrate_margin=4.0, required_no_touch_time=12.0
+    ).evaluate(
+        initial_temperature=71.0 + offset,
+        seabed_temperature=5.0 + offset,
+        hydrate_equilibrium_temperature=19.5 + offset,
+        time_constant_hours=11.4222,
+        **units,
+    )
+    assert result.no_touch_time_hours == pytest.approx(14.53)
+    assert result.target_temperature_c == pytest.approx(23.5)
+    assert result.verdict == SurfCooldownModel.VERDICT_OK
+    assert result.margin_kept_at_seabed is False
+
+
+def test_zero_margin_is_valid():
+    result = SurfCooldownModel(hydrate_margin=0.0).evaluate(
+        initial_temperature=71.0,
+        seabed_temperature=5.0,
+        hydrate_equilibrium_temperature=19.5,
+        time_constant_hours=11.4222,
+    )
+    assert result.no_touch_time_hours == pytest.approx(17.31)
+
+
+def test_explicit_celsius_accepts_hot_start_with_cool_seabed():
+    result = SurfCooldownModel(hydrate_margin=4.0).evaluate(
+        initial_temperature=180.0,
+        seabed_temperature=5.0,
+        hydrate_equilibrium_temperature=19.5,
+        time_constant_hours=11.4222,
+        temperature_unit="C",
+    )
+    expected = 11.4222 * math.log((180.0 - 5.0) / (23.5 - 5.0))
+    assert result.no_touch_time_hours == pytest.approx(expected, abs=0.005)
+
+
+@pytest.mark.parametrize(("unit", "start"), [("C", -274.0), ("K", -1.0)])
+def test_explicit_scale_refuses_below_absolute_zero(unit, start):
+    with pytest.raises(ValueError, match="initial_temperature.*absolute zero"):
+        SurfCooldownModel().evaluate(
+            initial_temperature=start,
+            seabed_temperature=5.0,
+            hydrate_equilibrium_temperature=19.5,
+            time_constant_hours=11.4222,
+            temperature_unit=unit,
+        )

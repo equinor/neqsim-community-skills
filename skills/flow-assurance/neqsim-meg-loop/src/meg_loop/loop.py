@@ -121,7 +121,11 @@ class Regeneration:
     Attributes:
         lean_meg_wt: Lean MEG weight fraction (MEG / (MEG + water)).
         regenerator_pressure_bara: Reboiler pressure, bara.
-        rich_feed_temperature_c: Rich MEG temperature entering the regenerator.
+        rich_feed_temperature_c: Liquid rich MEG temperature upstream of the
+            regenerator pressure let-down, deg C.
+        rich_feed_pressure_bara: Pressure at that temperature before let-down,
+            bara. Default 10 bara is a screening assumption; use the actual
+            liquid feed pressure, at least the regenerator pressure.
         reclaimer_slipstream: Fraction of lean MEG sent through the salt
             reclaimer (0 = no reclaiming).
         salt_limit_wt: Maximum dissolved salt in lean MEG, weight fraction.
@@ -138,8 +142,22 @@ class Regeneration:
     salt_limit_wt: float = 0.05
     loop_inventory_m3: float = 100.0
     lean_alternatives: Sequence[float] = (0.80, 0.85)
+    rich_feed_pressure_bara: float = 10.0
 
     def __post_init__(self) -> None:
+        for name in ("regenerator_pressure_bara", "rich_feed_pressure_bara"):
+            value = getattr(self, name)
+            if not math.isfinite(value) or value <= 0.0:
+                raise MegInputError(f"{name} must be finite and > 0")
+        if self.rich_feed_pressure_bara < self.regenerator_pressure_bara:
+            raise MegInputError("rich feed pressure must be >= regenerator pressure")
+        if (
+            not math.isfinite(self.rich_feed_temperature_c)
+            or self.rich_feed_temperature_c <= -273.15
+        ):
+            raise MegInputError(
+                "rich_feed_temperature_c must be finite and above absolute zero"
+            )
         if not 0.5 <= self.lean_meg_wt < 1.0:
             raise MegInputError("lean_meg_wt must be within 0.5-1.0")
         if not 0.0 <= self.reclaimer_slipstream <= 1.0:
@@ -403,9 +421,11 @@ def _regeneration(
     lean_water = rich_meg_kg_s * (1.0 - lean_wt) / lean_wt
     evaporated = max(rich_water_kg_s - lean_water, 0.0)
 
-    def solution(meg_kg: float, water_kg: float, temperature_c: float):
+    def solution(
+        meg_kg: float, water_kg: float, temperature_c: float, pressure_bara: float
+    ):
         system = j.thermo.system.SystemSrkCPAstatoil(
-            273.15 + temperature_c, float(regen.regenerator_pressure_bara)
+            273.15 + temperature_c, float(pressure_bara)
         )
         system.addComponent("water", max(water_kg / M_WATER, 1e-12))
         if meg_kg > 0:
@@ -414,7 +434,8 @@ def _regeneration(
         system.setMultiPhaseCheck(True)
         return system
 
-    lean = solution(1.0 * lean_wt, 1.0 * (1 - lean_wt), 120.0)
+    pressure = regen.regenerator_pressure_bara
+    lean = solution(lean_wt, 1.0 - lean_wt, 120.0, pressure)
     ops = j.thermodynamicoperations.ThermodynamicOperations(lean)
     ops.bubblePointTemperatureFlash()
     reboiler_c = float(lean.getTemperature()) - 273.15
@@ -424,12 +445,32 @@ def _regeneration(
         system.init(3)
         return float(system.getEnthalpy("J"))
 
-    h_rich = enthalpy(
-        solution(rich_meg_kg_s, rich_water_kg_s, regen.rich_feed_temperature_c)
+    # Steady-flow first law across the let-down valve and regenerator:
+    # an adiabatic valve preserves feed enthalpy. A TP flash at reboiler
+    # pressure but unchanged feed temperature would add latent heat for free.
+    rich = solution(
+        rich_meg_kg_s,
+        rich_water_kg_s,
+        regen.rich_feed_temperature_c,
+        regen.rich_feed_pressure_bara,
     )
-    h_lean = enthalpy(solution(rich_meg_kg_s, lean_water, reboiler_c))
-    h_vap = enthalpy(solution(0.0, evaporated, reboiler_c)) if evaporated > 0 else 0.0
+    h_rich = enthalpy(rich)
+    if rich.getNumberOfPhases() != 1 or rich.hasPhaseType("gas"):
+        raise MegInputError(
+            "rich MEG feed must be liquid at its specified pressure and temperature"
+        )
+    h_lean = enthalpy(solution(rich_meg_kg_s, lean_water, reboiler_c, pressure))
+    h_vap = (
+        enthalpy(solution(0.0, evaporated, reboiler_c, pressure))
+        if evaporated > 0
+        else 0.0
+    )
     duty_kw = (h_lean + h_vap - h_rich) / 1000.0
+    if not math.isfinite(duty_kw) or (evaporated > 0.0 and duty_kw < 0.0):
+        raise MegInputError(
+            "rich-feed basis gives non-finite or negative reboiler duty; "
+            "check feed conditions and use a detailed heat balance"
+        )
     return evaporated, reboiler_c, duty_kw
 
 

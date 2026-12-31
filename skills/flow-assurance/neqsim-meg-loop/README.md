@@ -39,6 +39,7 @@ water, shut-in at 150 bara and 4 C with a 3 C margin. Result (NeqSim 3.29.0):
 2. **Pick the design point**: the coldest temperature at the highest pressure
    the line can see (shut-in or settle-out at seabed temperature).
 3. **Set the regeneration basis**: lean concentration, regenerator pressure,
+   rich-feed pressure and temperature upstream of the let-down valve,
    reclaimer slipstream and salt limit from the project.
 4. **Read the report**: check the rich MEG against Hammerschmidt, compare
    injection and duty with the existing pump and regeneration capacity, and
@@ -71,6 +72,15 @@ Output (year, kg/h lean MEG, kW reboiler, % minimum slipstream, severity):
 
 Water breakthrough more than doubles the injection and duty, and a 30 %
 reclaimer slipstream stops being enough between 2027 and 2030.
+
+For vacuum regeneration, set `rich_feed_pressure_bara` to the liquid feed
+pressure before the pressure-reducing valve (default 10 bara, illustrative).
+The duty balances the upstream liquid enthalpy against the lean product
+and evaporated water at regenerator pressure; it assumes an adiabatic
+let-down. A TP flash at regenerator pressure and unchanged feed temperature
+would supply unaccounted latent heat. A non-liquid feed basis or negative
+heating duty with positive evaporation is rejected; use a more detailed
+energy balance for such cases.
 
 Get JSON with `report.to_dict()` (NaN becomes `null`).
 

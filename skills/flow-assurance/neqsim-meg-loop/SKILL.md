@@ -42,8 +42,11 @@ all three from one NeqSim SRK-CPA model of the well stream.
   and the arrival separator.
 - `Regeneration(lean_meg_wt=0.90, regenerator_pressure_bara=1.2,
   rich_feed_temperature_c=80, reclaimer_slipstream=0, salt_limit_wt=0.05,
-  loop_inventory_m3=100, lean_alternatives=(0.80, 0.85))`. The 5 wt % salt
-  limit is a screening value; use the project limit.
+  loop_inventory_m3=100, lean_alternatives=(0.80, 0.85),
+  rich_feed_pressure_bara=10)`. The feed temperature and absolute pressure
+  refer to liquid rich MEG upstream of the let-down valve. The default
+  10 bara is illustrative and the feed pressure must be at least the
+  regenerator pressure. Use the project feed conditions and salt limit.
 
 ## Outputs
 
@@ -79,8 +82,14 @@ concentration. `findings` codes: `no-inhibition-needed`,
 4. **Regeneration.** Water boiled off = rich water minus lean water. The
    reboiler temperature is the CPA bubble point of lean MEG at the
    regenerator pressure; the duty is the NeqSim enthalpy difference between
-   rich feed and lean product plus water vapour at reboiler temperature.
-   Reflux, condenser and pump work are not included.
+   rich liquid feed at its own pressure and temperature and lean product plus
+   water vapour at reboiler temperature: Q = H_lean + H_vap - H_rich
+   (kW for enthalpy flows in kJ/s). The control volume includes an adiabatic
+   let-down valve, so flashing after let-down cannot add heat. A two-phase
+   or vapour feed is outside this liquid-feed screening model. Negative
+   heating duty with positive evaporation is rejected instead of being
+   presented as a heating requirement. Reflux, condenser and pump work
+   are not included.
 5. **Salts.** Salt in = formation water x TDS (all salts assumed to stay in
    the loop). With a fraction `f` of lean MEG through a reclaimer that
    removes all salt, steady-state salt = salt in / (f x lean rate). The
@@ -150,6 +159,7 @@ This separate calculation does not feed back into `assess_meg_loop`.
 - [ ] Rich MEG is within a few wt % of Hammerschmidt below about 50 wt %;
       larger gaps were understood.
 - [ ] The salt limit and slipstream come from the project basis.
+- [ ] Rich feed is liquid at the specified upstream pressure and temperature.
 - [ ] Reboiler duty was compared with the regeneration package (add reflux
       and losses).
 

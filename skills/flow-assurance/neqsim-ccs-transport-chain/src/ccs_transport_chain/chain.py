@@ -719,9 +719,9 @@ def _findings(report: ChainReport, stream: Co2Stream, limits: ChainLimits) -> No
         "arrival_pressure_bara": st[-1].pressure_bara,
         "arrival_temperature_c": st[-1].temperature_c,
         "min_single_phase_margin_bar": worst.single_phase_margin_bar if worst else NAN,
-        "min_dense_side_margin_bar": dense_worst.single_phase_margin_bar
-        if dense_worst
-        else NAN,
+        "min_dense_side_margin_bar": (
+            dense_worst.single_phase_margin_bar if dense_worst else NAN
+        ),
         "min_gas_side_margin_bar": gas_worst.gas_side_margin_bar if gas_worst else NAN,
         "min_water_margin_factor": min(
             (s.water_margin_factor for s in st if math.isfinite(s.water_margin_factor)),

@@ -2,7 +2,7 @@
 
 Public composition quality checks for NeqSim examples and agent workflows.
 
-The checker verifies that mole fractions sum close to 1.0, rejects negative fractions, checks required components, and flags water, CO2, and H2S when present.
+The checker verifies that mole fractions sum close to 1.0, rejects negative fractions, requires a positive mole fraction for each required component, and flags water, CO2, and H2S when present.
 
 ## Install
 

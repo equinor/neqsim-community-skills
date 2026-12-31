@@ -35,3 +35,37 @@ def test_checker_reports_negative_and_missing_components() -> None:
 def test_checker_rejects_empty_composition() -> None:
     with pytest.raises(ValueError, match="composition"):
         FluidQualityChecker().check({})
+
+
+@pytest.mark.parametrize(
+    "composition",
+    [
+        {"ethane": 0.6, "propane": 0.4},
+        {"methane": 0.0, "ethane": 0.6, "propane": 0.4},
+        {"METHANE": -0.0, "ethane": 0.6, "propane": 0.4},
+    ],
+)
+def test_required_component_must_have_a_positive_fraction(
+    composition: dict[str, float],
+) -> None:
+    result = FluidQualityChecker().check(composition)
+
+    assert not result.is_usable
+    assert result.missing_components == ("methane",)
+    assert "missing required components: methane" in result.warnings
+
+
+def test_required_alias_at_zero_is_missing() -> None:
+    result = FluidQualityChecker(required_components=("CO2",)).check(
+        {"carbon dioxide": 0.0, "ethane": 1.0}
+    )
+
+    assert not result.is_usable
+    assert result.missing_components == ("CO2",)
+
+
+def test_positive_trace_fraction_meets_presence_check() -> None:
+    result = FluidQualityChecker().check({"methane": 1e-9, "ethane": 1.0 - 1e-9})
+
+    assert result.is_usable
+    assert result.missing_components == ()

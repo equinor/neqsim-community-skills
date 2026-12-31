@@ -14,7 +14,13 @@ and reports the weakest link:
 For pure dry CO₂, the phase margin uses the Peng–Robinson saturation pressure
 between the triple and critical temperatures, when the boundary lies in the
 search interval. Mixtures retain the pressure scan. A gas station below the
-boundary receives a high finding. If the injection-well calculation leaves
+boundary receives a high gas-phase-transport finding. The legacy signed
+offset (station pressure minus upper boundary) is not the gas dew clearance.
+Gas stations additionally report the positive isothermal pressure rise to the
+first detected phase split; unresolved scan results remain unavailable.
+A two-phase-flow finding requires an actual multiphase station anywhere along
+the entire profile, even if the inlet is gas. Cooling can cause condensation
+while pressure falls. If the injection-well calculation leaves
 the hydraulic model's domain, the report retains the pipeline evidence and
 gives the arrival conditions and rate. The well result is absent.
 
@@ -101,7 +107,7 @@ report.well["analyzer"]        # full NeqSim CO2InjectionWellAnalyzer result
 
 | Finding | Next step |
 | --- | --- |
-| `two-phase-flow` / `single-phase-margin` | Raise operating pressure, or tighten light-impurity limits |
+| `two-phase-flow` / `single-phase-margin` | Review the complete pressure-temperature profile, margin direction and composition |
 | `free-water` / `water-margin` | Tighten the water specification (dehydration) |
 | `impurity-specification` | Agree O2, H2S, SO2 and NOx limits with materials and storage |
 | `dry-ice` / `below-design-temperature` | Vent and blowdown design, low-temperature materials |
@@ -112,7 +118,7 @@ report.well["analyzer"]        # full NeqSim CO2InjectionWellAnalyzer result
 
 | Symptom | Fix |
 | --- | --- |
-| Margin shows `-` at the inlet | Above the cricondentherm the stream cannot split at any pressure |
+| Margin shows `-` at the inlet | Boundary unresolved within the search range or outside the saturation domain; not proof of safety |
 | Run takes over a minute | Reduce `segments` for mixtures to shorten the flash scan |
 | Depressurisation near -90 C | Peng-Robinson has no solid phase: read it as dry ice forming near -56.6 C |
 
@@ -131,3 +137,4 @@ end to end.
 
 Published methods (Peng-Robinson, SRK-CPA, isenthalpic and isentropic
 flashes) as implemented in NeqSim, with synthetic data. Screening-level only.
+

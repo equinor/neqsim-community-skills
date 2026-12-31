@@ -48,7 +48,8 @@ reports the binding one.
 `ChainReport` with:
 
 - `stations`: per station pressure, temperature, phase count, density,
-  two-phase boundary pressure, single-phase margin, water solubility and its
+  upper two-phase boundary pressure, legacy signed offset, phase-margin side,
+  gas-side split pressure and isothermal clearance, water solubility and its
   ratio to the water content.
 - `depressurisation`: isenthalpic and isentropic final temperature at
   atmospheric pressure from the highest-pressure and coldest stations.
@@ -75,8 +76,17 @@ reports the binding one.
    for pure dry CO₂ at a temperature between the triple and critical points.
    For mixtures, scan down from above the operating pressure with TP flashes
    and bisect the first two-phase point. The reported margin is station
-   pressure minus the boundary. If the search does not resolve a boundary,
-   the margin is unavailable.
+   pressure minus the upper boundary (`single_phase_margin_bar`, retained
+   for compatibility). For a confirmed single-phase gas below that boundary,
+   scan upwards from the station to the first detected split and bisect it
+   (pure dry CO₂ uses its saturation pressure). `gas_side_margin_bar` is the
+   positive pressure rise at fixed temperature, not the upper boundary minus
+   pressure. The summary reports dense and gas-side margins separately.
+   If no split is resolved, the gas-side margin is unavailable; the finite
+   TP scan can miss a narrow phase interval. A negative legacy signed offset
+   does not itself prove a two-phase flow. Actual phase counts at all stations
+   determine the high two-phase-flow finding. The entire P/T trajectory matters:
+   cooling can induce condensation despite decreasing pipeline pressure.
 3. **Water.** SRK-CPA (Statoil) flash with 5 mol % added water; the water
    fraction of the CO2-rich phase is the solubility. The margin factor is
    solubility divided by water content.
@@ -164,3 +174,4 @@ print(report.to_markdown())
 - ISO 27913:2016. Carbon dioxide capture, transportation and geological
   storage - Pipeline transportation systems.
 - NeqSim repository: https://github.com/equinor/neqsim
+

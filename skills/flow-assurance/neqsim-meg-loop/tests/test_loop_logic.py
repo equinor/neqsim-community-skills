@@ -2,6 +2,7 @@
 
 import json
 import math
+from unittest.mock import Mock
 
 import pytest
 from meg_loop import (
@@ -12,7 +13,7 @@ from meg_loop import (
     WellStream,
     hammerschmidt_wt_fraction,
 )
-from meg_loop.loop import _findings
+from meg_loop.loop import _findings, _solve_rate
 
 DESIGN = HydrateDesign(pressure_bara=150.0, min_temperature_c=4.0, margin_c=3.0)
 
@@ -75,6 +76,42 @@ def test_design_validation():
         HydrateDesign(pressure_bara=0.0, min_temperature_c=4.0)
     with pytest.raises(MegInputError):
         HydrateDesign(pressure_bara=100.0, min_temperature_c=4.0, margin_c=-1.0)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "pressure_bara",
+        "min_temperature_c",
+        "margin_c",
+        "arrival_pressure_bara",
+        "arrival_temperature_c",
+    ],
+)
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_design_rejects_nonfinite_inputs(field, value):
+    initial = {"pressure_bara": 160.0, "min_temperature_c": 4.0}
+    with pytest.raises(MegInputError, match=field):
+        HydrateDesign(**{**initial, field: value})
+
+
+def test_design_accepts_subzero_temperatures():
+    design = HydrateDesign(
+        pressure_bara=160.0,
+        min_temperature_c=-10.0,
+        arrival_temperature_c=-2.0,
+    )
+    assert design.target_temperature_c == -13.0
+
+
+@pytest.mark.parametrize("target", [math.nan, math.inf, -math.inf])
+def test_rate_search_rejects_nonfinite_target_before_model_calls(target):
+    design = HydrateDesign(pressure_bara=160.0, min_temperature_c=4.0)
+    design.min_temperature_c = target
+    model = Mock()
+
+    assert math.isnan(_solve_rate(model, 0.90, design, 1.0))
+    model.hydrate_c.assert_not_called()
 
 
 def test_no_inhibition_needed():

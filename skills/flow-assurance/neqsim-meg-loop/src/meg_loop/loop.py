@@ -74,6 +74,9 @@ class WellStream:
 class HydrateDesign:
     """Hydrate design point.
 
+    All five inputs must be finite. Both pressures must be positive and the
+    margin must be non-negative. Temperatures may be below zero.
+
     Attributes:
         pressure_bara: Pressure at the coldest point (usually shut-in or the
             highest pressure at the lowest temperature), bara.
@@ -91,6 +94,15 @@ class HydrateDesign:
     arrival_temperature_c: float = 20.0
 
     def __post_init__(self) -> None:
+        for name in (
+            "pressure_bara",
+            "min_temperature_c",
+            "margin_c",
+            "arrival_pressure_bara",
+            "arrival_temperature_c",
+        ):
+            if not math.isfinite(getattr(self, name)):
+                raise MegInputError(f"{name} must be a finite number")
         if self.pressure_bara <= 0 or self.arrival_pressure_bara <= 0:
             raise MegInputError("pressures must be > 0")
         if self.margin_c < 0:
@@ -425,6 +437,8 @@ def _solve_rate(
     model: _Model, lean_wt: float, design: HydrateDesign, max_kg_s: float
 ) -> float:
     target = design.target_temperature_c
+    if not math.isfinite(target):
+        return NAN
     if model.hydrate_c(0.0, lean_wt, design.pressure_bara) <= target:
         return 0.0
     if model.hydrate_c(max_kg_s, lean_wt, design.pressure_bara) > target:

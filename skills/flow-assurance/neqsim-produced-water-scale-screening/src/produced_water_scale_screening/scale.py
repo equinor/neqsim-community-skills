@@ -11,7 +11,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .builder import ProducedWater, ProducedWaterBuilder
+from .builder import (
+    ProducedWater,
+    ProducedWaterBuilder,
+    _condition_errors,
+    _temperature_plausibility_warning,
+)
 from .chemistry import SCALE_IONS, carbonate_alkalinity
 from .pitzer import (
     LOG_KSP,
@@ -121,6 +126,25 @@ class ScaleScreener:
             A :class:`ScaleScreening` summary.
         """
         warnings = list(water.warnings)
+        errors = _condition_errors(water.temperature_c, water.pressure_bara)
+        temperature_warning = _temperature_plausibility_warning(water.temperature_c)
+        if temperature_warning and temperature_warning not in warnings:
+            warnings.append(temperature_warning)
+        if errors:
+            # The public dataclass can be constructed directly, bypassing build().
+            reason = " ".join(errors)
+            warnings.append(
+                "Saturation indices and risk bands are on the 25 degC basis; "
+                "invalid input conditions, so screening is unavailable. " + reason
+            )
+            return ScaleScreening(
+                water_name=water.name,
+                temperature_c=water.temperature_c,
+                results=tuple(
+                    ScaleResult(salt, None, "unknown", reason) for salt in SCALE_IONS
+                ),
+                warnings=tuple(warnings),
+            )
         if abs(water.temperature_c - _BASIS_TEMPERATURE_C) > 5.0:
             warnings.append(
                 "Saturation indices and risk bands are on the 25 degC basis; "
@@ -233,6 +257,9 @@ class ScaleScreener:
         Returns:
             A tuple of human-readable, screening-level flag strings.
         """
+        errors = _condition_errors(water.temperature_c, water.pressure_bara)
+        if errors:
+            return ("Corrosion screening skipped: " + " ".join(errors),)
         flags: list[str] = []
         if co2_mol_percent is not None and co2_mol_percent > 0.0:
             p_co2 = (co2_mol_percent / 100.0) * water.pressure_bara

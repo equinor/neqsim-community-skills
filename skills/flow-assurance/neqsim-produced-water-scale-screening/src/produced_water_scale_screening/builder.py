@@ -29,6 +29,29 @@ _CLOSED_MIX_NOTE = (
     "risk. Equilibrium constants are for 25 degC."
 )
 
+# A project-independent sanity warning, not a phase boundary or model range.
+_TEMPERATURE_PLAUSIBILITY_WARNING = (
+    "temperature_c is outside the -5 to 250 degC plausibility band for produced "
+    "water; verify units and liquid-water conditions before use. This is not "
+    "a phase boundary or a validated temperature range."
+)
+
+
+def _condition_errors(temperature_c: float, pressure_bara: float) -> tuple[str, ...]:
+    errors: list[str] = []
+    if not isfinite(temperature_c) or temperature_c <= -273.15:
+        errors.append("temperature_c must be finite and above absolute zero.")
+    if not isfinite(pressure_bara) or pressure_bara <= 0.0:
+        errors.append("pressure_bara must be a finite, positive absolute pressure.")
+    return tuple(errors)
+
+
+def _temperature_plausibility_warning(temperature_c: float) -> str | None:
+    if isfinite(temperature_c) and not -5.0 <= temperature_c <= 250.0:
+        return _TEMPERATURE_PLAUSIBILITY_WARNING
+    return None
+
+
 #: Representative public water compositions in mg/L. Seawater follows the
 #: standard reference seawater major-ion set; the formation-water example is a
 #: generic high-barium North Sea style brine used only for illustration.
@@ -128,8 +151,14 @@ class ProducedWaterBuilder:
             A :class:`ProducedWater` instance.
 
         Raises:
-            ValueError: If the inputs are missing, ambiguous, or non-finite.
+            ValueError: If the inputs are missing, ambiguous, non-finite, or
+                the temperature is at/below absolute zero or the absolute
+                pressure is non-positive. Temperatures outside the -5 to
+                250 degC plausibility band receive a warning instead.
         """
+        errors = _condition_errors(temperature_c, pressure_bara)
+        if errors:
+            raise ValueError(" ".join(errors))
         if ph is not None and not (isfinite(ph) and 0.0 <= ph <= 14.0):
             raise ValueError("ph must be between 0 and 14.")
         provided = [x for x in (ions_mg_l, preset, tds_mg_l) if x is not None]
@@ -137,6 +166,9 @@ class ProducedWaterBuilder:
             raise ValueError("Provide exactly one of ions_mg_l, preset, or tds_mg_l.")
 
         warnings: list[str] = []
+        temperature_warning = _temperature_plausibility_warning(temperature_c)
+        if temperature_warning:
+            warnings.append(temperature_warning)
 
         if preset is not None:
             if preset not in PRESETS:

@@ -34,8 +34,11 @@ real work.
 - `ions_mg_l`: explicit ion concentrations in mg/L (e.g. `Na+`, `Cl-`, `Ca++`, `Mg++`, `Ba++`, `Sr++`, `SO4--`, `HCO3-`). `HCO3-` is read as the alkalinity reported by the laboratory.
 - `preset`: one of `seawater`, `formation_water_high_ba`, `brackish`.
 - `tds_mg_l`: total dissolved solids in mg/L (modelled as pure NaCl).
-- `temperature_c`: temperature in C (default 25.0).
-- `pressure_bara`: pressure in bara (default 1.0).
+- `temperature_c`: finite temperature above absolute zero in C (default 25.0).
+  Outside -5 to 250 °C, a plausibility warning asks the user to verify
+  units and liquid-water conditions; this band is not a phase boundary or
+  validated model range.
+- `pressure_bara`: finite positive absolute pressure in bara (default 1.0).
 - `ph`: optional in-situ pH, 0 to 14 (required for calcite screening).
 - For corrosion flags: `co2_mol_percent`, `h2s_mol_percent` of the associated gas.
 
@@ -159,6 +162,9 @@ above zero indicates supersaturation, not a predicted deposit.
 
 - [ ] Exactly one of `ions_mg_l`, `preset`, or `tds_mg_l` is provided.
 - [ ] Ion concentrations are finite and non-negative.
+- [ ] Temperature and absolute pressure are valid; verify liquid-water conditions
+  when the plausibility warning appears. Invalid directly constructed water
+  inputs give unknown scale results and skipped corrosion screening.
 - [ ] Charge balance error is reviewed (warned above 10%).
 - [ ] pH is supplied when calcite screening is required.
 - [ ] Results above 6 mol/kg ionic strength are `unknown` and rerun with NeqSim.

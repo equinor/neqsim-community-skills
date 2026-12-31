@@ -16,6 +16,14 @@ and informational CO2/H2S corrosion flags.
 > `basis_temperature_c` (25 °C), even when the input water is hotter.
 > These indices rank scaling tendency and water-mixing incompatibility.
 > Inhibitor sizing and operating limits require a qualified study.
+>
+> The builder rejects non-finite temperature/pressure, temperature at or below
+> absolute zero, and non-positive absolute pressure. Temperatures outside
+> -5 to 250 °C receive a plausibility warning (not a liquid-phase boundary
+> or a validated model temperature range). Verify the actual liquid state;
+> the indices remain composition-only estimates at 25 °C. If a directly
+> constructed water has invalid conditions, scale results are unknown and
+> corrosion screening is skipped.
 
 Silica is not included in the Python screening or mixing sweep. NeqSim 3.30.0
 offers an activity-based silica saturation calculation using independently

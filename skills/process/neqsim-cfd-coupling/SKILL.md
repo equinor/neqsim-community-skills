@@ -1,8 +1,8 @@
 ---
 name: neqsim-cfd-coupling
 calculation_basis: "hybrid"
-version: "1.1.0"
-description: "Link NeqSim and engineering documents to single- or multiphase CFD: traceable design basis, NeqSim boundary conditions, runnable OpenFOAM RANS/VOF cases, mesh/wall/turbulence gates, enhancement factors for 1-D models, and fail-closed gas dispersion and vapour-cloud explosion cases (PDRFoam) with verification and GCI. USE WHEN: local velocity/shear peaks, maldistribution, stratified/slug flow, CFD/FEM report qualification, gas cloud or explosion in a module, aeroacoustic readiness."
+version: "1.2.0"
+description: "Connect NeqSim to single and multiphase CFD. Export OpenFOAM Foundation 13 property tables, derive boundary conditions, run RANS and VOF cases, assess mesh and turbulence quality, and qualify dispersion and PDRFoam explosion scenarios. USE WHEN: pressure-temperature tables, local velocity or shear, maldistribution, stratification, slug flow, CFD/FEM review, gas clouds, explosions, aeroacoustic readiness or 1-D enhancement factors."
 last_verified: "2026-08-07"
 requires:
   python_packages: []
@@ -64,6 +64,68 @@ written and can be transferred and run elsewhere.
   case still requires a separately configured transient compressible LES/DES,
   spectral pressure probes, acoustic propagation, and structural modal analysis
   when vibration is in scope.
+
+## OpenFOAM Foundation 13 property tables
+
+Use this path when a compressible energy solver needs NeqSim properties as
+functions of absolute pressure and temperature. It requires a running JPype
+JVM with `OpenFoamPropertyTable` from [NeqSim PR #6890](https://github.com/equinor/neqsim/pull/6890).
+Check the loaded class before promising an export. Existing incompressible
+RANS and VOF case writers still use inlet properties. Keep these tables
+separate from their transport dictionaries and from the OpenCFD Docker image.
+
+1. Select the EOS, mixing rule, composition basis and reference pressure
+   and temperature. Use an existing Java fluid or a process stream's
+   `getThermoSystem()`. Decide whether compositions can be held fixed.
+2. Use a new case directory for staging. Choose a uniform grid in Pa absolute
+   and K that includes startup transients, hydrostatic head, boundary values
+   and temperature inversion iterates. Keep a margin inside both endpoints.
+3. Choose one of the following modes. The default checks a single fluid
+   with TP flashes. For independent streams use `phase="air"` etc. to match
+   the solver's exact identifiers. For a feed split use `frozen_split=True`
+   to get one dictionary per reference phase. Use multiphase checking for
+   aqueous splits. Review the returned phase names before installing files.
+
+```python
+from neqsim import jneqsim
+from cfd_coupling import export_property_tables
+
+feed = jneqsim.thermo.system.SystemSrkEos(310.0, 30.0)
+feed.addComponent("methane", 0.65)
+feed.addComponent("n-decane", 0.25)
+feed.addComponent("water", 0.10)
+feed.setMixingRule("classic")
+feed.setMultiPhaseCheck(True)
+errors = export_property_tables(
+    feed,
+    "staging/three",
+    pressure_pa=(2.8e6, 3.2e6, 17),
+    temperature_k=(300.0, 320.0, 33),
+    frozen_split=True,
+)
+print(errors)
+```
+
+4. Inspect each `constant/physicalProperties[.phase]` and its maximum
+   cell-centre errors. Values are relative fractions except hs in J/kg.
+   Compare against direct flashes or frozen-root evaluations as appropriate.
+   Refine intervals on each axis until all case-specific tolerances and
+   density slopes pass. Recheck near boundaries and retain the composition,
+   NeqSim version, pressure and temperature window, grid and errors.
+5. Use Foundation 13 cases with heRhoThermo, pureMixture, rhoTabulated,
+   hTabulated, tabulated transport and sensibleEnthalpy. Supply h equation
+   settings, compatible fields, interphase models and independent initial
+   fractions. Run blockMesh, checkMesh, initialization and foamRun. The
+   [solver example](https://github.com/equinor/neqsim/pull/6890) covers
+   a transient cavity and laminar bubble column. Verify the selected
+   material model, actual time advancement, convergence, finite fields,
+   bounds, phase closure, mass and energy balances, and mesh and time-step
+   sensitivity. Retain commands and logs. State clearly if only export ran.
+
+This path freezes phase compositions and can follow metastable roots. Stop
+at a phase boundary if equilibrium redistribution or latent heat matters.
+The generated dictionaries alone cannot model phase transfer. Track
+advanced coupling under [#6884](https://github.com/equinor/neqsim/issues/6884).
 
 ## Inputs
 

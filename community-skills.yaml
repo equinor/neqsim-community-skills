@@ -1227,8 +1227,8 @@ skills:
     tags: [field-development, artificial-lift, gas-lift, esp, ipr, screening, education]
     min_neqsim_version: "3.7.0"
   - name: neqsim-cfd-coupling
-    version: "1.1.0"
-    description: "Link NeqSim and engineering documents to single- or multiphase CFD: traceable design basis, NeqSim boundary conditions, runnable OpenFOAM RANS/VOF cases, mesh/wall/turbulence gates, enhancement factors for 1-D models, and fail-closed gas dispersion and vapour-cloud explosion cases (PDRFoam) with verification and GCI. USE WHEN: local velocity/shear peaks, maldistribution, stratified/slug flow, CFD/FEM report qualification, gas cloud or explosion in a module, aeroacoustic readiness."
+    version: "1.2.0"
+    description: "Connect NeqSim to single and multiphase CFD. Export OpenFOAM Foundation 13 property tables, derive boundary conditions, run RANS and VOF cases, assess mesh and turbulence quality, and qualify dispersion and PDRFoam explosion scenarios. USE WHEN: pressure-temperature tables, local velocity or shear, maldistribution, stratification, slug flow, CFD/FEM review, gas clouds, explosions, aeroacoustic readiness or 1-D enhancement factors."
     author: "neqsim-community"
     repo: "equinor/neqsim-community-skills"
     path: "skills/process/neqsim-cfd-coupling/SKILL.md"

@@ -65,7 +65,7 @@ def _installed_component_catalog() -> tuple[str, frozenset[str]] | None:
 
 
 class FluidQualityChecker:
-    """Public composition quality checks before simulation."""
+    """Check public compositions for positive fractions of required components."""
 
     def __init__(
         self,
@@ -103,7 +103,7 @@ class FluidQualityChecker:
         missing_components = tuple(
             component
             for component in self.required_components
-            if self._component_key(component) not in normalized
+            if normalized.get(self._component_key(component), 0.0) <= 0.0
         )
         flagged_components = self._flagged_components(normalized)
         warnings = self._warnings(

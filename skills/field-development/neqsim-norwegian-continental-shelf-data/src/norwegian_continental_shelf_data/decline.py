@@ -31,6 +31,7 @@ class ArpsFit:
     n_points: int
     peak_time: float
     note: str = ""
+    last_observed_time: float | None = None
 
 
 def fit_arps_decline(
@@ -90,6 +91,7 @@ def fit_arps_decline(
         n_points=len(window),
         peak_time=round(t0, 4),
         note=fit.note,
+        last_observed_time=window[-1][0],
     )
     return fit_with_r2
 
@@ -201,6 +203,7 @@ class ProductionForecast:
     cumulative_to_date: float | None
     estimated_ultimate_recovery: float | None
     assumptions: list[str] = field(default_factory=list)
+    start_time: float | None = None
 
 
 def forecast_production(
@@ -214,17 +217,31 @@ def forecast_production(
 ) -> ProductionForecast:
     """Project a forward rate profile and volumes from an Arps ``fit``.
 
-    Rates are stepped forward from ``start_time`` (default: the fit peak time)
-    until the rate falls to ``economic_limit_rate`` or ``max_years`` is reached.
-    The remaining volume is the trapezoidal integral of the forecast rate over
-    time; when ``cumulative_to_date`` (produced so far, same volume basis as
-    rate*time) is supplied, an EUR is returned. Screening only.
+    A fitted series defaults to its last observed time, not its decline peak.
+    Legacy or manually constructed fits without that time require an explicit
+    start when cumulative production is provided. Rates are stepped until the
+    economic limit or forecast horizon. Cumulative production must be measured
+    up to the forecast origin on the same volume basis as rate*time; an explicit
+    historical start is permitted only with cumulative production to that start.
+    Screening only.
     """
     _require_positive("economic_limit_rate", economic_limit_rate)
     _require_positive("max_years", max_years)
     _require_positive("timestep_years", timestep_years)
 
-    origin = fit.peak_time if start_time is None else float(start_time)
+    if start_time is None:
+        if fit.last_observed_time is not None:
+            origin = fit.last_observed_time
+        elif cumulative_to_date is not None:
+            raise ValueError(
+                "start_time is required for EUR when the last observation is unknown."
+            )
+        else:
+            origin = fit.peak_time
+    else:
+        origin = float(start_time)
+    if not math.isfinite(origin) or origin < fit.peak_time:
+        raise ValueError("start_time must be finite and at or after the decline peak.")
     t_offset = origin - fit.peak_time
     profile: list[tuple[float, float]] = []
     remaining = 0.0
@@ -233,6 +250,9 @@ def forecast_production(
     steps = math.ceil(max_years / timestep_years)
     prev_rate = _predict_rate(fit, t_offset)
     profile.append((round(origin, 4), round(prev_rate, 6)))
+    if prev_rate <= economic_limit_rate:
+        years_to_limit = 0.0
+        steps = 0
     for i in range(1, steps + 1):
         tau = t_offset + i * timestep_years
         rate = _predict_rate(fit, tau)
@@ -252,6 +272,7 @@ def forecast_production(
     assumptions = [
         "Forecast uses a fitted Arps decline; screening only, not a reservoir model.",
         "Remaining volume is the trapezoidal integral of the forecast rate.",
+        f"Forecast origin is {origin:g}; cumulative production must end at that origin.",
     ]
     return ProductionForecast(
         model=fit.model,
@@ -264,6 +285,7 @@ def forecast_production(
         ),
         estimated_ultimate_recovery=eur,
         assumptions=assumptions,
+        start_time=origin,
     )
 
 

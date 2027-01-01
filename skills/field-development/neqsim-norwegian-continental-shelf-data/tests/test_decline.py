@@ -80,7 +80,9 @@ def test_forecast_reaches_economic_limit_and_volumes():
     )
     assert forecast.years_to_limit is not None
     # q = 100 exp(-0.2 t) = 10 at t = ln(10)/0.2 ~ 11.5 years.
-    assert forecast.years_to_limit == pytest.approx(12.0, abs=1.0)
+    assert forecast.start_time == 9.0
+    assert forecast.profile[0][0] == 9.0
+    assert forecast.years_to_limit == 3.0
     assert forecast.remaining_volume > 0.0
     assert forecast.estimated_ultimate_recovery == pytest.approx(
         500.0 + forecast.remaining_volume, rel=1e-6
@@ -111,3 +113,41 @@ def test_forecast_requires_positive_limit():
     )
     with pytest.raises(ValueError):
         forecast_production(fit, economic_limit_rate=0.0)
+
+
+def test_forward_eur_does_not_count_the_produced_years_twice():
+    fit = fit_arps_decline(_exponential_series(100.0, 0.2, 11))
+    produced = 500.0 * (1.0 - math.exp(-2.0))
+    forecast = forecast_production(
+        fit,
+        economic_limit_rate=10.0,
+        cumulative_to_date=produced,
+        timestep_years=0.01,
+    )
+    assert fit.last_observed_time == 10.0
+    assert forecast.start_time == 10.0
+    assert forecast.remaining_volume == pytest.approx(17.66764, abs=0.08)
+    assert forecast.estimated_ultimate_recovery == pytest.approx(450.0, abs=0.08)
+    explicit = forecast_production(fit, economic_limit_rate=10.0, start_time=0.0)
+    assert explicit.profile[0][0] == 0.0
+
+
+def test_default_origin_uses_latest_observation_even_when_input_unsorted():
+    fit = fit_arps_decline([(2002, 100.0), (2005, 60.0), (2003, 85.0), (2000, 80.0)])
+    result = forecast_production(fit, economic_limit_rate=70.0)
+    assert fit.peak_time == 2002
+    assert result.start_time == 2005
+    assert result.years_to_limit == 0.0
+    assert result.remaining_volume == 0.0
+
+
+def test_legacy_fit_requires_explicit_origin_for_eur():
+    fit = ArpsFit("exponential", 0.0, 100.0, 0.2, 1.0, 5, 0.0)
+    with pytest.raises(ValueError, match="start_time"):
+        forecast_production(fit, economic_limit_rate=10.0, cumulative_to_date=50.0)
+    assert (
+        forecast_production(
+            fit, economic_limit_rate=10.0, start_time=1.0, cumulative_to_date=50.0
+        ).start_time
+        == 1.0
+    )

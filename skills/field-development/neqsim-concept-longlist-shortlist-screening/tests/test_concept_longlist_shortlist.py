@@ -240,3 +240,79 @@ def test_contenders_do_not_overflow_short_list():
     out = select_short_list(ranking, robust, size=3, reference_ids=["f"])
     assert [s["concept"] for s in out["short_list"]] == ["a", "b", "f"]
     assert out["warnings"] == [] or all("single topology" in w for w in out["warnings"])
+
+
+@pytest.mark.parametrize(
+    "direction", ["cost", "Cost", "COST", " minimise ", "minimize", "lower_is_better"]
+)
+def test_cost_direction_aliases_preserve_economic_ranking(direction):
+    concepts = ["subsea-tieback", "new-platform", "fpso"]
+    scores = {
+        "subsea-tieback": {"capex_musd": 400.0, "recovery_pct": 55.0},
+        "new-platform": {"capex_musd": 1200.0, "recovery_pct": 62.0},
+        "fpso": {"capex_musd": 900.0, "recovery_pct": 60.0},
+    }
+    criteria = [
+        {"id": "capex_musd", "direction": direction, "weight": 0.7},
+        {"id": "recovery_pct", "direction": "benefit", "weight": 0.3},
+    ]
+    normalised = normalise_scores(concepts, criteria, scores)
+    assert normalised["warnings"] == []
+    assert normalised["normalised"]["subsea-tieback"]["capex_musd"] == 1.0
+    assert normalised["normalised"]["new-platform"]["capex_musd"] == 0.0
+    ranking = weighted_ranking(normalised["normalised"], normalise_weights(criteria))
+    assert [r["concept"] for r in ranking] == ["subsea-tieback", "fpso", "new-platform"]
+
+
+@pytest.mark.parametrize(
+    "direction", ["benefit", " BENEFIT ", "maximise", "maximize", "higher_is_better"]
+)
+def test_benefit_direction_aliases(direction):
+    result = normalise_scores(
+        ["a", "b"],
+        [{"id": "recovery", "direction": direction}],
+        {"a": {"recovery": 55}, "b": {"recovery": 62}},
+    )
+    assert result["normalised"] == {"a": {"recovery": 0.0}, "b": {"recovery": 1.0}}
+    assert result["warnings"] == []
+
+
+@pytest.mark.parametrize("direction", ["cosst", "lower", "", None, 1, True])
+def test_invalid_direction_is_not_a_benefit_even_for_flat_scores(direction):
+    with pytest.raises(ValueError, match="capex.*direction"):
+        normalise_scores(
+            ["a", "b"],
+            [{"id": "capex", "direction": direction}],
+            {"a": {"capex": 1}, "b": {"capex": 1}},
+        )
+
+
+def test_missing_direction_uses_documented_default_with_warning():
+    result = normalise_scores(
+        ["a", "b"],
+        [{"id": "recovery"}],
+        {"a": {"recovery": 55}, "b": {"recovery": 62}},
+    )
+    assert result["normalised"]["b"]["recovery"] == 1.0
+    assert any("recovery" in w and "benefit" in w for w in result["warnings"])
+
+
+def test_full_screening_propagates_direction_validation_and_defaults():
+    canonical = _study()
+    alias = _study()
+    alias["criteria"][1]["direction"] = "Cost"
+    alias["criteria"][2]["direction"] = "lower_is_better"
+    result = run_screening(alias)
+    expected = run_screening(canonical)
+    for key in (
+        "ranking",
+        "decision_matrix",
+        "pareto_front",
+        "robustness",
+        "short_list",
+    ):
+        assert result[key] == expected[key]
+    assert any("npv" in w and "benefit" in w for w in result["warnings"])
+    alias["criteria"][1]["direction"] = "cosst"
+    with pytest.raises(ValueError, match="capex.*direction"):
+        run_screening(alias)

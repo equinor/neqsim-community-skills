@@ -9,6 +9,11 @@ Educational concept long-list to short-list screening for field development.
   uncertainty and crossover weights.
 - Select a robust, diverse short list with a reference concept and a full elimination log.
 
+For ranking, explicitly set `direction` to `cost` (lower is better) or
+`benefit` (higher is better). Case and common aliases are accepted; unknown
+values fail rather than reverse the ranking. Omission defaults to benefit
+with a warning. See [SKILL.md](SKILL.md) for accepted aliases.
+
 Results are labelled `SCREENING` and need human review; the skill does not replace a
 concept-selection study or company decision-gate governance.
 

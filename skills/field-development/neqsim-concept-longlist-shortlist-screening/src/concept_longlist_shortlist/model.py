@@ -26,6 +26,17 @@ ASSESSMENT_RESULTS = (PASS, FAIL, UNKNOWN)
 BENEFIT = "benefit"
 COST = "cost"
 
+_DIRECTION_ALIASES = {
+    BENEFIT: BENEFIT,
+    "maximise": BENEFIT,
+    "maximize": BENEFIT,
+    "higher_is_better": BENEFIT,
+    COST: COST,
+    "minimise": COST,
+    "minimize": COST,
+    "lower_is_better": COST,
+}
+
 READINESS_LABEL = "SCREENING"
 
 # A generic offshore field-development option matrix. Callers should replace or
@@ -404,20 +415,39 @@ def normalise_scores(
     Args:
         concept_ids: concepts to score.
         criteria: criteria with ``id`` and ``direction`` (``benefit``/``cost``).
+            Case, surrounding whitespace and documented aliases are accepted.
+            An omitted direction defaults to benefit with a warning.
         scores: ``{concept_id: {criterion_id: raw value}}``.
 
     Returns:
         Dictionary with ``normalised`` and ``warnings`` (non-discriminating
-        criteria).
+        criteria and defaulted directions).
 
     Raises:
-        ValueError: when a concept has no score for a criterion.
+        ValueError: when a concept has no score for a criterion or a supplied
+            direction is not recognised.
     """
     norm: dict[str, dict[str, float]] = {cid: {} for cid in concept_ids}
     warnings = []
     for crit in criteria:
         key = str(crit["id"])
-        direction = str(crit.get("direction", BENEFIT))
+        if "direction" not in crit:
+            direction = BENEFIT
+            warnings.append(
+                f"Criterion '{key}' direction omitted; defaulting to benefit."
+            )
+        else:
+            raw_direction = crit["direction"]
+            direction = (
+                _DIRECTION_ALIASES.get(raw_direction.strip().casefold())
+                if isinstance(raw_direction, str)
+                else None
+            )
+            if direction is None:
+                raise ValueError(
+                    f"criterion '{key}' has unknown direction {raw_direction!r}; "
+                    f"expected one of {', '.join(_DIRECTION_ALIASES)}"
+                )
         missing = [cid for cid in concept_ids if key not in scores.get(cid, {})]
         if missing:
             raise ValueError(f"criterion '{key}' has no score for {', '.join(missing)}")

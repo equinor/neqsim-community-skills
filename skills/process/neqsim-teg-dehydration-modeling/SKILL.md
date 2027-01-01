@@ -173,6 +173,15 @@ stripping column; excess solvent to the closed drain; reboiler 196-204 C at 0.35
 builds exactly this loop. Use `components=[...]` (with `feed_fractions` aligned) to add toluene
 and m-Xylene so the solvent carries real BTEX, and `drizo_solvent_comp={"m-Xylene": 0.4, ...}`.
 
+- Drizo is experimental for unqualified input combinations. A strictly positive, finite
+  `drizo_solvent_kg_hr` is required; the default of 150 kg/hr is a set-point, not a
+  convergence guarantee. Colab #1099 reports non-convergence at this rate for a
+  synthetic 4.65 MSm3/d, 7 t/h TEG case on core master `022143ed3`. The builder
+  warns when Drizo is selected. Do not use stream outputs unless the process and
+  all active recycles report solved; gas stripping is the fallback when appropriate.
+  Also compare the actual `streams["strippingGas"].getFlowRate("kg/hr")` with the
+  requested rate: a splitter cannot supply more recovered solvent than is available.
+  Do not interpret a solvent shortfall as the requested circulation case.
 - The solvent circulation rate is a set-point (Splitter `setFlowRates([rate, -1.0], "kg/hr")`),
   not a result; the stripped purity depends on it, so scan it against the measured lean-TEG
   concentration. It is the main calibration knob for troubleshooting dehydration efficiency.

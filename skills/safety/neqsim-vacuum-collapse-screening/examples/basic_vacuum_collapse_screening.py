@@ -13,7 +13,7 @@ def main() -> None:
         initial_temperature=120.0,
         cold_end_temperature=20.0,
         condensable_fraction=0.85,
-        external_pressure_rating=0.5,
+        minimum_internal_pressure_bara=0.5,
     )
 
     print("Vacuum collapse screening result")

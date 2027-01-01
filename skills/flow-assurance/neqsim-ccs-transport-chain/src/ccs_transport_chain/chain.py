@@ -6,7 +6,9 @@ The chain follows one CO2 stream from the pipeline inlet to the reservoir:
 2. **Single-phase margin** - at each station, the highest pressure at which
    the stream splits into two phases at that temperature (flash scan with
    bisection for mixtures or saturation pressure for pure CO2); the margin is
-   station pressure minus that boundary.
+   station pressure minus that boundary (legacy signed dense-side offset). A
+   single-phase gas station instead gets a separate upward, isothermal
+   clearance to the first detected phase split.
 3. **Water** - water solubility in the CO2 phase at each station from an
    SRK-CPA flash with excess water; margin to the stream's water content.
 4. **Impurities** - NeqSim ``DensePhaseCO2Corrosion`` at the coldest station.
@@ -154,6 +156,9 @@ class Station:
     single_phase_margin_bar: float = NAN
     water_solubility_ppm_mol: float = NAN
     water_margin_factor: float = NAN
+    phase_margin_side: str = "unresolved"
+    gas_side_boundary_bara: float = NAN
+    gas_side_margin_bar: float = NAN
 
 
 @dataclass(frozen=True)
@@ -218,7 +223,10 @@ class ChainReport:
         lines = ["# CO2 transport chain", "", "## Summary", ""]
         for key, value in self.summary.items():
             text = fmt(value, 2) if isinstance(value, float) else str(value)
-            lines.append(f"- {key.replace('_', ' ')}: {text}")
+            label = key.replace("_", " ")
+            if key == "min_single_phase_margin_bar":
+                label += " (legacy signed offset to upper boundary)"
+            lines.append(f"- {label}: {text}")
         lines += ["", "## Findings", ""]
         for f in self.findings or [Finding("info", "none", "No issues flagged.")]:
             lines.append(f"- **{f.severity.upper()}** `{f.code}`: {f.message}")
@@ -228,15 +236,19 @@ class ChainReport:
             "",
             (
                 "| km | P (bara) | T (C) | Phases | Density (kg/m3) | 2-phase boundary "
-                "(bara) | Margin (bar) | H2O solubility (ppm) | Water factor |"
+                "(bara) | Signed P - upper boundary (bar) | Side | "
+                "Gas-side split (bara) | Gas-side clearance (bar, pressure rise) | "
+                "H2O solubility (ppm) | Water factor |"
             ),
-            "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+            "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |",
         ]
         for s in self.stations:
             lines.append(
                 f"| {s.distance_m / 1000:.1f} | {fmt(s.pressure_bara)} | "
                 f"{fmt(s.temperature_c)} | {s.phases} | {fmt(s.density_kg_m3, 0)} | "
                 f"{fmt(s.two_phase_boundary_bara)} | {fmt(s.single_phase_margin_bar)} | "
+                f"{s.phase_margin_side} | {fmt(s.gas_side_boundary_bara)} | "
+                f"{fmt(s.gas_side_margin_bar)} | "
                 f"{fmt(s.water_solubility_ppm_mol, 0)} | {fmt(s.water_margin_factor, 1)} |"
             )
         if self.depressurisation:
@@ -350,6 +362,39 @@ def two_phase_boundary_bara(
             return low
         previous = pressure
         pressure -= step_bar
+    return NAN
+
+
+def _gas_side_boundary_bara(
+    composition: dict[str, float],
+    temperature_c: float,
+    pressure_bara: float,
+    upper_boundary_bara: float,
+    step_bar: float = 2.0,
+    tolerance_bar: float = 0.1,
+) -> float:
+    """First detected phase split above a known single-phase gas station.
+
+    This is a fixed-temperature screening clearance, not a guarantee along
+    a cooling pipeline. A mixture's upper (dense-side) boundary is only
+    a search bound, not the gas dew pressure. An unresolved scan is NaN.
+    """
+    if not math.isfinite(upper_boundary_bara) or upper_boundary_bara <= pressure_bara:
+        return NAN
+    if _is_pure_co2(composition):
+        return upper_boundary_bara
+    low = pressure_bara
+    while low < upper_boundary_bara:
+        high = min(low + step_bar, upper_boundary_bara)
+        if _phases(composition, temperature_c, high).getNumberOfPhases() > 1:
+            while high - low > tolerance_bar:
+                mid = 0.5 * (low + high)
+                if _phases(composition, temperature_c, mid).getNumberOfPhases() > 1:
+                    high = mid
+                else:
+                    low = mid
+            return high
+        low = high
     return NAN
 
 
@@ -556,6 +601,9 @@ def assess_transport_chain(
         s.phases = int(system.getNumberOfPhases())
         s.density_kg_m3 = float(system.getDensity("kg/m3"))
         s.two_phase_boundary_bara = two_phase_boundary_bara(dry, s.temperature_c, p_top)
+        s.phase_margin_side = "two-phase" if s.phases > 1 else "unresolved"
+        s.gas_side_boundary_bara = NAN
+        s.gas_side_margin_bar = NAN
         if math.isfinite(s.two_phase_boundary_bara):
             s.single_phase_margin_bar = s.pressure_bara - s.two_phase_boundary_bara
             if (
@@ -563,7 +611,15 @@ def assess_transport_chain(
                 and s.phases == 1
                 and (pure_co2 or system.hasPhaseType("gas"))
             ):
+                s.phase_margin_side = "gas"
                 gas_stations.append(s)
+                s.gas_side_boundary_bara = _gas_side_boundary_bara(
+                    dry, s.temperature_c, s.pressure_bara, s.two_phase_boundary_bara
+                )
+                if math.isfinite(s.gas_side_boundary_bara):
+                    s.gas_side_margin_bar = s.gas_side_boundary_bara - s.pressure_bara
+            elif s.phases == 1 and s.single_phase_margin_bar >= 0.0:
+                s.phase_margin_side = "dense"
         else:
             s.single_phase_margin_bar = NAN
         s.water_solubility_ppm_mol = water_solubility_ppm_mol(
@@ -637,12 +693,36 @@ def _findings(report: ChainReport, stream: Co2Stream, limits: ChainLimits) -> No
     two_phase = [s for s in st if s.phases > 1]
     margins = [s for s in st if math.isfinite(s.single_phase_margin_bar)]
     worst = min(margins, key=lambda s: s.single_phase_margin_bar) if margins else None
+    # Retain conservative signed warnings for unresolved sides, but do not
+    # label such an offset as a verified dense-side margin in the summary.
+    non_gas_margins = [
+        s for s in margins if s.phases == 1 and s.phase_margin_side != "gas"
+    ]
+    dense_margins = [s for s in non_gas_margins if s.phase_margin_side == "dense"]
+    gas_margins = [
+        s
+        for s in st
+        if s.phases == 1
+        and s.phase_margin_side == "gas"
+        and math.isfinite(s.gas_side_margin_bar)
+    ]
+    dense_worst = min(
+        dense_margins, key=lambda s: s.single_phase_margin_bar, default=None
+    )
+    gas_worst = min(gas_margins, key=lambda s: s.gas_side_margin_bar, default=None)
+    signed_worst = min(
+        non_gas_margins, key=lambda s: s.single_phase_margin_bar, default=None
+    )
     report.summary = {
         "co2_mol_pct": stream.co2_fraction() * 100,
         "water_ppm_mol": stream.water_ppm_mol(),
         "arrival_pressure_bara": st[-1].pressure_bara,
         "arrival_temperature_c": st[-1].temperature_c,
         "min_single_phase_margin_bar": worst.single_phase_margin_bar if worst else NAN,
+        "min_dense_side_margin_bar": (
+            dense_worst.single_phase_margin_bar if dense_worst else NAN
+        ),
+        "min_gas_side_margin_bar": gas_worst.gas_side_margin_bar if gas_worst else NAN,
         "min_water_margin_factor": min(
             (s.water_margin_factor for s in st if math.isfinite(s.water_margin_factor)),
             default=NAN,
@@ -658,20 +738,41 @@ def _findings(report: ChainReport, stream: Co2Stream, limits: ChainLimits) -> No
                 "high",
                 "two-phase-flow",
                 f"The stream is two-phase at {len(two_phase)} of {len(st)} stations "
-                f"(first at {two_phase[0].distance_m / 1000:.1f} km). Raise the inlet "
-                "pressure or tighten the light-impurity (N2, H2, Ar, CH4) specification.",
+                f"(first at {two_phase[0].distance_m / 1000:.1f} km, "
+                f"{two_phase[0].pressure_bara:.2f} bara and {two_phase[0].temperature_c:.2f} C). "
+                "Review the complete pressure-temperature profile and phase envelope.",
             )
         )
-    elif worst and worst.single_phase_margin_bar < limits.min_single_phase_margin_bar:
-        f.append(
-            Finding(
-                "warning",
-                "single-phase-margin",
-                f"Margin to the two-phase boundary falls to "
-                f"{worst.single_phase_margin_bar:.1f} bar at {worst.distance_m / 1000:.1f} km "
-                f"(limit {limits.min_single_phase_margin_bar:g} bar).",
+    else:
+        if (
+            signed_worst
+            and signed_worst.single_phase_margin_bar
+            < limits.min_single_phase_margin_bar
+        ):
+            f.append(
+                Finding(
+                    "warning",
+                    "single-phase-margin",
+                    f"Signed offset to the upper two-phase boundary falls to "
+                    f"{signed_worst.single_phase_margin_bar:.1f} bar at "
+                    f"{signed_worst.distance_m / 1000:.1f} km "
+                    f"(limit {limits.min_single_phase_margin_bar:g} bar).",
+                )
             )
-        )
+        if (
+            gas_worst
+            and gas_worst.gas_side_margin_bar < limits.min_single_phase_margin_bar
+        ):
+            f.append(
+                Finding(
+                    "warning",
+                    "single-phase-margin",
+                    f"Gas-side isothermal clearance to the first phase split is "
+                    f"{gas_worst.gas_side_margin_bar:.1f} bar of pressure rise at "
+                    f"{gas_worst.distance_m / 1000:.1f} km "
+                    f"(limit {limits.min_single_phase_margin_bar:g} bar).",
+                )
+            )
     wet = [
         s
         for s in st

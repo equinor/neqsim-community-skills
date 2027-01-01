@@ -39,11 +39,18 @@ for human review; it does not select a concept.
 | `concepts` | Alternatively a hand-made list `{"id", "choices", "sizing"}` instead of generation |
 | `must_pass` | Non-compensatory criteria `{"id", "name"}` |
 | `assessments` | `{concept: {criterion: {"result": pass/fail/unknown, "evidence": "..."}}}` |
-| `criteria` | Weighted ranking criteria `{"id", "weight", "direction": benefit/cost}` |
+| `criteria` | Weighted ranking criteria `{"id", "weight", "direction": benefit/cost}` (set direction explicitly; see below) |
 | `scores` | Raw score per concept and criterion (from screening skills, see below) |
 | `confidence` | Optional `{concept: {criterion: high/medium/low}}` |
 | `reference` | Concept id(s) carried as reference / benchmark |
 | `short_list_size`, `diversity_element`, `robustness` | Selection settings (`n_samples`, `concentration`, `seed`, `acceptability_threshold`) |
+
+Criterion directions are case-insensitive and ignore surrounding whitespace.
+Use `cost` (`minimise`, `minimize`, `lower_is_better`) for values where lower
+is preferred, and `benefit` (`maximise`, `maximize`, `higher_is_better`) for
+values where higher is preferred. Unknown or non-string values raise an error
+naming the criterion. Omitting the field retains the benefit default but emits
+a warning; review it before using the ranking.
 
 ## Outputs
 

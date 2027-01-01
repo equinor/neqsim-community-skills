@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib.util import find_spec
-from math import isfinite
+from math import ceil, isfinite, log
 
 _UNIVERSAL_GAS_CONSTANT = 8.314  # J/(mol K)
 # Colder than LNG boil-off gas (about 113 K); a lower number is a Celsius value.
@@ -19,14 +19,35 @@ class CompressorPowerResult:
     compressor_warning: str
     neqsim_available: bool
     assumptions: tuple[str, ...]
+    discharge_temperature_warning: str = "not-assessed"
+    stage_ratio_warning: str = "not-assessed"
+    minimum_stages_by_ratio: int | None = None
+    screening_temperature_limit_k: float | None = None
+    screening_stage_ratio_limit: float | None = None
 
 
 class CompressorPowerModel:
     """Educational polytropic-head compressor power screening placeholder."""
 
-    def __init__(self, watch_threshold: float = 1.1) -> None:
+    def __init__(
+        self,
+        watch_threshold: float = 1.1,
+        *,
+        screening_temperature_limit_k: float = 423.15,
+        screening_stage_ratio_limit: float = 3.5,
+    ) -> None:
         self._require_positive("watch_threshold", watch_threshold)
         self.watch_threshold = watch_threshold
+        self._require_positive(
+            "screening_temperature_limit_k", screening_temperature_limit_k
+        )
+        if screening_temperature_limit_k < _MIN_SUCTION_TEMPERATURE_K:
+            raise ValueError("screening_temperature_limit_k must be in kelvin")
+        self._require_finite("screening_stage_ratio_limit", screening_stage_ratio_limit)
+        if screening_stage_ratio_limit <= 1.0:
+            raise ValueError("screening_stage_ratio_limit must be greater than 1")
+        self.screening_temperature_limit_k = screening_temperature_limit_k
+        self.screening_stage_ratio_limit = screening_stage_ratio_limit
 
     def evaluate(
         self,
@@ -53,6 +74,7 @@ class CompressorPowerModel:
             )
         self._require_positive("mass_flow", mass_flow)
         self._require_positive("molecular_weight", molecular_weight)
+        self._require_finite("specific_heat_ratio", specific_heat_ratio)
         if specific_heat_ratio <= 1.0:
             raise ValueError("specific_heat_ratio must be greater than 1")
         self._require_positive("compressibility", compressibility)
@@ -81,6 +103,19 @@ class CompressorPowerModel:
         else:
             power_margin_ratio = None
         warning = self._warning(power_margin_ratio)
+        thermal_warning = (
+            "above-screening-limit"
+            if discharge_temperature > self.screening_temperature_limit_k
+            else "within-screening-limit"
+        )
+        ratio_warning = (
+            "above-screening-limit"
+            if pressure_ratio > self.screening_stage_ratio_limit
+            else "within-screening-limit"
+        )
+        stages = max(
+            1, ceil(log(pressure_ratio) / log(self.screening_stage_ratio_limit))
+        )
 
         return CompressorPowerResult(
             pressure_ratio=round(pressure_ratio, 4),
@@ -91,9 +126,19 @@ class CompressorPowerModel:
                 None if power_margin_ratio is None else round(power_margin_ratio, 4)
             ),
             compressor_warning=warning,
+            discharge_temperature_warning=thermal_warning,
+            stage_ratio_warning=ratio_warning,
+            minimum_stages_by_ratio=stages,
+            screening_temperature_limit_k=self.screening_temperature_limit_k,
+            screening_stage_ratio_limit=self.screening_stage_ratio_limit,
             neqsim_available=find_spec("neqsim") is not None,
             assumptions=(
                 "Educational screening placeholder only.",
+                (
+                    f"Illustrative/user-configured flags: discharge {self.screening_temperature_limit_k:g} K, "
+                    f"stage pressure ratio {self.screening_stage_ratio_limit:g}. "
+                    "These are not vendor or code limits; the stage count is ratio-only, not a design."
+                ),
                 "Single stage with constant k and Z and an ideal-gas head form.",
                 "Polytropic head uses Hp = Z R T1 (n / (n - 1)) [(P2 / P1)^((n-1)/n) - 1].",
                 "No intercooling, mechanical losses, surge, or vendor curves are included.",

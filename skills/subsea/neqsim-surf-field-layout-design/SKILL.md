@@ -78,6 +78,13 @@ reservoir box. `render_field_illustration` is the **communication** view: the
 block diagram for a decision-gate slide. It draws the sea, the water column, the
 seabed, the subsurface, a real gridded structural horizon coloured by depth,
 every well from its tree to its drain, the flowlines, the host and its risers.
+The host symbol follows the `HOST` node's declared `host_type`: FPSO (ship
+and turret), semi-submersible (columns and floating pontoons), or a known
+fixed platform type. Other or unspecified concepts use a labelled neutral
+marker, never an assumed concrete platform. The optional `host_glyph` callback
+can supply a custom schematic; the legend still reports the declared concept.
+`host_span_m` sets the symbol's horizontal span, not a verified hull, support,
+mooring or heading design.
 
 The point of the function is that the picture and the analysis cannot drift
 apart. Headline numbers are passed as `KeyFact` objects, each carrying the

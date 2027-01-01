@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from math import cos, radians, sin
+from unittest.mock import Mock, patch
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 if SRC not in sys.path:
@@ -20,11 +21,12 @@ from surf_field_layout_design import (
     build_well_paths,
     design_surf_layout,
     horizon_from_model_grid,
+    illustration,
     render_field_illustration,
 )
 
 
-def _layout():
+def _layout(**kwargs):
     return design_surf_layout(
         field_name="Testfield",
         centre_latitude_deg=61.22,
@@ -39,6 +41,7 @@ def _layout():
         host_offset_km=4.0,
         design_liquid_rate_m3_per_s=0.09,
         design_water_injection_rate_m3_per_s=0.05,
+        **kwargs,
     )
 
 
@@ -149,6 +152,45 @@ class RenderFieldIllustrationTest(unittest.TestCase):
             self.assertEqual(result, target)
             self.assertTrue(os.path.exists(target))
             return os.path.getsize(target)
+
+    def test_default_fpso_does_not_use_fixed_platform(self):
+        with (
+            patch.object(
+                illustration, "_fpso_glyph", wraps=illustration._fpso_glyph
+            ) as fpso,
+            patch.object(illustration, "_platform_glyph") as fixed,
+        ):
+            self.assertGreater(self._render(dpi=75), 1000)
+        fpso.assert_called_once()
+        fixed.assert_not_called()
+
+    def test_other_host_concepts_and_custom_override(self):
+        for host_type, name in [
+            ("semi-submersible", "_semi_glyph"),
+            ("fixed platform", "_platform_glyph"),
+            ("Spar", "_generic_host_glyph"),
+        ]:
+            with self.subTest(host_type=host_type):
+                self.layout = _layout(host_type=host_type)
+                original = getattr(illustration, name)
+                with patch.object(illustration, name, wraps=original) as glyph:
+                    self.assertGreater(self._render(dpi=75), 1000)
+                glyph.assert_called_once()
+                self.assertEqual(
+                    glyph.call_args.args[3], self.layout.node("HOST").water_depth_m
+                )
+        glyph = Mock()
+        self.assertGreater(self._render(dpi=75, host_glyph=glyph), 1000)
+        glyph.assert_called_once()
+
+    def test_floating_glyphs_do_not_reach_seabed(self):
+        for glyph in (illustration._fpso_glyph, illustration._semi_glyph):
+            with self.subTest(glyph=glyph.__name__):
+                axis = Mock()
+                glyph(axis, 0.0, 0.0, 260.0, span_km=0.26, colour="red")
+                self.assertTrue(axis.plot.call_args_list)
+                for call in axis.plot.call_args_list:
+                    self.assertLess(max(call.args[2]), 260.0)
 
     def test_renders_without_a_horizon_or_facts(self):
         self.assertGreater(self._render(), 5000)

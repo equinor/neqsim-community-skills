@@ -1,6 +1,6 @@
 """Link NeqSim process simulations and engineering documents to CFD.
 
-Five layers, usable together or separately:
+Six layers, usable together or separately:
 
 ``design_basis``
     Merge P&ID, tag register, datasheet, plant-data and estimated inputs into one
@@ -15,6 +15,8 @@ Five layers, usable together or separately:
 ``openfoam``
     Write, run and read back a complete OpenFOAM case - steady single-phase, or
     transient volume of fluid.
+``tables``
+    Export single and multiphase Foundation 13 material tables using NeqSim.
 ``model``
     Gate a CFD study on quality, and convert local-versus-bulk results into the
     enhancement factors a one-dimensional model needs.
@@ -66,6 +68,7 @@ from .openfoam import (
     detect_openfoam,
     read_case_results,
 )
+from .tables import export_property_tables
 
 __all__ = [
     "C_MU",
@@ -96,6 +99,7 @@ __all__ = [
     "derive_multiphase_conditions",
     "detect_openfoam",
     "explosion",
+    "export_property_tables",
     "fluid_state_from_neqsim",
     "friction_velocity",
     "multiphase_state_from_neqsim",

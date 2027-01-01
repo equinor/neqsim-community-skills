@@ -2,7 +2,7 @@
 
 Link a NeqSim process simulation and engineering documents to a CFD study.
 
-The skill has five layers, each usable on its own:
+The skill has six layers, each usable on its own:
 
 | Module | Purpose |
 |---|---|
@@ -10,6 +10,7 @@ The skill has five layers, each usable on its own:
 | `boundary` | Turn a flashed NeqSim fluid into single-phase CFD boundary conditions, turbulence inlet state, flow regime and solver class |
 | `multiphase` | Take both phases and the interfacial tension from one flash, derive the superficial and mixture quantities, and screen which multiphase model is defensible |
 | `openfoam` | Write, run and read back a complete OpenFOAM case - steady single-phase RANS or transient volume of fluid - on pipe, duct or arbitrary imported geometry |
+| `tables` | Export OpenFOAM Foundation 13 property tables via an existing NeqSim JVM. See [the table workflow](SKILL.md#openfoam-foundation-13-property-tables). |
 | `model` | Gate a CFD study on quality, fail closed on under-specified tonal aeroacoustic cases, and convert local-versus-bulk results into enhancement factors |
 
 NeqSim and OpenFOAM are both optional. Without NeqSim the fluid state is supplied

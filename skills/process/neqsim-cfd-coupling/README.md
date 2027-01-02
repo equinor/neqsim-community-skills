@@ -17,6 +17,14 @@ NeqSim and OpenFOAM are both optional. Without NeqSim the fluid state is supplie
 directly; without OpenFOAM the case is still written, and the commands needed to
 run it elsewhere are returned.
 
+For a packaged OpenFOAM installation, source its `etc/bashrc` first or set
+`OPENFOAM_BASHRC` to that file. The launcher can also discover the Debian/Ubuntu
+`/usr/share/openfoam/etc/bashrc` and common locations under an active
+`CONDA_PREFIX`. Finding `blockMesh` alone in `PATH` does not establish that the
+OpenFOAM dictionaries can be loaded. Generated dictionaries include
+`FoamFile.version 2.0` for readers that require it. Solver and function-object
+compatibility still depends on the OpenFOAM distribution and version.
+
 Tonal-noise requests first use `assess_aeroacoustic_readiness`. It rejects a
 diagnostic run when source topology, actual internal geometry, synchronized
 narrow-band spectra, event conditions, acoustic terminations, or required

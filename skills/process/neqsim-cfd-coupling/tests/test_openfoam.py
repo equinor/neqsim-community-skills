@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import pytest
 from cfd_coupling import (
     FluidState,
     MeshSpec,
     OpenFoamCase,
     derive_boundary_conditions,
+    openfoam,
     read_case_results,
 )
 
@@ -403,3 +406,61 @@ def test_mesh_spec_validates_its_geometry() -> None:
         MeshSpec(kind="external")
     with pytest.raises(ValueError, match="core_fraction"):
         MeshSpec(kind="pipe", diameter_m=0.3, length_m=1.0, core_fraction=0.95)
+
+
+def test_generated_foamfile_includes_dictionary_version(tmp_path, boundary):
+    case_dir = tmp_path / "case"
+    build_case(boundary).write(case_dir)
+    header = (case_dir / "system" / "controlDict").read_text()
+    assert "version     2.0;" in header.split("}", 1)[0]
+
+
+@pytest.fixture()
+def isolated_openfoam_environment(monkeypatch):
+    for name in ("OPENFOAM_BASHRC", "FOAM_BASHRC", "WM_PROJECT_DIR", "CONDA_PREFIX"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(openfoam.shutil, "which", lambda _: "/usr/bin/blockMesh")
+
+
+def test_openfoam_on_unconfigured_path_needs_a_bashrc(
+    monkeypatch, isolated_openfoam_environment
+):
+    monkeypatch.setattr(Path, "glob", lambda *_: iter(()))
+    assert openfoam.detect_openfoam() is None
+
+
+def test_openfoam_can_source_debian_package(
+    tmp_path, monkeypatch, isolated_openfoam_environment
+):
+    bashrc = tmp_path / "bashrc"
+    bashrc.touch()
+
+    def discover(root, pattern):
+        if root == Path("/") and pattern == "usr/share/openfoam/etc/bashrc":
+            return iter((bashrc,))
+        return iter(())
+
+    monkeypatch.setattr(Path, "glob", discover)
+    assert openfoam.detect_openfoam() == str(bashrc)
+
+
+def test_openfoam_can_source_conda_installation(
+    tmp_path, monkeypatch, isolated_openfoam_environment
+):
+    bashrc = tmp_path / "share" / "openfoam" / "etc" / "bashrc"
+    bashrc.parent.mkdir(parents=True)
+    bashrc.touch()
+    monkeypatch.setenv("CONDA_PREFIX", str(tmp_path))
+    assert openfoam.detect_openfoam() == str(bashrc)
+
+
+def test_openfoam_explicit_bashrc_precedes_initialized_path(
+    tmp_path, monkeypatch, isolated_openfoam_environment
+):
+    (tmp_path / "etc").mkdir()
+    monkeypatch.setenv("WM_PROJECT_DIR", str(tmp_path))
+    assert openfoam.detect_openfoam() == "path"
+
+    bashrc = tmp_path / "override"
+    bashrc.touch()
+    assert openfoam.detect_openfoam(bashrc=str(bashrc)) == str(bashrc)

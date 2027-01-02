@@ -83,7 +83,7 @@ def test_celsius_temperature_is_refused() -> None:
     ],
 )
 def test_outside_the_range_is_never_ok(change: dict) -> None:
-    case = {"pressure": 120.0, "temperature": 275.15, "water_spec": 100.0}
+    case = {"pressure": 120.0, "temperature": 275.15, "water_spec": 20.0}
     model = WaterDewpointModel()
 
     assert model.evaluate(**case).dehydration_warning == "ok"
@@ -134,3 +134,42 @@ def test_ordinary_pressure_reproduces_reported_bukacek_screen() -> None:
     assert result.saturated_water_content_lb_mmscf == pytest.approx(7.541, abs=0.001)
     assert result.dehydration_warning == "dehydration-required"
     assert not result.warnings
+
+
+def test_reported_agent_water_spec_is_converted_consistently():
+    model = WaterDewpointModel()
+    case = {"pressure": 70.0, "temperature": 293.15}
+    metric = model.evaluate(**case, water_spec=32.0, water_spec_unit="mg/Sm3")
+    field = model.evaluate(**case, water_spec=32.0 / model.MG_SM3_PER_LB_MMSCF)
+    assert metric.dehydration_required and field.dehydration_required
+    assert (
+        metric.dehydration_warning
+        == field.dehydration_warning
+        == "dehydration-required"
+    )
+    assert metric.spec_ratio == field.spec_ratio
+    assert metric.spec_ratio == pytest.approx(367.29 / 32.0, rel=0.001)
+    assert metric.water_spec_mg_sm3 == field.water_spec_mg_sm3 == 32.0
+    assert metric.water_spec_lb_mmscf == pytest.approx(2.0, rel=0.01)
+    assert metric.water_spec_input_unit == "mg/Sm3"
+    assert metric.saturated_water_mg_sm3 == pytest.approx(367.29, abs=0.02)
+
+
+def test_unconverted_water_spec_cannot_clear_without_warning():
+    model = WaterDewpointModel()
+    result = model.evaluate(pressure=70.0, temperature=293.15, water_spec=32.0)
+    assert not result.dehydration_required  # arithmetic, not a valid unit handoff
+    assert result.dehydration_warning == "watch"
+    assert any("Confirm water specification units" in w for w in result.warnings)
+    assert result.water_spec_mg_sm3 > 500.0
+
+
+def test_default_is_unchanged_and_unknown_units_are_rejected():
+    model = WaterDewpointModel()
+    case = {"pressure": 70.0, "temperature": 293.15}
+    assert model.evaluate(**case).water_spec_lb_mmscf == 7.0
+    assert model.evaluate(**case, water_spec_unit="mg/Sm3").water_spec_lb_mmscf == 7.0
+    with pytest.raises(ValueError, match="water_spec_unit"):
+        model.evaluate(**case, water_spec=32.0, water_spec_unit="ppm")
+    with pytest.raises(ValueError, match="water_spec"):
+        model.evaluate(**case, water_spec=float("nan"), water_spec_unit="mg/Sm3")

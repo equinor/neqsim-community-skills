@@ -45,6 +45,7 @@ _HEADER = """/*--------------------------------*- C++ -*------------------------
 \\*---------------------------------------------------------------------------*/
 FoamFile
 {{
+    version     2.0;
     format      ascii;
     class       {class_name};
     location    "{location}";
@@ -289,8 +290,9 @@ class _FoamCaseBase:
                 steps=(),
                 environment="none",
                 message=(
-                    "OpenFOAM was not found. The case has been written and can be run "
-                    "elsewhere with: " + " && ".join(self.commands())
+                    "OpenFOAM is unavailable or its environment is not initialized. "
+                    "Set OPENFOAM_BASHRC to the installation's etc/bashrc, then retry. "
+                    "In a configured shell run: " + " && ".join(self.commands())
                 ),
             )
 
@@ -1691,21 +1693,42 @@ def _cells_for_ratio(thickness: float, first_cell_height: float) -> int:
 def detect_openfoam(*, bashrc: str | None = None) -> str | None:
     """Return how OpenFOAM can be reached, or ``None`` when it is unavailable.
 
-    The returned value is either ``"path"`` when the solvers are already on PATH,
-    or the path to an ``etc/bashrc`` that must be sourced first.
+    Return ``"path"`` only when the executable and an initialized project
+    directory are present. Otherwise return an installation's ``etc/bashrc``
+    so the solver receives its runtime dictionaries and environment.
     """
     candidate = (
         bashrc or os.environ.get("OPENFOAM_BASHRC") or os.environ.get("FOAM_BASHRC")
     )
     if candidate and Path(candidate).is_file():
         return str(candidate)
-    if shutil.which("blockMesh"):
-        return "path"
-    for pattern in (
-        "opt/openfoam*/etc/bashrc",
-        "usr/lib/openfoam/openfoam*/etc/bashrc",
-    ):
-        matches = sorted(Path("/").glob(pattern))
+
+    project_dir = os.environ.get("WM_PROJECT_DIR")
+    if project_dir:
+        project_etc = Path(project_dir) / "etc"
+        if project_etc.is_dir() and shutil.which("blockMesh"):
+            return "path"
+        project_bashrc = project_etc / "bashrc"
+        if project_bashrc.is_file():
+            return str(project_bashrc)
+
+    locations = []
+    conda_prefix = os.environ.get("CONDA_PREFIX")
+    if conda_prefix:
+        locations.extend(
+            (Path(conda_prefix), pattern)
+            for pattern in ("share/openfoam*/etc/bashrc", "opt/openfoam*/etc/bashrc")
+        )
+    locations.extend(
+        (Path("/"), pattern)
+        for pattern in (
+            "usr/share/openfoam/etc/bashrc",
+            "opt/openfoam*/etc/bashrc",
+            "usr/lib/openfoam/openfoam*/etc/bashrc",
+        )
+    )
+    for root, pattern in locations:
+        matches = sorted(match for match in root.glob(pattern) if match.is_file())
         if matches:
             return str(matches[-1])
     return None

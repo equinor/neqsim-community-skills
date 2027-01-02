@@ -22,6 +22,12 @@ python skills/subsea/neqsim-surf-field-layout-design/examples/design_barents_sty
 
 It writes `layout.geojson`, `layout.json` and `layout_map.png` next to the script.
 
+The presentation illustration follows the layout's host type (FPSO,
+semi-submersible, or known fixed platform), with a labelled generic marker for
+unsupported concepts. Host geometry, heading and mooring marks are schematic;
+`host_span_m` is a display span, not a design calculation. An optional
+`host_glyph` callback supplies a custom symbol without changing the layout.
+
 ## Run Tests
 
 ```bash

@@ -32,6 +32,9 @@ Use this skill for public, educational centrifugal-compressor power screening. I
 - `compressibility`: average compressibility factor `Z`, default 1.0.
 - `polytropic_efficiency`: polytropic efficiency, default 0.78.
 - `rated_power`: optional rated driver power in kW for the comparison.
+- Model constructor: `screening_temperature_limit_k` (423.15 K default) and
+  `screening_stage_ratio_limit` (3.5 default) are illustrative, configurable
+  review triggers, not machine or code limits. Use actual project/vendor values.
 
 ## Outputs
 
@@ -40,7 +43,14 @@ Use this skill for public, educational centrifugal-compressor power screening. I
 - `discharge_temperature_k`: estimated discharge temperature.
 - `gas_power_kw`: gas power on the shaft.
 - `power_margin_ratio`: ratio of rated power to gas power, or `null` if no rated power supplied.
-- `compressor_warning`: `ok`, `watch`, `over-rated`, or `no-rating`.
+- `compressor_warning`: driver power only (`ok`, `watch`, `over-rated`, or `no-rating`).
+- `discharge_temperature_warning`, `stage_ratio_warning`: independent
+  `above-screening-limit` or `within-screening-limit` indicators. Report both
+  even when the driver warning is `no-rating` or `ok`.
+- `minimum_stages_by_ratio`: ceil(log(total ratio)/log(configured stage ratio)).
+  It is a ratio-only lower bound, not a multistage model or equipment selection;
+  discharge-temperature, intercooling and actual machine limits require validation.
+- `screening_temperature_limit_k`, `screening_stage_ratio_limit`: applied values.
 - `assumptions`: public assumptions used by the placeholder model.
 
 ## Engineering Method
@@ -92,7 +102,7 @@ result = model.evaluate(
     rated_power=8000.0,
 )
 
-print(result.compressor_warning)
+print(result.compressor_warning, result.discharge_temperature_warning, result.stage_ratio_warning)
 print(result.gas_power_kw)
 print(result.discharge_temperature_k)
 ```

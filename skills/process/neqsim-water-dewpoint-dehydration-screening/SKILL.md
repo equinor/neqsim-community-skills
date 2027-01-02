@@ -82,19 +82,25 @@ Cross-check with `waterDewPointTemperatureMultiphaseFlash()`: if the computed wa
 
 - `pressure`: gas pressure in bar absolute.
 - `temperature`: gas temperature in kelvin. Values below 200 K are refused as a likely Celsius value.
-- `water_spec`: sales-gas water-content specification in lb/MMscf, default 7.0 (common pipeline spec).
+- `water_spec`: sales-gas water-content specification, default equivalent to 7 lb/MMscf.
+- `water_spec_unit`: `lb/MMscf` (legacy default) or `mg/Sm3`. Supply the unit
+  explicitly for metric specifications, e.g. `water_spec=32, water_spec_unit="mg/Sm3"`
+  (about 2 lb/MMscf). The conversion uses the same standard states as the content
+  outputs (60 F/14.696 psia and 15 C/1.01325 bara).
 - `acid_gas_fraction`: mole fraction of CO2 plus H2S, default 0.
 
 ## Outputs
 
 - `saturated_water_content_lb_mmscf`: saturated water content from the Bukacek correlation.
 - `saturated_water_ppm_mol` and `saturated_water_mg_sm3`: the same value for the saturation test and for metric specifications.
-- `water_spec_lb_mmscf`: the supplied water specification.
+- `water_spec_lb_mmscf`, `water_spec_mg_sm3`, `water_spec_input_unit`: the resolved specification and its input unit.
 - `spec_ratio`: ratio of saturated water content to the spec.
 - `dehydration_required`: whether the estimated saturated content exceeds the spec.
 - `dehydration_warning`: `ok`, `watch`, `dehydration-required`, or `requires-cpa`.
 - `warnings`: below 0 °C, above 150 bara or 100 °C, outside the broader correlation
-  limits, or more than 5 % CO2 plus H2S.
+  limits, more than 5 % CO2 plus H2S, or an unusually high field-unit
+  specification (above four times the default). The latter is a unit-confirmation
+  heuristic, not a contract limit. A warning prevents an unqualified `ok`.
 - `dehydration_warning = "requires-cpa"`: the estimate, ratio and boolean remain available as
   provisional results. Get validated CPA water content before reporting a specification verdict.
 - `assumptions`: public assumptions used by the placeholder model.

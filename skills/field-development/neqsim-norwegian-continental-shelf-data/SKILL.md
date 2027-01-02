@@ -76,7 +76,10 @@ simulator — quantitative production forecasting must use the validated NeqSim
   `(time, rate)` produced-rate series (best of exponential/hyperbolic/harmonic).
 - `forecast_production(fit, economic_limit_rate=..., start_time=None,
   max_years=50.0, timestep_years=1.0, cumulative_to_date=None)`: forward rate
-  profile, remaining volume, years-to-limit, and EUR.
+  profile, remaining volume, years-to-limit, and EUR. The default start is the
+  latest fitted observation. Supply cumulative production through that origin
+  only; for a legacy fit without observation time, explicitly supply `start_time`
+  when requesting EUR. An explicit peak start is available for historical replay.
 - `sodir_download_plan()` / `refresh_instructions()`: offline refresh helper
   (returns official download URLs + ingestion routing; no network access).
 - `resource_remaining(total_billion_sm3_oe, produced_fraction, latest_annual_oe_mill_sm3=None)`.
@@ -111,10 +114,10 @@ simulator — quantitative production forecasting must use the validated NeqSim
 - `POWER_FROM_SHORE_FIELDS`, `CO2_SOURCE_SPLIT_2024`, `GAS_CO2_FACTOR_KG_PER_SM3`:
   bundled public context constants.
 - `fit_arps_decline(...)`: an `ArpsFit` with the model name, b-exponent, initial
-  rate, nominal decline rate (1/year), R-squared, and peak time.
+  rate, nominal decline rate (1/year), R-squared, peak time and last observed time.
 - `forecast_production(...)`: a `ProductionForecast` with the forward `(time,
   rate)` profile, remaining volume, years-to-economic-limit, cumulative-to-date,
-  and estimated ultimate recovery (EUR), with stated assumptions.
+  and estimated ultimate recovery (EUR), with the resolved start time and assumptions.
 
 ## Engineering Method
 

@@ -16,6 +16,7 @@ def main() -> None:
     print("Water dewpoint dehydration screening result")
     print(f"saturated_water_content_lb_mmscf={result.saturated_water_content_lb_mmscf}")
     print(f"water_spec_lb_mmscf={result.water_spec_lb_mmscf}")
+    print(f"water_spec_mg_sm3={result.water_spec_mg_sm3}")
     print(f"spec_ratio={result.spec_ratio}")
     print(f"dehydration_required={result.dehydration_required}")
     print(f"dehydration_warning={result.dehydration_warning}")

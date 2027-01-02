@@ -8,6 +8,15 @@ indicators for the no-touch time (time to reach the hydrate region after
 shutdown), the hydrate target temperature, and an operating verdict. It is
 intended for learning and workflow scaffolding only.
 
+Supply all absolute temperatures in one scale. Set `temperature_unit="C"`
+or `temperature_unit="K"` when the scale is known. Omitted units use a
+plausibility check: all values below 150 are interpreted as Celsius, all
+values at or above 150 as Kelvin, and values on both sides are rejected.
+The check cannot identify every mislabelled input. Use explicit units for
+unusual temperatures and verify that inputs have been converted consistently.
+The hydrate margin is a nonnegative temperature difference in °C or K, and
+`target_temperature_c` is always in Celsius.
+
 ## Install
 
 ```bash

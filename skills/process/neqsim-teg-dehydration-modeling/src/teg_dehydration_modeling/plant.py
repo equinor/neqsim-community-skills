@@ -10,6 +10,9 @@ plant. The helper emission functions only need a NeqSim stream object.
 
 from __future__ import annotations
 
+import math
+import warnings
+
 __all__ = [
     "DEFAULT_FEED",
     "GAS_COMPONENTS",
@@ -116,6 +119,12 @@ def build_teg_plant(
     mole fraction (default hexane/benzene); ``components`` replaces ``GAS_COMPONENTS`` so heavier
     aromatics (toluene, m-Xylene) can be added, with ``feed_fractions`` aligned to it.
 
+    Drizo is a case-dependent, experimental convergence path. The 150 kg/hr
+    solvent default is a set-point, not a validated converged operating case.
+    Its circulation rate must be finite and strictly positive. Always check
+    ``process.solved()`` and each active recycle before reading the returned
+    streams; an unconverged run is not a valid engineering result.
+
     Returns a tuple ``(process, streams)`` where ``process`` is a NeqSim
     ``ProcessSystem`` ready to run (``process.runAsThread()`` then
     ``thr.join(timeout_ms)``) and ``streams`` is a dict of key stream handles:
@@ -125,6 +134,30 @@ def build_teg_plant(
     See the skill SKILL.md for the meaning of each parameter and the validated
     default inputs.
     """
+    drizo = stripping_mode == "drizo"
+    if stripping_mode not in ("gas", "drizo"):
+        raise ValueError("stripping_mode must be 'gas' or 'drizo'")
+    if drizo and recirculate_stripping_gas:
+        raise ValueError(
+            "recirculate_stripping_gas applies to stripping_mode='gas' only"
+        )
+    if drizo:
+        try:
+            drizo_solvent_kg_hr = float(drizo_solvent_kg_hr)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(
+                "drizo_solvent_kg_hr must be finite and strictly positive"
+            ) from exc
+        if not math.isfinite(drizo_solvent_kg_hr) or drizo_solvent_kg_hr <= 0.0:
+            raise ValueError("drizo_solvent_kg_hr must be finite and strictly positive")
+        warnings.warn(
+            "Drizo mode is experimental for unqualified inputs: the solvent rate "
+            "is a set-point, not evidence of convergence. Require process.solved() "
+            "and every active recycle to be solved before using stream results.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+
     jneqsim = _jneqsim()
 
     SystemSrkCPA = jneqsim.thermo.system.SystemSrkCPAstatoil
@@ -150,13 +183,6 @@ def build_teg_plant(
     p = ProcessSystem()
     comp_names = list(components) if components is not None else list(GAS_COMPONENTS)
     n_comp = len(comp_names) + 2
-    drizo = stripping_mode == "drizo"
-    if stripping_mode not in ("gas", "drizo"):
-        raise ValueError("stripping_mode must be 'gas' or 'drizo'")
-    if drizo and recirculate_stripping_gas:
-        raise ValueError(
-            "recirculate_stripping_gas applies to stripping_mode='gas' only"
-        )
     still_P = float(still_pressure_bara)
     ThreePhaseSeparator = jneqsim.process.equipment.separator.ThreePhaseSeparator
 

@@ -42,6 +42,9 @@ def report(stations, depress=-50.0, impurities=None, well=None):
 def station(d, p, t, phases=1, boundary=60.0, solubility=2000.0):
     s = Station(d, p, t, phases=phases, two_phase_boundary_bara=boundary)
     s.single_phase_margin_bar = p - boundary
+    s.phase_margin_side = (
+        "two-phase" if phases > 1 else ("dense" if p >= boundary else "unresolved")
+    )
     s.water_solubility_ppm_mol = solubility
     s.water_margin_factor = solubility / STREAM.water_ppm_mol()
     return s
@@ -131,3 +134,60 @@ def test_fracture_margin_uses_the_coldest_well():
     # Older NeqSim versions give only the design case.
     old = _well_summary({"BHP_bara": 190.0, "BHT_C": 20.0}, well, True)
     assert old["fracture_margin_bar"] == 10.0
+
+
+def test_gas_clearance_is_not_negative_dense_margin():
+    gas = station(0, 45, 20, boundary=72.4)
+    gas.phase_margin_side = "gas"
+    gas.gas_side_boundary_bara = 62.8
+    gas.gas_side_margin_bar = 17.8
+    rep = report([gas], depress=-40.0)
+    assert not any(
+        f.code in ("single-phase-margin", "two-phase-flow") for f in rep.findings
+    )
+    assert rep.summary["min_single_phase_margin_bar"] == pytest.approx(-27.4)
+    assert math.isnan(rep.summary["min_dense_side_margin_bar"])
+    assert rep.summary["min_gas_side_margin_bar"] == pytest.approx(17.8)
+    assert "pressure rise" in rep.to_markdown()
+    assert rep.to_dict()["stations"][0]["gas_side_boundary_bara"] == 62.8
+    gas.gas_side_margin_bar = 2.0
+    assert any(
+        f.code == "single-phase-margin" and "pressure rise" in f.message
+        for f in report([gas]).findings
+    )
+    gas.gas_side_margin_bar = math.nan
+    rep = report([gas])
+    assert rep.to_dict()["summary"]["min_gas_side_margin_bar"] is None
+    assert not any(f.code == "single-phase-margin" for f in rep.findings)
+
+
+def test_gas_inlet_does_not_hide_downstream_split():
+    gas = station(0, 45, 20)
+    gas.phase_margin_side = "gas"
+    gas.gas_side_boundary_bara = 62.8
+    gas.gas_side_margin_bar = 17.8
+    two_phase = station(16000, 43, 5.5, phases=2)
+    rep = report([gas, two_phase])
+    finding = next(f for f in rep.findings if f.code == "two-phase-flow")
+    assert finding.severity == "high"
+    assert "16.0 km" in finding.message
+    assert "43.00 bara" in finding.message
+
+
+def test_gas_scan_uses_first_split_not_upper_boundary(monkeypatch):
+    from ccs_transport_chain import chain
+
+    class Flash:
+        def __init__(self, p):
+            self.p = p
+
+        def getNumberOfPhases(self):
+            return 2 if 62.8 <= self.p <= 72.4 else 1
+
+    monkeypatch.setattr(chain, "_phases", lambda comp, t, p: Flash(p))
+    assert chain._gas_side_boundary_bara(
+        {"CO2": 0.95, "nitrogen": 0.05}, 20, 45, 72.4
+    ) == pytest.approx(62.8, abs=0.1)
+    assert math.isnan(
+        chain._gas_side_boundary_bara({"CO2": 0.95, "nitrogen": 0.05}, 20, 45, 60)
+    )

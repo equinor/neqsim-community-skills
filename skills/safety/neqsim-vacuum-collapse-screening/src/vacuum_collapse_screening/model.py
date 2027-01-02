@@ -37,16 +37,56 @@ class VacuumCollapseModel:
         condensable_fraction: float = 0.0,
         external_pressure_rating: float | None = None,
         atmospheric_pressure: float = STANDARD_ATMOSPHERE_BARA,
+        minimum_internal_pressure_bara: float | None = None,
+        maximum_external_differential_bar: float | None = None,
+        rating_basis: str | None = None,
     ) -> VacuumCollapseResult:
+        """Screen cooldown against one explicitly stated rating convention.
+
+        The absolute rating is a minimum internal pressure (bara). The
+        differential rating is the maximum external-minus-internal pressure
+        (bar), evaluated at atmospheric_pressure. Omit both for unknown rating.
+        The deprecated external_pressure_rating requires rating_basis to be
+        "absolute" or "external_differential"; never infer the basis by value.
+        """
         self._require_positive("initial_pressure", initial_pressure)
         self._require_finite("initial_temperature", initial_temperature)
         self._require_finite("cold_end_temperature", cold_end_temperature)
         self._require_finite("condensable_fraction", condensable_fraction)
         self._require_positive("atmospheric_pressure", atmospheric_pressure)
+        rating_count = sum(
+            rating is not None
+            for rating in (
+                minimum_internal_pressure_bara,
+                maximum_external_differential_bar,
+                external_pressure_rating,
+            )
+        )
+        if rating_count > 1:
+            raise ValueError("Specify exactly one pressure rating convention")
         if external_pressure_rating is not None:
-            self._require_finite("external_pressure_rating", external_pressure_rating)
-            if external_pressure_rating < 0.0:
-                raise ValueError("external_pressure_rating must not be negative")
+            if rating_basis == "absolute":
+                minimum_internal_pressure_bara = external_pressure_rating
+            elif rating_basis == "external_differential":
+                maximum_external_differential_bar = external_pressure_rating
+            else:
+                raise ValueError(
+                    "Ambiguous external_pressure_rating: use minimum_internal_pressure_bara "
+                    "or maximum_external_differential_bar, or explicitly set rating_basis "
+                    "to 'absolute' or 'external_differential'"
+                )
+        elif rating_basis is not None:
+            raise ValueError(
+                "rating_basis applies only to the legacy external_pressure_rating"
+            )
+        for name, rating in (
+            ("minimum_internal_pressure_bara", minimum_internal_pressure_bara),
+            ("maximum_external_differential_bar", maximum_external_differential_bar),
+        ):
+            if rating is not None:
+                self._require_finite(name, rating)
+                if rating < 0.0:
+                    raise ValueError(f"{name} must not be negative")
         if not 0.0 <= condensable_fraction <= 1.0:
             raise ValueError("condensable_fraction must be between 0.0 and 1.0")
         if cold_end_temperature >= initial_temperature:
@@ -64,12 +104,28 @@ class VacuumCollapseModel:
         )
 
         vacuum_depth = max(0.0, atmospheric_pressure - estimated_final_pressure)
-        # An omitted minimum absolute pressure rating is unknown, not full vacuum.
-        margin_to_rating = (
-            None
-            if external_pressure_rating is None
-            else estimated_final_pressure - external_pressure_rating
-        )
+        # The two explicit conventions compare the same signed load, without
+        # treating an unknown rating as full vacuum or guessing from magnitude.
+        if minimum_internal_pressure_bara is not None:
+            margin_to_rating = estimated_final_pressure - minimum_internal_pressure_bara
+            rating_assumption = (
+                f"Explicit minimum internal absolute pressure rating: "
+                f"{minimum_internal_pressure_bara} bara."
+            )
+        elif maximum_external_differential_bar is not None:
+            margin_to_rating = maximum_external_differential_bar - (
+                atmospheric_pressure - estimated_final_pressure
+            )
+            rating_assumption = (
+                f"Explicit maximum external differential pressure rating: "
+                f"{maximum_external_differential_bar} bar at external pressure "
+                f"{atmospheric_pressure} bara."
+            )
+        else:
+            margin_to_rating = None
+            rating_assumption = (
+                "External-pressure rating not provided; rating compliance not assessed."
+            )
         vacuum_present = estimated_final_pressure < atmospheric_pressure
         exceeds_rating = None if margin_to_rating is None else margin_to_rating < 0.0
 
@@ -96,11 +152,7 @@ class VacuumCollapseModel:
                 "Condensation is a linear vapour-fraction proxy, not a real-fluid flash.",
                 "No make-up gas, vacuum relief, or shell buckling check is included.",
                 "Move to the validated NeqSim VacuumCollapseAnalyzer for real vacuum design.",
-                (
-                    "External-pressure rating not provided; rating compliance not assessed."
-                    if external_pressure_rating is None
-                    else f"Explicit minimum internal absolute pressure rating: {external_pressure_rating} bara."
-                ),
+                rating_assumption,
             ),
         )
 

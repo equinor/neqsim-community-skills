@@ -23,6 +23,8 @@ class WaterDewpointResult:
     saturated_water_ppm_mol: float
     saturated_water_mg_sm3: float
     warnings: tuple[str, ...] = ()
+    water_spec_mg_sm3: float | None = None
+    water_spec_input_unit: str = "lb/MMscf"
 
 
 class WaterDewpointModel:
@@ -52,6 +54,9 @@ class WaterDewpointModel:
     _MAX_ACID_GAS_FRACTION = 0.05
     # mg water per Sm3 (15 C, 1.01325 bara) for 1 ppm(mol).
     _MG_SM3_PER_PPM = 18.015 / 23.645
+    # Use precisely the same standard states as the existing output conversions.
+    MG_SM3_PER_LB_MMSCF = 1e6 * _MG_SM3_PER_PPM / _LB_WATER_PER_MMSCF_SATURATED
+    _DEFAULT_WATER_SPEC_LB_MMSCF = 7.0
 
     def __init__(self, watch_threshold: float = 0.8) -> None:
         if not 0.0 < watch_threshold <= 1.0:
@@ -63,7 +68,8 @@ class WaterDewpointModel:
         *,
         pressure: float,
         temperature: float,
-        water_spec: float = 7.0,
+        water_spec: float | None = None,
+        water_spec_unit: str = "lb/MMscf",
         acid_gas_fraction: float = 0.0,
     ) -> WaterDewpointResult:
         """Compare the saturated water content with a specification.
@@ -71,12 +77,23 @@ class WaterDewpointModel:
         Args:
             pressure: pressure in bar absolute.
             temperature: temperature in kelvin.
-            water_spec: water specification in lb/MMscf.
+            water_spec: water specification, default 7 lb/MMscf (in either unit).
+            water_spec_unit: "lb/MMscf" (legacy default) or "mg/Sm3".
+                Standard states are 60 F and 14.696 psia for scf and
+                15 C and 1.01325 bara for Sm3.
             acid_gas_fraction: mole fraction of CO2 plus H2S in the gas.
         """
         self._require_positive("pressure", pressure)
         self._require_positive("temperature", temperature)
-        self._require_positive("water_spec", water_spec)
+        if water_spec_unit not in {"lb/MMscf", "mg/Sm3"}:
+            raise ValueError("water_spec_unit must be lb/MMscf or mg/Sm3")
+        if water_spec is None:
+            water_spec = self._DEFAULT_WATER_SPEC_LB_MMSCF
+        else:
+            self._require_positive("water_spec", water_spec)
+            if water_spec_unit == "mg/Sm3":
+                water_spec /= self.MG_SM3_PER_LB_MMSCF
+            self._require_positive("water_spec (lb/MMscf)", water_spec)
         if temperature < self._MIN_TEMPERATURE_K:
             raise ValueError(
                 f"temperature must be in kelvin; {temperature:g} K is outside the method. "
@@ -106,6 +123,17 @@ class WaterDewpointModel:
         )
         ppm = saturated / self._LB_WATER_PER_MMSCF_SATURATED * 1.0e6
         warnings = self._range_warnings(pressure, temperature_c, acid_gas_fraction)
+        if (
+            water_spec_unit == "lb/MMscf"
+            and water_spec > 4 * self._DEFAULT_WATER_SPEC_LB_MMSCF
+        ):
+            warnings += (
+                (
+                    f"Confirm water specification units: {water_spec:g} lb/MMscf is "
+                    f"{water_spec * self.MG_SM3_PER_LB_MMSCF:.2f} mg/Sm3. "
+                    "This exceeds four times the screening default; it is not a contract limit."
+                ),
+            )
 
         spec_ratio = saturated / water_spec
         dehydration_required = saturated > water_spec
@@ -122,6 +150,8 @@ class WaterDewpointModel:
         return WaterDewpointResult(
             saturated_water_content_lb_mmscf=round(saturated, 4),
             water_spec_lb_mmscf=round(water_spec, 4),
+            water_spec_mg_sm3=round(water_spec * self.MG_SM3_PER_LB_MMSCF, 4),
+            water_spec_input_unit=water_spec_unit,
             spec_ratio=round(spec_ratio, 4),
             dehydration_required=dehydration_required,
             dehydration_warning=warning,

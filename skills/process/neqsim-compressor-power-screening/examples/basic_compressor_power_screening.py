@@ -24,6 +24,9 @@ def main() -> None:
     print(f"gas_power_kw={result.gas_power_kw}")
     print(f"power_margin_ratio={result.power_margin_ratio}")
     print(f"compressor_warning={result.compressor_warning}")
+    print(f"discharge_temperature_warning={result.discharge_temperature_warning}")
+    print(f"stage_ratio_warning={result.stage_ratio_warning}")
+    print(f"minimum_stages_by_ratio={result.minimum_stages_by_ratio}")
     print(f"neqsim_available={result.neqsim_available}")
 
 

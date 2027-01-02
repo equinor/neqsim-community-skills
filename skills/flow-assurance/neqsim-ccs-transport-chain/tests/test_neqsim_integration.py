@@ -101,3 +101,38 @@ def test_pure_co2_chain_returns_phase_and_well_findings(pressure):
         assert "gas-phase-transport" in codes
         assert "well-hydraulic-domain" in codes
         assert report.well is None
+
+
+def test_impure_gas_side_clearance_and_real_downstream_split():
+    from ccs_transport_chain import Station
+
+    stream = Co2Stream(
+        {**IMPURE, "oxygen": 0.00002, "water": 0.00005, "methane": 0.01488}
+    )
+    pipe = Co2Pipeline(40000.0, 0.38, 120000.0, 45.0, 20.0, segments=10)
+    # The reported 40-km case cools while depressurising. Use the calculated
+    # screening profile stations from the baseline replay, not an assumed
+    # isothermal pressure path.
+    gas_only = assess_transport_chain(stream, pipe, stations=[Station(0.0, 45.0, 20.0)])
+    gas = gas_only.stations[0]
+    assert gas.phases == 1
+    assert gas.phase_margin_side == "gas"
+    assert gas.gas_side_boundary_bara == pytest.approx(62.8, abs=1.0)
+    assert gas.gas_side_margin_bar == pytest.approx(17.8, abs=1.0)
+    assert gas.two_phase_boundary_bara > gas.gas_side_boundary_bara
+    assert gas.single_phase_margin_bar < 0.0
+    codes = {f.code for f in gas_only.findings}
+    assert "gas-phase-transport" in codes
+    assert "two-phase-flow" not in codes
+    assert "single-phase-margin" not in codes
+    # At 16 km the colder fluid is actually two-phase despite falling pressure.
+    mixed = assess_transport_chain(
+        stream,
+        pipe,
+        stations=[Station(0.0, 45.0, 20.0), Station(16000.0, 43.02246, 5.52133)],
+    )
+    assert [s.phases for s in mixed.stations] == [1, 2]
+    finding = next(f for f in mixed.findings if f.code == "two-phase-flow")
+    assert finding.severity == "high"
+    assert "16.0 km" in finding.message
+    assert math.isnan(mixed.stations[1].gas_side_margin_bar)

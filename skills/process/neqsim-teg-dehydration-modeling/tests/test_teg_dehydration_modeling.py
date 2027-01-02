@@ -6,6 +6,7 @@ from teg_dehydration_modeling import (
     build_teg_plant,
     classify_emissions,
     glycol_purity_wt,
+    plant,
     teg_mass_fraction,
 )
 
@@ -90,9 +91,10 @@ def test_recirculated_stripping_gas_uses_one_controller_priority() -> None:
 def test_drizo_build_has_solvent_loop_units() -> None:
     pytest.importorskip("neqsim")
 
-    process, streams = _default_case(
-        stripping_mode="drizo", drizo_solvent_kg_hr=400.0, still_pressure_bara=1.36
-    )
+    with pytest.warns(RuntimeWarning, match="Drizo mode is experimental"):
+        process, streams = _default_case(
+            stripping_mode="drizo", drizo_solvent_kg_hr=400.0, still_pressure_bara=1.36
+        )
 
     for name in ("solvent loop recycle", "solvent recovery recycle", "solvent split"):
         assert process.getUnit(name) is not None
@@ -107,6 +109,45 @@ def test_drizo_rejects_recirculated_gas_and_unknown_mode() -> None:
         _default_case(stripping_mode="drizo", recirculate_stripping_gas=True)
     with pytest.raises(ValueError):
         _default_case(stripping_mode="steam")
+
+
+@pytest.mark.parametrize(
+    "rate", [-150.0, 0.0, float("nan"), float("inf"), -float("inf"), None, "bad"]
+)
+def test_drizo_rejects_invalid_solvent_rate_before_java(monkeypatch, rate) -> None:
+    def forbidden_bridge():
+        pytest.fail("invalid Drizo rate reached the Java bridge")
+
+    monkeypatch.setattr(plant, "_jneqsim", forbidden_bridge)
+    with pytest.raises(ValueError, match="drizo_solvent_kg_hr"):
+        _default_case(stripping_mode="drizo", drizo_solvent_kg_hr=rate)
+
+
+def test_drizo_default_warns_before_build(monkeypatch) -> None:
+    class BridgeReached(Exception):
+        pass
+
+    def bridge():
+        raise BridgeReached
+
+    monkeypatch.setattr(plant, "_jneqsim", bridge)
+    with (
+        pytest.warns(RuntimeWarning, match=r"process\.solved\(\)"),
+        pytest.raises(BridgeReached),
+    ):
+        _default_case(stripping_mode="drizo")
+
+
+def test_gas_mode_ignores_drizo_only_rate(monkeypatch) -> None:
+    class BridgeReached(Exception):
+        pass
+
+    def bridge():
+        raise BridgeReached
+
+    monkeypatch.setattr(plant, "_jneqsim", bridge)
+    with pytest.raises(BridgeReached):
+        _default_case(stripping_mode="gas", drizo_solvent_kg_hr=-150.0)
 
 
 def test_glycol_purity_excludes_hydrocarbon_solvent() -> None:

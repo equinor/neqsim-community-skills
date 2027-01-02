@@ -130,3 +130,34 @@ def test_mix_without_bicarbonate_has_no_ph() -> None:
 def test_ph_outside_the_scale_is_refused(ph: float) -> None:
     with pytest.raises(ValueError, match="ph must be between"):
         ProducedWaterBuilder().build(preset="seawater", ph=ph)
+
+
+@pytest.mark.parametrize(
+    "temperature", [math.nan, math.inf, -math.inf, -273.15, -300.0]
+)
+def test_invalid_temperature_is_refused(temperature: float) -> None:
+    with pytest.raises(ValueError, match="temperature_c"):
+        ProducedWaterBuilder().build(preset="seawater", temperature_c=temperature)
+
+
+@pytest.mark.parametrize("pressure", [math.nan, math.inf, -math.inf, 0.0, -50.0])
+def test_invalid_absolute_pressure_is_refused(pressure: float) -> None:
+    with pytest.raises(ValueError, match="pressure_bara"):
+        ProducedWaterBuilder().build(preset="seawater", pressure_bara=pressure)
+
+
+@pytest.mark.parametrize("temperature", [-20.0, -5.01, 250.01, 300.0])
+def test_unusual_temperature_is_warned_not_refused(temperature: float) -> None:
+    water = ProducedWaterBuilder().build(
+        preset="seawater", temperature_c=temperature, pressure_bara=200.0
+    )
+    assert water.temperature_c == temperature
+    assert any("plausibility band" in warning for warning in water.warnings)
+
+
+@pytest.mark.parametrize("temperature", [-5.0, 25.0, 250.0])
+def test_plausibility_band_endpoints_are_allowed(temperature: float) -> None:
+    water = ProducedWaterBuilder().build(
+        preset="seawater", temperature_c=temperature, pressure_bara=1.0
+    )
+    assert not any("plausibility band" in warning for warning in water.warnings)

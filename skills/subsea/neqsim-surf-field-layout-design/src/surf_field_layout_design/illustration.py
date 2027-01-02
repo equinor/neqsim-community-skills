@@ -8,15 +8,16 @@ every well from its tree down to the drain, the flowlines and the host, and it
 carries the study's headline numbers as callouts so the picture and the analysis
 cannot drift apart.
 
-Nothing here invents geometry. The horizon comes from a reservoir model grid,
-the seabed from bathymetry, the layout from ``design_surf_layout``. Facts are
+The horizon comes from a reservoir model grid, the seabed from bathymetry,
+and the layout from ``design_surf_layout``. Host outlines are schematic symbols,
+not design geometry or a calculated heading/mooring layout. Facts are
 passed in as :class:`KeyFact` with the source that produced them, so a number on
 the slide can always be traced back to the calculation that made it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from math import cos, radians, sin
 
@@ -149,7 +150,7 @@ def horizon_from_model_grid(
 
 
 def _platform_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour):
-    """A four-shaft concrete platform drawn at its real footprint, not the scene scale."""
+    """A schematic four-shaft fixed platform drawn with the supplied footprint span."""
     import numpy as np
 
     half = 0.5 * span_km
@@ -204,6 +205,107 @@ def _platform_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour):
     )
 
 
+def _fpso_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour):
+    """A schematic ship-shaped host with a turret, without seabed supports."""
+    # Length is the declared span; heading, beam and draft are symbol proportions.
+    hull = [
+        (-0.5, -0.14),
+        (0.25, -0.14),
+        (0.5, 0.0),
+        (0.25, 0.14),
+        (-0.5, 0.14),
+        (-0.5, -0.14),
+    ]
+    east = [east_km + span_km * x for x, _ in hull]
+    north = [north_km + span_km * y for _, y in hull]
+    draft = min(10.0, 0.25 * water_depth_m)
+    for depth in (-18.0, draft):
+        axis.plot(east, north, [depth] * len(east), color=colour, lw=2.4, zorder=60)
+    for x, y in zip(east[:-1], north[:-1]):
+        axis.plot([x, x], [y, y], [-18.0, draft], color=colour, lw=1.2, zorder=60)
+    # The turret and short dashed marks indicate floating station keeping only.
+    # They intentionally do not specify anchor positions or reach the seabed.
+    axis.scatter(
+        east_km,
+        north_km,
+        -18.0,
+        marker="o",
+        s=22,
+        c=colour,
+        edgecolors="white",
+        depthshade=False,
+        zorder=61,
+    )
+    for sign in (-1.0, 1.0):
+        axis.plot(
+            [east_km, east_km + sign * span_km * 0.22],
+            [north_km, north_km + sign * span_km * 0.22],
+            [draft, min(35.0, 0.4 * water_depth_m)],
+            color=colour,
+            lw=1.0,
+            ls="--",
+            zorder=56,
+        )
+
+
+def _semi_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour):
+    """A schematic semi-submersible with four columns and two floating pontoons."""
+    half = 0.4 * span_km
+    deck = -24.0
+    draft = min(20.0, 0.4 * water_depth_m)
+    east = [
+        east_km - half,
+        east_km + half,
+        east_km + half,
+        east_km - half,
+        east_km - half,
+    ]
+    north = [
+        north_km - half,
+        north_km - half,
+        north_km + half,
+        north_km + half,
+        north_km - half,
+    ]
+    axis.plot(east, north, [deck] * len(east), color=colour, lw=2.4, zorder=60)
+    for x, y in zip(east[:-1], north[:-1]):
+        axis.plot([x, x], [y, y], [deck, draft], color=colour, lw=3.0, zorder=60)
+    for y in (north_km - half, north_km + half):
+        axis.plot(
+            [east_km - half, east_km + half],
+            [y, y],
+            [draft, draft],
+            color=colour,
+            lw=4.0,
+            zorder=55,
+        )
+
+
+def _generic_host_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour):
+    """An explicitly non-concept-specific marker; no assumed supports or hull."""
+    axis.scatter(
+        east_km, north_km, 0.0, marker="D", s=75, c=colour, depthshade=False, zorder=60
+    )
+
+
+def _host_glyph_for_type(host_type):
+    """Choose only a supported concept; unknown types retain a neutral marker."""
+    key = " ".join(host_type.casefold().replace("-", " ").replace("_", " ").split())
+    if key == "fpso":
+        return _fpso_glyph
+    if key in {"semi", "semi sub", "semi submersible", "semisubmersible"}:
+        return _semi_glyph
+    if key in {
+        "fixed",
+        "fixed platform",
+        "concrete platform",
+        "gravity based structure",
+        "gbs",
+    }:
+        return _platform_glyph
+    return _generic_host_glyph
+
+
 def render_field_illustration(
     layout: SurfLayout,
     paths: Sequence[WellPath],
@@ -221,6 +323,7 @@ def render_field_illustration(
     azimuth_deg: float = -62.0,
     vertical_exaggeration: float = 1.0,
     host_span_m: float = 260.0,
+    host_glyph: Callable[..., None] | None = None,
     figure_size: tuple[float, float] = (17.0, 9.5),
     show_water: bool = True,
     dpi: int = 190,
@@ -228,7 +331,10 @@ def render_field_illustration(
     """Render the field from reservoir to host and save it to ``path``.
 
     ``key_facts`` are drawn as a callout column on the right. Facts are grouped
-    by their ``group`` field in the order they first appear.
+    by their ``group`` field in the order they first appear. The host glyph follows
+    the layout host type; unknown concepts get a neutral marker. An optional
+    ``host_glyph(axis, east_km, north_km, water_depth_m, *, span_km, colour)``
+    overrides the schematic only. It is not host or mooring engineering geometry.
     """
     try:
         import matplotlib
@@ -487,11 +593,19 @@ def render_field_illustration(
 
     # --- host and risers ---------------------------------------------------
     host = layout.node("HOST")
-    _platform_glyph(
+    declared_type = host.attributes.get("host_type", layout.summary.get("host_type"))
+    host_type = str(declared_type).strip() if declared_type else "unspecified"
+    glyph = host_glyph if host_glyph is not None else _host_glyph_for_type(host_type)
+    glyph_label = (
+        "custom glyph"
+        if host_glyph is not None
+        else ("generic marker" if glyph is _generic_host_glyph else "schematic")
+    )
+    glyph(
         axis,
         float(km(host.east_m)),
         float(km(host.north_m)),
-        water_depth,
+        host.water_depth_m,
         span_km=host_span_m / 1000.0,
         colour="#c8102e",
     )
@@ -561,7 +675,9 @@ def render_field_illustration(
         bar.outline.set_edgecolor(THEME["callout_edge"])
 
     legend = [
-        Line2D([], [], color="#c8102e", lw=3, label="host facility"),
+        Line2D(
+            [], [], color="#c8102e", lw=3, label=f"host: {host_type} ({glyph_label})"
+        ),
         Line2D(
             [],
             [],

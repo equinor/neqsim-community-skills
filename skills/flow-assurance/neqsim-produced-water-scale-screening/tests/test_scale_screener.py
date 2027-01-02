@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from produced_water_scale_screening import ProducedWaterBuilder, ScaleScreener
 
@@ -185,3 +187,57 @@ def test_hot_water_keeps_fixed_basis_and_names_the_mcp_handoff() -> None:
         and 'runFlowAssurance with analysis: "scalePrediction"' in warning
         for warning in hot_result.warnings
     )
+
+
+@pytest.mark.parametrize("temperature", [float("nan"), float("inf"), -273.15])
+def test_direct_invalid_temperature_cannot_mask_basis_warning(temperature):
+    water = replace(_seawater(), temperature_c=temperature)
+    result = ScaleScreener().screen(water)
+    assert result.basis_temperature_c == 25.0
+    assert any("25 degC basis" in warning for warning in result.warnings)
+    assert any("temperature_c" in warning for warning in result.warnings)
+    assert all(
+        r.risk == "unknown" and r.saturation_index is None for r in result.results
+    )
+
+
+@pytest.mark.parametrize("pressure", [float("nan"), float("inf"), 0.0, -50.0])
+def test_direct_invalid_pressure_cannot_create_scale_or_corrosion_flags(pressure):
+    water = replace(_seawater(), pressure_bara=pressure)
+    screener = ScaleScreener()
+    result = screener.screen(water)
+    assert any("pressure_bara" in warning for warning in result.warnings)
+    assert all(
+        r.risk == "unknown" and r.saturation_index is None for r in result.results
+    )
+    assert "pressure_bara" in " ".join(screener.corrosion_flags(water, 5.0, 0.1))
+    assert "skipped" in " ".join(screener.corrosion_flags(water, 5.0, 0.1))
+
+
+@pytest.mark.parametrize(
+    "temperature", [25.0, 28.0, 30.0, 30.01, 60.0, 120.0, -20.0, 300.0]
+)
+def test_reported_formation_water_keeps_composition_only_indices(temperature):
+    ions = {
+        "Na+": 21000.0,
+        "Cl-": 35000.0,
+        "Ca++": 2100.0,
+        "HCO3-": 1850.0,
+        "SO4--": 120.0,
+        "Ba++": 25.0,
+        "Mg++": 450.0,
+    }
+    water = ProducedWaterBuilder().build(
+        ions_mg_l=ions, temperature_c=temperature, pressure_bara=200.0, ph=6.3
+    )
+    result = ScaleScreener().screen(water)
+    si = {r.salt: r.saturation_index for r in result.results}
+    assert si["CaCO3"] == pytest.approx(0.8546, abs=0.0001)
+    assert si["BaSO4"] == pytest.approx(1.2465, abs=0.0001)
+    assert si["CaSO4"] == pytest.approx(-1.4468, abs=0.0001)
+    assert result.basis_temperature_c == 25.0
+    assert any("25 degC basis" in w for w in result.warnings) == (
+        abs(temperature - 25.0) > 5.0
+    )
+    unusual = [w for w in result.warnings if "plausibility band" in w]
+    assert len(unusual) == int(temperature < -5.0 or temperature > 250.0)

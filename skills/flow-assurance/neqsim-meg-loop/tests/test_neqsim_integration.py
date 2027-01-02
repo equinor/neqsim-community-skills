@@ -8,6 +8,7 @@ pytest.importorskip("neqsim")
 
 from meg_loop import (
     HydrateDesign,
+    MegInputError,
     Regeneration,
     WellStream,
     assess_meg_loop,
@@ -150,3 +151,71 @@ def test_rich_meg_above_70_wt_pct_is_still_a_water_phase():
     assert 0.0 < r["meg_loss_kg_d"] < 0.01 * lean_meg_kg_d
     assert r["reboiler_duty_kw"] > 0.0
     assert "high-rich-meg" in {f.code for f in cold.findings}
+
+
+@pytest.mark.parametrize(
+    "rich_meg, rich_water, feed_temperature, pressure, expected_kw",
+    [
+        (1.0, 1.5, 80.0, 1.2, 3594.0),
+        (1.0, 1.5, 80.0, 0.8, 3514.0),
+        (1.0, 1.5, 80.0, 0.5, 3428.0),
+        (1.0, 1.5, 80.0, 0.3, 3343.0),
+        (1.0, 1.5, 80.0, 0.15, 3238.0),
+        (0.8, 2.2, 90.0, 0.8, 5089.0),
+        (0.8, 2.2, 90.0, 0.5, 4996.0),
+        (0.8, 2.2, 90.0, 0.3, 4903.0),
+        (0.8, 2.2, 90.0, 0.15, 4788.0),
+    ],
+)
+def test_regeneration_uses_liquid_feed_enthalpy(
+    rich_meg, rich_water, feed_temperature, pressure, expected_kw
+):
+    # Synthetic cases from Colab #1073, independently evaluated at a 10 bara
+    # liquid feed basis. The reference uses SRK-CPA, not measured duties.
+    regen = Regeneration(
+        rich_feed_temperature_c=feed_temperature,
+        regenerator_pressure_bara=pressure,
+    )
+    evaporated, reboiler_c, duty_kw = _regeneration(rich_meg, rich_water, regen, 0.90)
+    assert evaporated == pytest.approx(rich_water - rich_meg / 9)
+    assert math.isfinite(reboiler_c)
+    assert duty_kw == pytest.approx(expected_kw, rel=0.015)
+
+
+def test_explicit_feed_pressure_changes_duty_by_feed_enthalpy_difference():
+    from meg_loop.loop import M_MEG, M_WATER
+    from neqsim import jneqsim as j
+
+    def feed_enthalpy(pressure):
+        fluid = j.thermo.system.SystemSrkCPAstatoil(353.15, pressure)
+        fluid.addComponent("MEG", 1.0 / M_MEG)
+        fluid.addComponent("water", 1.5 / M_WATER)
+        fluid.setMixingRule(10)
+        fluid.setMultiPhaseCheck(True)
+        j.thermodynamicoperations.ThermodynamicOperations(fluid).TPflash()
+        fluid.init(3)
+        return float(fluid.getEnthalpy("J")) / 1000.0
+
+    common = {"regenerator_pressure_bara": 0.3, "rich_feed_temperature_c": 80.0}
+    low = _regeneration(
+        1.0, 1.5, Regeneration(**common, rich_feed_pressure_bara=2.0), 0.9
+    )
+    high = _regeneration(
+        1.0, 1.5, Regeneration(**common, rich_feed_pressure_bara=20.0), 0.9
+    )
+    assert low[:2] == pytest.approx(high[:2])
+    assert low[2] - high[2] == pytest.approx(
+        feed_enthalpy(20.0) - feed_enthalpy(2.0), abs=0.001
+    )
+
+
+def test_regeneration_rejects_feed_that_is_already_two_phase():
+    regen = Regeneration(regenerator_pressure_bara=0.3, rich_feed_pressure_bara=0.3)
+    with pytest.raises(MegInputError, match="rich MEG feed must be liquid"):
+        _regeneration(1.0, 1.5, regen, 0.90)
+
+
+def test_regeneration_rejects_negative_heating_duty():
+    regen = Regeneration(regenerator_pressure_bara=0.15, rich_feed_temperature_c=150.0)
+    with pytest.raises(MegInputError, match="negative reboiler duty"):
+        _regeneration(0.9, 0.1001, regen, 0.90)
